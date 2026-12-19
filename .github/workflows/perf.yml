@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   perf:
-    name: Benchmarks (advisory)
+    name: Benchmarks (non-blocking)
     if: github.event_name != 'pull_request' || github.event.label.name == 'perf'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -45,13 +45,13 @@ jobs:
             -weave /tmp/weave -baseline= -json > bench.json || true
           go env > env.json
 
-      - name: Baseline gate (advisory)
-        continue-on-error: true
+      - name: Baseline gate
         run: |
           go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 \
             -weave /tmp/weave -baseline benchmarks/baseline/10k.json -json > gate.json
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: perf
           path: |

@@ -114,6 +114,63 @@ func TestCompareBaseline(t *testing.T) {
 	}
 }
 
+func TestCompareBaselineThreshold(t *testing.T) {
+	registry := map[string]benchutil.RegistryEntry{
+		"WEAVE-B-BLOCKING": {ID: "WEAVE-B-BLOCKING", Blocking: true},
+		"WEAVE-B-ADVISORY": {ID: "WEAVE-B-ADVISORY", Blocking: false},
+	}
+	path := filepath.Join(t.TempDir(), "baseline.json")
+	baseline := report{Schema: schemaVersion, Results: []result{
+		{ID: "WEAVE-B-BLOCKING", Value: 100, Status: "pass"},
+		{ID: "WEAVE-B-ADVISORY", Value: 100, Status: "pass"},
+	}}
+	data, err := json.Marshal(baseline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	current := report{Results: []result{{ID: "WEAVE-B-BLOCKING", Value: 110, Status: "pass"}}}
+	if err := compareBaseline(&current, path, registry); err != nil {
+		t.Fatalf("exactly 10%% change should pass: %v", err)
+	}
+
+	current = report{Results: []result{{ID: "WEAVE-B-BLOCKING", Value: 110.01, Status: "pass"}}}
+	if err := compareBaseline(&current, path, registry); err == nil {
+		t.Fatal("change above 10% should fail")
+	}
+	if current.Results[0].Status != "fail" {
+		t.Fatalf("unexpected status: %s", current.Results[0].Status)
+	}
+
+	current = report{Results: []result{
+		{ID: "WEAVE-B-BLOCKING", Value: 100, Status: "pass"},
+		{ID: "WEAVE-B-ADVISORY", Value: 150, Status: "pass"},
+	}}
+	if err := compareBaseline(&current, path, registry); err != nil {
+		t.Fatalf("non-blocking regression should not fail: %v", err)
+	}
+	if current.Results[1].Status != "pass" {
+		t.Fatalf("unexpected non-blocking status: %s", current.Results[1].Status)
+	}
+}
+
+func TestExitCode(t *testing.T) {
+	passing := report{Results: []result{{ID: "WEAVE-B-TEST", Status: "pass"}}}
+	if got := exitCode(false, passing); got != 0 {
+		t.Fatalf("passing run exit = %d, want 0", got)
+	}
+	if got := exitCode(true, passing); got != 1 {
+		t.Fatalf("baseline regression exit = %d, want 1", got)
+	}
+	failing := report{Results: []result{{ID: "WEAVE-B-TEST", Status: "fail"}}}
+	if got := exitCode(false, failing); got != 1 {
+		t.Fatalf("budget failure exit = %d, want 1", got)
+	}
+}
+
 func TestAggregateSamples(t *testing.T) {
 	samples := []float64{4, 1, 3, 2, 5}
 	if got := aggregateSamples("p50", samples); got != 3 {

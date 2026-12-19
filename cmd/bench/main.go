@@ -134,6 +134,10 @@ func runBench() int {
 	} else {
 		printHuman(value)
 	}
+	return exitCode(gateFailed, value)
+}
+
+func exitCode(gateFailed bool, value report) int {
 	if gateFailed || hasFailure(value) {
 		return 1
 	}

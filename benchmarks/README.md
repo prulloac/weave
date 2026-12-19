@@ -41,8 +41,11 @@ together; `ingest` also prepares the sync scenarios.
 
 - `baseline/10k.json` is the committed end-to-end baseline.
 - `baseline/micro.txt` is the raw `go test -bench` capture.
-- Refresh only through a `perf:` PR. The advisory workflow is
-  `.github/workflows/perf.yml`; the blocking gate is B2.
+- Refresh only through a `perf:` PR. `.github/workflows/perf.yml` runs on `main` pushes,
+  `workflow_dispatch` and `perf`-labeled pull requests; it enforces the committed
+  `baseline/10k.json` gate and fails the job on a >10% regression for blocking IDs. It is
+  non-blocking as a required PR check (label-triggered) and uploads its reports even when the gate
+  fails.
 
 ## Reports
 
