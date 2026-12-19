@@ -1,0 +1,294 @@
+# BDD: Stored Knowledge
+
+Human-readable behavior cases for direct writes of internally stored Markdown knowledge through the
+CLI and MCP.
+
+**Spec reference:** [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md)
+**Go tests:** pending implementation
+
+Stored documents live only in SQLite. Storing never creates or edits bundle files, and it requires
+persistent storage. Delete, workspace/git sources and binary knowledge blobs are out of scope.
+
+---
+
+## Feature: Storing Structured Knowledge
+
+### Scenario: Storing structured fields creates an inline document
+
+- **Given** an empty database and a bundle root that does not exist on disk
+- **When** I run `weave store <bundle> --type note --keyword alpha --keyword beta --content "# Alpha" --title "Alpha note" --description "A stored note" --tag topic --status draft --frontmatter '{"owner":"team"}' --db <file> --json`
+- **Then** the process exits `0`
+- **And** the result reports `created`
+- **And** the result contains a non-empty generated `id`
+- **And** `show` returns the stored `type`, `keywords`, `title`, `description`, `tags`, `status`,
+  extra `frontmatter` and body
+- **And** no bundle directory or document file is created on disk
+
+Executable coverage: pending implementation.
+
+### Scenario: Optional fields may be omitted
+
+- **Given** a valid `--type`, at least one `--keyword` and `--content`
+- **When** I run `weave store` without `--id`, `--title`, `--description`, `--tag`, `--status` or
+  `--frontmatter`
+- **Then** the process exits `0`
+- **And** the document is stored and created with the required fields intact
+
+Executable coverage: pending implementation.
+
+### Scenario: Missing or invalid type is rejected
+
+- **When** I run `weave store` without `--type` or with an empty `--type`
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** no document, keyword, link or edge is written
+
+Executable coverage: pending implementation.
+
+### Scenario: Missing or empty keywords are rejected
+
+- **When** I run `weave store` without `--keyword` or with an empty keyword
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** nothing is written
+
+Executable coverage: pending implementation.
+
+### Scenario: Invalid id is rejected
+
+- **When** I run `weave store` with an `--id` that contains traversal or path-unsafe characters
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** nothing is written
+
+Executable coverage: pending implementation.
+
+### Scenario: Reserved frontmatter fields cannot be overridden
+
+- **When** I run `weave store` with extra `--frontmatter` that conflicts with a reserved document
+  field
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** nothing is written
+
+Executable coverage: pending implementation.
+
+### Scenario: Malformed frontmatter JSON is rejected
+
+- **Given** malformed `--frontmatter` JSON or a non-object `--frontmatter` value
+- **When** I run `weave store`
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** nothing is written
+
+### Scenario: Content is stored verbatim
+
+- **Given** a valid store request whose `--content` begins with `---` or contains Markdown links
+- **When** I run `weave store`
+- **Then** the process exits `0`
+- **And** `show` returns the exact body bytes without treating them as frontmatter
+- **And** Markdown links in the body resolve to graph edges like any file-backed document
+
+Executable coverage: pending implementation.
+
+### Scenario: Store requires persistent storage
+
+- **When** I run `weave store <bundle> --type note --keyword alpha --content "Body" --no-db --json`
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** nothing is written
+
+Executable coverage: pending implementation.
+
+---
+
+## Feature: Inline Document Identity and Upsert
+
+### Scenario: Omitted id generates a deterministic safe id
+
+- **Given** a store request without `--id`
+- **When** I run the same request twice against a persistent database
+- **Then** both results contain the same non-empty id
+- **And** the id has no path traversal or path separators
+- **And** the first result reports `created` and the second reports `updated`
+
+Executable coverage: pending implementation.
+
+### Scenario: Explicit id is stored and returned
+
+- **Given** a store request with `--id stored-alpha`
+- **When** I run `weave store` with that explicit id
+- **Then** the process exits `0`
+- **And** the result reports `created` and `id` `stored-alpha`
+- **And** `weave show <bundle> stored-alpha --db <file> --json` returns the document
+
+Executable coverage: pending implementation.
+
+### Scenario: Re-storing an inline id updates in place
+
+- **Given** an inline document stored under a known id, with a body linking to an old target and an
+  old search keyword
+- **When** I run `weave store` again with the same id, a new body linking to a new target, new
+  frontmatter and a new keyword
+- **Then** the process exits `0`
+- **And** the result reports `updated`
+- **And** the document count is unchanged
+- **And** `show` returns the new body and frontmatter
+- **And** search returns the new keyword and not the old keyword
+- **And** graph edges and backlinks reflect the new link and not the old link
+
+Executable coverage: pending implementation.
+
+### Scenario: A non-inline document id cannot be overwritten
+
+- **Given** a bundle with a file-backed document, a blob document and a synthetic document
+- **When** I run `weave store` with an id belonging to any of them
+- **Then** the command exits `1`
+- **And** the failure envelope reports `DOCUMENT_ID_CONFLICT`
+- **And** the existing document body, frontmatter, graph edges and search keywords are unchanged
+- **And** every source file remains byte-identical
+
+Executable coverage: pending implementation.
+
+### Scenario: A failed update leaves the prior document intact
+
+- **Given** an existing inline document with a body, frontmatter, keywords and links
+- **When** I attempt an update with the same id that fails validation or storage
+- **Then** the failure is reported
+- **And** the stored body, frontmatter, search keywords, links and edges remain unchanged
+
+Executable coverage: pending implementation.
+
+---
+
+## Feature: Storage Without Source Files
+
+### Scenario: A store can initialize a bundle without a bundle directory
+
+- **Given** a database with no bundle record and a bundle root path that does not exist
+- **When** I store a document into that bundle root with `--db <file>`
+- **Then** the process exits `0`
+- **And** the bundle record exists in SQLite
+- **And** the bundle root still does not exist on disk
+- **And** `list`, `search`, `show` and `relate` read the stored document from SQLite with no source
+  files
+
+Executable coverage: pending implementation.
+
+### Scenario: Stored documents survive sync, ingest and rebuild
+
+- **Given** a bundle root with no file at the logical path of a stored inline document
+- **And** the inline document is stored in the database
+- **When** I run `weave sync`, `weave ingest` and `weave rebuild` against that database
+- **Then** each command reports the bundle successfully
+- **And** the inline document remains readable, listable and searchable after each command
+- **And** its body, frontmatter, keywords and edges are unchanged
+
+Executable coverage: pending implementation.
+
+### Scenario: Stored links and related ids resolve in the graph
+
+- **Given** a stored inline document whose body links to another stored document
+- **And** whose frontmatter `related` names a file-backed document
+- **When** I run `weave graph`, `weave relate` and `weave backlinks` with `--db <file>`
+- **Then** both stored and file-backed targets resolve
+- **And** the graph contains the Markdown link edge and the related edge
+- **And** backlinks include the stored document
+
+Executable coverage: pending implementation.
+
+### Scenario: Stored documents are visible alongside file-backed documents
+
+- **Given** an indexed bundle with one file-backed document and one stored inline document
+- **When** I run `weave list`, `weave search` and `weave show` with `--db <file>`
+- **Then** both documents appear in reads
+- **And** the stored document retains its stored metadata and body
+
+Executable coverage: pending implementation.
+
+---
+
+## Feature: Exporting Stored Documents
+
+### Scenario: Raw export writes stored documents as Markdown
+
+- **Given** a bundle stored only in SQLite with no original bundle directory on disk
+- **And** the stored documents have frontmatter and bodies
+- **When** I run `weave export <bundle> --out <dir> --format raw --yes --db <file> --json`
+- **Then** the process exits `0`
+- **And** each stored document is written as a normal Markdown/OKF file at its logical `.md` path
+- **And** each file contains the document frontmatter and body
+- **And** `weave-export.json` is written
+
+Executable coverage: pending implementation.
+
+### Scenario: Raw export round-trips through re-ingest
+
+- **Given** a raw export of a bundle whose documents were stored inline
+- **When** I re-ingest the exported directory into a fresh database
+- **Then** the documents, metadata, keywords and links match the stored documents
+- **And** the re-ingested documents are readable and searchable
+
+Executable coverage: pending implementation.
+
+### Scenario: Encrypted export seals stored document bodies
+
+- **Given** a bundle with stored inline documents and a blob document
+- **And** an export key is configured
+- **When** I run `weave export <bundle> --out <dir> --format encrypted --key-id <id> --db <file> --json`
+- **Then** each stored inline body is written as an `enc:v1:` envelope with `privacy.encoded: true`
+- **And** stored frontmatter and metadata remain plaintext
+- **And** the blob document is skipped with one warning
+- **And** no blob file is written
+
+Executable coverage: pending implementation.
+
+---
+
+## Feature: MCP Store Tool
+
+### Scenario: Write-enabled server advertises weave_store
+
+- **Given** `weave mcp --bundle <root> --db <file> --allow-write`
+- **When** a client sends `tools/list`
+- **Then** the tools include `weave_store`
+- **And** its input schema requires `content`, `type` and `keywords`
+- **And** it accepts optional `id`, `title`, `description`, `tags`, `status` and `frontmatter`
+- **And** no document path argument is required
+- **And** the existing read tools and resources remain unchanged
+
+Executable coverage: pending implementation.
+
+### Scenario: Calling weave_store creates and updates
+
+- **Given** an initialized write-enabled MCP server with a database
+- **When** a client calls `weave_store` with `type`, `keywords` and `content`
+- **Then** the call succeeds with `isError: false`
+- **And** the result contains the generated `id` and status `created`
+- **And** `weave_show` and `weave_search` return the stored document
+- **When** the client calls `weave_store` again with that id, changed content and changed frontmatter
+- **Then** the result contains the same id and status `updated`
+- **And** subsequent reads return the updated document
+
+Executable coverage: pending implementation.
+
+### Scenario: Read-only server omits weave_store
+
+- **Given** `weave mcp --bundle <root> --db <file>` without `--allow-write`
+- **When** a client sends `tools/list`
+- **Then** `weave_store` is not listed
+- **And** the existing read tools and resources remain unchanged
+- **When** the client calls `weave_store`
+- **Then** the call fails with `INVALID_REQUEST` as an unknown tool
+- **And** nothing is stored
+
+Executable coverage: pending implementation.
+
+### Scenario: Write mode requires a database
+
+- **When** I start `weave mcp --bundle <root> --allow-write` without `--db`
+- **Then** startup fails with a usage error
+- **And** the process exits `2`
+- **And** no server session starts
+
+Executable coverage: pending implementation.
