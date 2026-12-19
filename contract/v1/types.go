@@ -686,6 +686,7 @@ type SyncReport struct {
 	Bundle    string         `json:"bundle"`
 	Mode      string         `json:"mode"`
 	Documents int            `json:"documents"`
+	Synthetic int            `json:"synthetic,omitempty"`
 	Added     int            `json:"added"`
 	Updated   int            `json:"updated"`
 	Removed   int            `json:"removed"`

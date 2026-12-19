@@ -8,7 +8,8 @@ body:
     attributes:
       value: |
         Use this form only for reproducible defects in a first-party product
-        (`weave`, `weave-ai`, `weave-codec-lz4`, `weave-image` or the agent skills).
+        (`weave`, `weave-ai`, `weave-code`, `weave-codec-lz4`, `weave-git`,
+        `weave-image` or the agent skills).
         Security reports must use the private advisory link instead.
   - type: dropdown
     id: product
@@ -17,7 +18,9 @@ body:
       options:
         - weave
         - weave-ai
+        - weave-code
         - weave-codec-lz4
+        - weave-git
         - weave-image
         - weave-skills
     validations:

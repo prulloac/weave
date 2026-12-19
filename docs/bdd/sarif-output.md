@@ -36,8 +36,9 @@ Executable coverage: `TestSARIFDeterministic`.
 - Then the log is written completely
 - And the command exits `1`
 - And `--fail-on none` exits `0` while still reporting findings
+- And `--fail-on warning` on a warnings-only bundle exits `1` with warning results
 
-Executable coverage: `TestSARIFGate`.
+Executable coverage: `TestSARIFGate`, `TestSARIFFailOnWarning`.
 
 ## Scenario: format and JSON are mutually exclusive
 
@@ -62,5 +63,7 @@ Executable coverage: `TestSARIFOutFile`, `TestSARIFNoPartialFile`.
 - Then `version` is `2.1.0`
 - And `$schema` names the SARIF 2.1.0 schema
 - And `runs` has one run with `results` and `tool.driver`
+- And the complete log validates against the committed SARIF 2.1.0 JSON Schema
+- And a golden fixture pins deterministic output (including info-to-note mapping)
 
-Executable coverage: `TestSARIFShape`.
+Executable coverage: `TestSARIFShape`, `TestSARIFSchemaValidation`, `TestSARIFGolden`, `TestSARIFValidatesAgainstSchema`, `TestSARIFLevelsIncludeInfoAsNote`.

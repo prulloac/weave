@@ -1973,6 +1973,10 @@
 					"type": "integer",
 					"minimum": 0
 				},
+				"synthetic": {
+					"type": "integer",
+					"minimum": 0
+				},
 				"added": {
 					"type": "integer",
 					"minimum": 0

@@ -401,6 +401,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 				Bundle:    bundle.Root,
 				Mode:      mode,
 				Documents: len(bundle.Concepts),
+				Synthetic: bundleSyntheticCount(bundle, mode),
 				Warnings:  len(bundle.Validation.Warnings),
 				DryRun:    true,
 			})
@@ -438,6 +439,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 			Bundle:    bundle.Root,
 			Mode:      mode,
 			Documents: len(bundle.Concepts),
+			Synthetic: bundleSyntheticCount(bundle, mode),
 			Warnings:  len(bundle.Validation.Warnings),
 			DryRun:    true,
 		})
@@ -649,4 +651,23 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		report.Warnings += len(request.Source.Warnings)
 	}
 	return success(report)
+}
+
+func bundleSyntheticCount(bundle *contractv1.Bundle, mode string) int {
+	if bundle == nil {
+		return 0
+	}
+	if mode == "" && bundle.Validation.Permissive {
+		mode = "permissive"
+	}
+	if mode != "permissive" {
+		return 0
+	}
+	count := 0
+	for _, validation := range bundle.Validation.Concepts {
+		if !validation.HasFrontmatter || !validation.HasType || !validation.HasKeywords {
+			count++
+		}
+	}
+	return count
 }

@@ -177,6 +177,49 @@ func TestPackageZip(t *testing.T) {
 	}
 }
 
+func TestGroupReleaseNotes(t *testing.T) {
+	notes := release.GroupReleaseNotes([]string{
+		"feat(mcp): add tool",
+		"fix: repair export",
+		"docs: clarify workspace",
+		"test(ci): cover smoke",
+		"perf!: speed up search",
+		"chore: update workflow",
+		"Merge branch 'main'",
+		"",
+	})
+	for _, want := range []string{
+		"### Features\n\n- feat(mcp): add tool",
+		"### Fixes\n\n- fix: repair export",
+		"### Documentation\n\n- docs: clarify workspace",
+		"### Tests\n\n- test(ci): cover smoke",
+		"### Performance\n\n- perf!: speed up search",
+		"### Other changes\n\n- chore: update workflow",
+	} {
+		if !strings.Contains(notes, want) {
+			t.Fatalf("grouped notes missing %q:\n%s", want, notes)
+		}
+	}
+	if strings.Contains(notes, "Merge branch") {
+		t.Fatalf("merge commit leaked into notes:\n%s", notes)
+	}
+	if notes := release.GroupReleaseNotes([]string{"Merge only"}); notes != "No changes recorded.\n" {
+		t.Fatalf("empty notes = %q", notes)
+	}
+}
+
+func TestWorkflowReleaseNotesGrouping(t *testing.T) {
+	_, raw := loadWorkflow(t)
+	for _, want := range []string{"release-notes", "--notes-file", "fetch-depth: 0", "git describe --tags"} {
+		if !strings.Contains(raw, want) {
+			t.Fatalf("workflow missing %q", want)
+		}
+	}
+	if strings.Contains(raw, "--generate-notes") {
+		t.Fatal("workflow still delegates notes to gh --generate-notes")
+	}
+}
+
 func TestWriteChecksums(t *testing.T) {
 	out := t.TempDir()
 	files := map[string]string{
@@ -275,10 +318,19 @@ func TestWorkflowTriggersAndJobs(t *testing.T) {
 		t.Fatal("workflow must support workflow_dispatch")
 	}
 
-	for _, job := range []string{"verify", "build", "release"} {
+	for _, job := range []string{"prepare", "verify", "build", "artifact-smoke", "release"} {
 		if _, ok := parsed.Jobs[job]; !ok {
 			t.Fatalf("missing job %q", job)
 		}
+	}
+	if needs(parsed.Jobs["verify"].Needs) != "prepare" {
+		t.Fatalf("verify must need prepare, got %v", parsed.Jobs["verify"].Needs)
+	}
+	if !strings.Contains(parsed.Jobs["verify"].If, "valid == 'true'") {
+		t.Fatalf("verify must be gated on tag validation, got %q", parsed.Jobs["verify"].If)
+	}
+	if !strings.Contains(raw, "v[0-9]+") {
+		t.Fatal("workflow must validate v<semver> tags")
 	}
 	if needs(parsed.Jobs["build"].Needs) != "verify" {
 		t.Fatalf("build must need verify, got %v", parsed.Jobs["build"].Needs)
@@ -308,6 +360,32 @@ func TestWorkflowMatrix(t *testing.T) {
 	} {
 		if !seen[target] {
 			t.Fatalf("matrix missing %s: %+v", target, include)
+		}
+	}
+}
+
+func TestWorkflowArtifactSmokeMatrix(t *testing.T) {
+	parsed, _ := loadWorkflow(t)
+	build := map[string]bool{}
+	for _, entry := range parsed.Jobs["build"].Strategy.Matrix.Include {
+		build[entry["os"]+"/"+entry["arch"]] = true
+	}
+	smoke := parsed.Jobs["artifact-smoke"].Strategy.Matrix.Include
+	want := map[string]bool{
+		"linux/amd64":   true,
+		"darwin/arm64":  true,
+		"windows/amd64": true,
+	}
+	if len(smoke) != len(want) {
+		t.Fatalf("artifact smoke matrix = %+v, want representative platforms %v", smoke, want)
+	}
+	for _, entry := range smoke {
+		target := entry["os"] + "/" + entry["arch"]
+		if !want[target] || !build[target] {
+			t.Fatalf("unexpected artifact smoke target %q", target)
+		}
+		if entry["runner"] == "" || entry["shell"] == "" {
+			t.Fatalf("artifact smoke target %q incomplete: %+v", target, entry)
 		}
 	}
 }

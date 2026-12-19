@@ -2,7 +2,9 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -306,6 +308,27 @@ func boolInt(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+func (s *Store) storedSyntheticCount(ctx context.Context, root, mode string) int {
+	if mode != "permissive" {
+		return 0
+	}
+	var data string
+	if err := s.db.QueryRowContext(ctx, "SELECT validation_json FROM bundles WHERE bundle_root = ?", root).Scan(&data); err != nil {
+		return 0
+	}
+	var validation contractv1.Validation
+	if json.Unmarshal([]byte(data), &validation) != nil {
+		return 0
+	}
+	count := 0
+	for _, concept := range validation.Concepts {
+		if !concept.HasFrontmatter || !concept.HasType || !concept.HasKeywords {
+			count++
+		}
+	}
+	return count
 }
 
 func syntheticCount(bundle *contractv1.Bundle, mode string) int {

@@ -11,4 +11,4 @@ contact_links:
     about: Read the installation, command and workspace documentation before filing a defect.
   - name: Other repositories
     url: https://github.com/prulloac/weave/issues/new/choose
-    about: weave-ai, weave-codec-lz4, weave-image, weave-skills and weave-docs do not accept issues; report first-party defects here.
+    about: weave-ai, weave-code, weave-codec-lz4, weave-git, weave-image, weave-skills and weave-docs do not accept issues; report first-party defects here.

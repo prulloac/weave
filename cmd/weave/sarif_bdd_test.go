@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 // Behavior-level tests for audit SARIF output. See docs/bdd/sarif-output.md.
@@ -160,5 +163,49 @@ func TestSARIFNoPartialFile(t *testing.T) {
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("no file may be written on failure, stat err = %v", err)
+	}
+}
+
+func TestSARIFSchemaValidation(t *testing.T) {
+	_, stdout, _ := InvokeRead(t, "audit", auditFixture("invalid-docs"), "--format", "sarif", "--fail-on", "none")
+	schemaData, err := os.ReadFile(filepath.Join("..", "..", "engine", "audit", "testdata", "sarif-2.1.0.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := schemaDoc.(map[string]any)["$id"].(string)
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource(id, schemaDoc); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := compiler.Compile(id)
+	if err != nil {
+		t.Fatalf("compile SARIF schema: %v", err)
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader([]byte(stdout)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := schema.Validate(doc); err != nil {
+		t.Fatalf("SARIF output failed schema validation: %v", err)
+	}
+}
+
+func TestSARIFFailOnWarning(t *testing.T) {
+	code, stdout, stderr := InvokeRead(t, "audit", auditFixture("warnings-only"), "--format", "sarif", "--fail-on", "warning")
+	if code != 1 {
+		t.Fatalf("expected exit 1, got %d stderr=%q", code, stderr)
+	}
+	document := decodeSARIF(t, stdout)
+	if len(document.Runs) != 1 || len(document.Runs[0].Results) == 0 {
+		t.Fatalf("expected warning results: %+v", document.Runs)
+	}
+	for _, result := range document.Runs[0].Results {
+		if result.Level != "warning" {
+			t.Fatalf("unexpected level in warnings-only fixture: %+v", result)
+		}
 	}
 }

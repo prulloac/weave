@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "weave",
+          "version": "v0.13.0",
+          "informationUri": "https://github.com/prulloac/weave",
+          "rules": [
+            {
+              "id": "BROKEN_LINK",
+              "shortDescription": {
+                "text": "BROKEN_LINK"
+              }
+            },
+            {
+              "id": "MISSING_KEYWORDS",
+              "shortDescription": {
+                "text": "MISSING_KEYWORDS"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "BROKEN_LINK",
+          "level": "error",
+          "message": {
+            "text": "another broken link"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/a.md"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "MISSING_KEYWORDS",
+          "level": "warning",
+          "message": {
+            "text": "missing keywords"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/a.md"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "BROKEN_LINK",
+          "level": "error",
+          "message": {
+            "text": "broken link"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/b.md"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

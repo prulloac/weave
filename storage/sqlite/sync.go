@@ -84,6 +84,7 @@ func (s *Store) Sync(
 			Bundle:    root,
 			Mode:      mode,
 			Documents: len(existing) + inlineCount,
+			Synthetic: s.storedSyntheticCount(ctx, root, mode),
 			Skipped:   len(existing),
 		}, nil
 	}
@@ -386,6 +387,7 @@ func (s *Store) Sync(
 		Bundle:    root,
 		Mode:      mode,
 		Documents: len(current) + len(inlineRows),
+		Synthetic: syntheticCount(bundle, mode),
 		Added:     added,
 		Updated:   updated,
 		Removed:   removed,

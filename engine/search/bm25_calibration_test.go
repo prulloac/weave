@@ -73,6 +73,52 @@ func TestBM25Calibration(t *testing.T) {
 	}
 }
 
+func TestBM25MatchesExactKeywordOrder(t *testing.T) {
+	data, err := os.ReadFile("testdata/calibration.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec bm25Calibration
+	if err := json.Unmarshal(data, &spec); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	bundle, err := okf.ParseBundle(ctx, "testdata/"+spec.Bundle, okf.Options{Permissive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := sqlitestore.Open(filepath.Join(t.TempDir(), "index.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if _, err := store.Ingest(ctx, bundle, sqlitestore.IngestOptions{Mode: "permissive"}); err != nil {
+		t.Fatal(err)
+	}
+	index := search.Build(bundle, graph.Build(bundle))
+	exact, err := search.Search(index, "oauth", contractv1.SearchKeyword, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lexical, err := store.SearchBM25(ctx, bundle.Root, "oauth", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exactIDs := make([]string, 0, len(exact.Keyword))
+	for _, hit := range exact.Keyword {
+		exactIDs = append(exactIDs, hit.ID)
+	}
+	bm25IDs := lexicalIDs(lexical)
+	if len(exactIDs) != len(bm25IDs) {
+		t.Fatalf("exact ids %v differ from BM25 ids %v", exactIDs, bm25IDs)
+	}
+	for index := range exactIDs {
+		if exactIDs[index] != bm25IDs[index] {
+			t.Fatalf("exact order %v differs from BM25 order %v", exactIDs, bm25IDs)
+		}
+	}
+}
+
 func measureBM25(
 	t *testing.T,
 	store *sqlitestore.Store,

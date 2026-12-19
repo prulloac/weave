@@ -19,11 +19,17 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/weave-verify ./cmd/wea
 go test ./cmd/weave -run '^TestSmoke$' -count=1
 rm -f /tmp/weave-verify
 
-go test ./engine/okf -run '^$' -fuzz '^FuzzExtractFrontmatter$' -fuzztime=5s
-go test ./engine/okf -run '^$' -fuzz '^FuzzExtractLinks$' -fuzztime=5s
-go test ./engine/okf -run '^$' -fuzz '^FuzzConceptID$' -fuzztime=5s
+go test ./engine/okf -run '^$' -fuzz '^FuzzExtractFrontmatter$' -fuzztime=10s
+go test ./engine/okf -run '^$' -fuzz '^FuzzExtractLinks$' -fuzztime=10s
+go test ./engine/okf -run '^$' -fuzz '^FuzzConceptID$' -fuzztime=10s
 
 go run ./cmd/docs-lint
+
+bash -n scripts/install.sh scripts/stability-gate.sh
+./scripts/install.sh --help >/dev/null
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -Command '$tokens=$null; $errors=$null; [System.Management.Automation.Language.Parser]::ParseFile("scripts/install.ps1", [ref]$tokens, [ref]$errors) > $null; if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; exit 1 }'
+fi
 
 unformatted="$(gofmt -l .)"
 if [ -n "$unformatted" ]; then

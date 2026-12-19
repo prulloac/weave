@@ -8,6 +8,9 @@ Human-readable behavior cases for permissive Markdown ingestion.
 `sync` uses the stored mode and is covered by the incremental-sync suite; the scenarios below cover
 `ingest`/`rebuild`, stored reads, search and audit.
 
+Executable coverage for sync: `TestIncrementalSyncBehavior` (`sync preserves the stored permissive
+mode`).
+
 ---
 
 ## Feature: Ingest Arbitrary Markdown

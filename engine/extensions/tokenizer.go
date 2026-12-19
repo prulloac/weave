@@ -38,7 +38,9 @@ func (r Runner) Tokenize(ctx context.Context, extension Extension, request Token
 	}
 	request.V = ProtocolVersion
 	request.Type = "tokenizer_request"
-	request.Text = truncate(request.Text, maxTokenizerText)
+	if len(request.Text) > maxTokenizerText {
+		return TokenizerResponse{}, fmt.Errorf("%w: tokenizer input exceeds %d bytes", ErrProtocol, maxTokenizerText)
+	}
 	var response TokenizerResponse
 	if err := r.invokeRole(ctx, extension, "tokenizer", request, &response); err != nil {
 		return TokenizerResponse{}, err

@@ -280,6 +280,90 @@ func TestTokenizerNoDBFallback(t *testing.T) {
 	}
 }
 
+func TestTokenizerSync(t *testing.T) {
+	root := tokenizerFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	installExtension(t, root, "stem", "tokenizer.sh")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--tokenizer", "stem", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	extra := "---\ntype: Concept\ntitle: \"More\"\nkeywords:\n  - \"mice\"\n---\n\n# More\n\nmice content\n"
+	if err := os.WriteFile(filepath.Join(root, "more.md"), []byte(extra), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--strict", "--tokenizer", "stem", "--json")
+	if code != 0 {
+		t.Fatalf("sync exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if envelope := decodeEnvelope(t, stdout); !envelope.OK {
+		t.Fatalf("sync failed: %+v", envelope.Error)
+	}
+	if ids := tokenizerHitIDs(t, tokenizerSearch(t, root, db, "mouse")); len(ids) != 2 {
+		t.Fatalf("stemmed sync search = %v, want stem and more", ids)
+	}
+	// A later sync without --tokenizer keeps the recorded tokenizer.
+	more := "---\ntype: Concept\ntitle: \"Third\"\nkeywords:\n  - \"running\"\n---\n\n# Third\n\nrunning content\n"
+	if err := os.WriteFile(filepath.Join(root, "third.md"), []byte(more), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--strict", "--json")
+	if code != 0 {
+		t.Fatalf("recorded sync exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if name, _ := tokenizerIdentity(t, db, root); name != "stem" {
+		t.Fatalf("recorded tokenizer after sync = %q, want stem", name)
+	}
+	if ids := tokenizerHitIDs(t, tokenizerSearch(t, root, db, "run")); len(ids) != 1 || ids[0] != "third" {
+		t.Fatalf("recorded tokenizer sync search = %v", ids)
+	}
+}
+
+func TestTokenizerOversizedInput(t *testing.T) {
+	root := tokenizerFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	installExtension(t, root, "stem", "tokenizer.sh")
+	big := "---\ntype: Concept\ntitle: \"Big\"\nkeywords:\n  - \"huge\"\n---\n\n# Big\n\n" + strings.Repeat("token ", (1<<20)/6+1000) + "\n"
+	if err := os.WriteFile(filepath.Join(root, "big.md"), []byte(big), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, _ := Invoke(t, "ingest", root, "--db", db, "--strict", "--tokenizer", "stem", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d, want 1\n%s", code, stdout)
+	}
+	if envelope := decodeEnvelope(t, stdout); envelope.Error == nil || envelope.Error.Code != contractv1.ErrTokenizerProtocol {
+		t.Fatalf("error = %+v", envelope.Error)
+	}
+	raw := extensionRaw(t, db)
+	defer raw.Close()
+	var count int
+	if err := raw.QueryRow("SELECT COUNT(*) FROM bundles WHERE bundle_root = ?", root).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("oversized tokenizer input committed %d bundles", count)
+	}
+}
+
+func TestTokenizerLanguageHintOmitted(t *testing.T) {
+	root := tokenizerFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	installExtension(t, root, "stem", "tokenizer.sh")
+	marker := filepath.Join(t.TempDir(), "tokenizer-request.log")
+	t.Setenv("TEST_TOKENIZER_MARKER", marker)
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--tokenizer", "stem", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	data, err := os.ReadFile(marker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), `"language"`) {
+		t.Fatalf("core must omit the optional language hint today: %s", data)
+	}
+}
+
 func TestTokenizerPrivacy(t *testing.T) {
 	privacyKeys(t)
 	root := privacyFixture(t)

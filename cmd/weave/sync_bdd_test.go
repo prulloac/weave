@@ -20,6 +20,7 @@ type bddSyncReport struct {
 	Bundle    string `json:"bundle"`
 	Mode      string `json:"mode"`
 	Documents int    `json:"documents"`
+	Synthetic int    `json:"synthetic"`
 	Added     int    `json:"added"`
 	Updated   int    `json:"updated"`
 	Removed   int    `json:"removed"`
@@ -253,7 +254,7 @@ Added during sync.
 		runStorageJSON(t, "ingest", bundle, "--permissive", "--json")
 
 		_, _, report := runSyncJSON(t, bundle, "--json")
-		if report.Mode != "permissive" || report.Documents != 6 || report.Skipped != 6 {
+		if report.Mode != "permissive" || report.Documents != 6 || report.Synthetic != 5 || report.Skipped != 6 {
 			t.Fatalf("unexpected report: %+v", report)
 		}
 	})

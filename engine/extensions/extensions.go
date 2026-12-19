@@ -85,8 +85,8 @@ func Resolve(root, name string) (Extension, error) {
 	}
 	if strings.TrimSpace(root) != "" {
 		path := filepath.Join(root, ".weave", "bin", "weave-"+name)
-		if executable(path) {
-			return Extension{Name: name, Path: path, Source: "bundle"}, nil
+		if resolved, ok := resolveExecutable(path); ok {
+			return Extension{Name: name, Path: resolved, Source: "bundle"}, nil
 		}
 	}
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
@@ -94,8 +94,8 @@ func Resolve(root, name string) (Extension, error) {
 			continue
 		}
 		path := filepath.Join(dir, "weave-"+name)
-		if executable(path) {
-			return Extension{Name: name, Path: path, Source: "path"}, nil
+		if resolved, ok := resolveExecutable(path); ok {
+			return Extension{Name: name, Path: resolved, Source: "path"}, nil
 		}
 	}
 	return Extension{}, fmt.Errorf("%w: %s", ErrNotFound, name)
@@ -107,7 +107,7 @@ func discoverDir(dir, source string, found map[string]Extension) {
 		return
 	}
 	for _, entry := range entries {
-		name := entry.Name()
+		name := trimExecutableName(entry.Name())
 		if !strings.HasPrefix(name, "weave-") {
 			continue
 		}
@@ -118,20 +118,12 @@ func discoverDir(dir, source string, found map[string]Extension) {
 		if _, exists := found[short]; exists {
 			continue
 		}
-		path := filepath.Join(dir, name)
-		if !executable(path) {
+		path, ok := resolveExecutable(filepath.Join(dir, entry.Name()))
+		if !ok {
 			continue
 		}
 		found[short] = Extension{Name: short, Path: path, Source: source}
 	}
-}
-
-func executable(path string) bool {
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() {
-		return false
-	}
-	return info.Mode().Perm()&0o111 != 0
 }
 
 // Runner invokes extensions with bounded time and output.

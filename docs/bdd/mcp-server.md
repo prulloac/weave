@@ -107,3 +107,13 @@ TCP, stdio, auth, resources and watch mode are transport-slice features.
 - **When** I call any tool
 - **Then** no tool accepts a bundle path argument
 - **And** the source bundle remains unchanged
+
+### Scenario: Persistent binding reads and reloads the index
+
+- **Given** an MCP server configured with a persistent `--db`
+- **When** the source changes without a sync
+- **Then** tool reads still return the stored index snapshot
+- **When** another process syncs the database
+- **Then** the running server observes the new content
+
+Executable coverage: `TestMCPPersistentBindingE2E`, `TestMCPWatchReloadE2E`.

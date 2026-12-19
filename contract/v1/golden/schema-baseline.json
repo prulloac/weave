@@ -3913,6 +3913,10 @@
 						"ref": "#/$defs/SourceReport"
 					}
 				},
+				"synthetic": {
+					"type": "integer",
+					"minimum": 0
+				},
 				"updated": {
 					"type": "integer",
 					"minimum": 0

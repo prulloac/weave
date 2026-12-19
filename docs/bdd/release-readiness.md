@@ -18,6 +18,7 @@ status: stable
 Specification: [release-readiness.md](https://github.com/prulloac/weave-docs/blob/main/specs/release-readiness.md)
 
 Executable coverage: `cmd/docs-lint/main_test.go`, `cmd/weave/smoke_test.go`,
+`cmd/weave/mcp_watch_bdd_test.go`, `cmd/weave/stability_gate_bdd_test.go`,
 `release/release_test.go`; `weave-docs/scripts/check-links.py` and the `Docs` workflow cover the
 project-docs gate.
 
@@ -197,6 +198,8 @@ These scenarios run in `weave-docs`; they are not part of `cmd/docs-lint`.
 - **When** the smoke suite runs
 - **Then** it exits non-zero
 - **And** it prints the failing step, the exact command, stdout and stderr
+
+Executable coverage: `TestSmokeBrokenFixtureSelfTest`.
 
 ### Scenario: A release artifact passes the smoke suite
 

@@ -49,6 +49,33 @@ Executable coverage: `TestTokenizerChanged`.
 
 Executable coverage: `TestTokenizerUsesRecorded`.
 
+## Scenario: sync uses or records the tokenizer
+
+- Given an index built with `--tokenizer stem`
+- When files change and I run `weave sync --tokenizer stem`
+- Then new documents are indexed with the tokenizer terms
+- And a later sync without `--tokenizer` keeps the recorded tokenizer
+- And the recorded identity remains `stem`
+
+Executable coverage: `TestTokenizerSync`.
+
+## Scenario: oversized tokenizer input fails the write
+
+- Given a document whose tokenized text exceeds 1 MiB
+- When I ingest with a tokenizer
+- Then the command exits `1` with `TOKENIZER_PROTOCOL`
+- And no bundle row is committed
+
+Executable coverage: `TestTokenizerOversizedInput`.
+
+## Scenario: the optional language hint is omitted
+
+- Given a tokenizer request from core
+- Then the optional `language` field is absent today
+- And extensions must accept requests without it
+
+Executable coverage: `TestTokenizerLanguageHintOmitted`.
+
 ## Scenario: malformed responses and timeouts fail the write
 
 - Given a tokenizer that returns invalid terms or exceeds the timeout

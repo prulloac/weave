@@ -84,3 +84,11 @@ checksums and creates a **draft** GitHub Release. Packaging helpers are covered 
 - **Given** a `workflow_dispatch` run
 - **Then** artifacts are uploaded to the workflow
 - **And** no GitHub Release is created
+
+### Scenario: Draft notes group conventional commits
+
+- **Given** commit subjects since the previous tag
+- **When** `cmd/release-notes` formats the range
+- **Then** `feat`, `fix`, `docs`, `test` and `perf` commits are grouped under their headings
+- **And** non-conventional and merge commits are excluded from those groups
+- **And** the release workflow attaches the generated notes file to the draft

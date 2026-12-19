@@ -121,6 +121,24 @@
 			"query": "permissive calibration",
 			"top_k": 10,
 			"expected": [{ "id": "synthetic-calibration", "grade": 3 }]
+		},
+		{
+			"name": "bm25-exact-parity",
+			"query": "oauth",
+			"top_k": 10,
+			"expected": [
+				{ "id": "oauth-scopes", "grade": 3 },
+				{ "id": "oauth-token-rotation", "grade": 2 }
+			]
+		},
+		{
+			"name": "bm25-title-vs-body",
+			"query": "zephyr",
+			"top_k": 10,
+			"expected": [
+				{ "id": "lexical-title", "grade": 3 },
+				{ "id": "lexical-body", "grade": 1 }
+			]
 		}
 	],
 	"hybrid_baseline": {

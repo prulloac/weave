@@ -89,6 +89,26 @@ Both transports use newline-delimited JSON-RPC 2.0.
 
 ---
 
+## Feature: Persistent Binding and Watch Reload
+
+### Scenario: Persistent MCP reads bind to the database
+
+- **Given** an indexed bundle and database
+- **When** the source changes without a sync
+- **Then** `weave_search` and `weave_show` still return the indexed snapshot
+- **When** another process syncs the database
+- **Then** the existing server observes the new content without restarting
+
+Executable coverage: `TestMCPPersistentBindingE2E`.
+
+### Scenario: CLI watch reloads edits end to end
+
+- **Given** the built binary serving `weave mcp --bundle <path> --db <file> --watch --stdio`
+- **When** a document is edited on disk
+- **Then** a subsequent tool call observes the new content without restarting the process
+
+Executable coverage: `TestMCPWatchReloadE2E`.
+
 ## Feature: TCP Transport
 
 ### Scenario: TCP initialize and tools/list

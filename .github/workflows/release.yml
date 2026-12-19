@@ -22,7 +22,24 @@ env:
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      valid: ${{ steps.tag.outputs.valid }}
+    steps:
+      - name: Validate release tag
+        id: tag
+        run: |
+          if [[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            echo "ignoring tag outside v<semver>: ${RELEASE_TAG}"
+          fi
+
   verify:
+    needs: prepare
+    if: needs.prepare.outputs.valid == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -163,6 +180,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -198,6 +217,37 @@ jobs:
             echo "release ${RELEASE_TAG} already exists; refusing to overwrite" >&2
             exit 1
           fi
+      - name: Generate grouped release notes
+        run: |
+          TARGET="${RELEASE_TAG}^{commit}"
+          PREV="$(git describe --tags --abbrev=0 "${TARGET}^" 2>/dev/null || true)"
+          {
+            printf '%s\n' \
+              'Weave is a local-first related-document database for OKF bundles.' \
+              '' \
+              'Install without compiling:' \
+              '' \
+              '```sh' \
+              'curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh | sh' \
+              '```' \
+              '' \
+              'Windows PowerShell:' \
+              '' \
+              '```powershell' \
+              'irm https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.ps1 | iex' \
+              '```' \
+              '' \
+              'The optional AI extension lives at https://github.com/prulloac/weave-ai.' \
+              '' \
+              'Or download an archive below.' \
+              '' \
+              '## Changes'
+            if [ -n "$PREV" ]; then
+              go run ./cmd/release-notes -from "$PREV" -to "$TARGET"
+            else
+              go run ./cmd/release-notes -to "$TARGET"
+            fi
+          } > notes.md
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,27 +256,8 @@ jobs:
           case "${RELEASE_TAG}" in
             *-rc*|*-beta*) PRERELEASE="--prerelease" ;;
           esac
-          NOTES="$(printf '%s\n' \
-            'Weave is a local-first related-document database for OKF bundles.' \
-            '' \
-            'Install without compiling:' \
-            '' \
-            '```sh' \
-            'curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh | sh' \
-            '```' \
-            '' \
-            'Windows PowerShell:' \
-            '' \
-            '```powershell' \
-            'irm https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.ps1 | iex' \
-            '```' \
-            '' \
-            'The optional AI extension lives at https://github.com/prulloac/weave-ai.' \
-            '' \
-            'Or download an archive below.')"
           gh release create "${RELEASE_TAG}" dist/* \
             --draft \
             --title "${RELEASE_TAG}" \
-            --generate-notes \
-            --notes "${NOTES}" \
+            --notes-file notes.md \
             ${PRERELEASE}
