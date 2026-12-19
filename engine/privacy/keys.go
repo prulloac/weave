@@ -8,12 +8,34 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
 
 type securityFile struct {
 	Keys map[string]any `yaml:"keys"`
+}
+
+type securityFileCacheEntry struct {
+	modTime time.Time
+	size    int64
+	keys    map[string]string
+	err     error
+}
+
+type securityFileCache struct {
+	mu      sync.Mutex
+	entries map[string]securityFileCacheEntry
+}
+
+// securityFileCacheLimit bounds retained parsed key files in long-lived
+// processes. Entries are cheap to rebuild from disk.
+const securityFileCacheLimit = 32
+
+var securityKeysCache = securityFileCache{
+	entries: make(map[string]securityFileCacheEntry),
 }
 
 // ResolveKey resolves one key id from the environment or the bundle's
@@ -31,11 +53,8 @@ func ResolveKey(root, keyID string) ([]byte, error) {
 		return nil, err
 	}
 	for _, name := range []string{keyID, normalizeKeyID(keyID)} {
-		if value, ok := keys[name]; ok {
-			material := keyValue(value)
-			if material != "" {
-				return deriveKey(material), nil
-			}
+		if material := keys[name]; material != "" {
+			return deriveKey(material), nil
 		}
 	}
 	return nil, fmt.Errorf("%w: %s", ErrKeyUnavailable, keyID)
@@ -60,23 +79,86 @@ func SecurityFileWarning(root string) string {
 	return ""
 }
 
-func loadSecurityFile(root string) (map[string]any, error) {
+func loadSecurityFile(root string) (map[string]string, error) {
 	path := filepath.Join(root, ".weave", "security.yaml")
-	data, err := os.ReadFile(path)
+	cacheKey := canonicalSecurityPath(root)
+	info, err := os.Stat(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return map[string]any{}, nil
+			deleteSecurityFileCache(cacheKey)
+			return nil, nil
 		}
 		return nil, fmt.Errorf("%w: %s", ErrKeyUnavailable, path)
 	}
+
+	securityKeysCache.mu.Lock()
+	defer securityKeysCache.mu.Unlock()
+	if entry, ok := securityKeysCache.entries[cacheKey]; ok &&
+		entry.modTime.Equal(info.ModTime()) && entry.size == info.Size() {
+		return entry.keys, entry.err
+	}
+
+	entry, cacheable := readSecurityFileEntry(path, info)
+	if !cacheable {
+		delete(securityKeysCache.entries, cacheKey)
+		return entry.keys, entry.err
+	}
+	if len(securityKeysCache.entries) >= securityFileCacheLimit {
+		for existing := range securityKeysCache.entries {
+			delete(securityKeysCache.entries, existing)
+			break
+		}
+	}
+	securityKeysCache.entries[cacheKey] = entry
+	return entry.keys, entry.err
+}
+
+func readSecurityFileEntry(path string, info os.FileInfo) (securityFileCacheEntry, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return securityFileCacheEntry{}, false
+		}
+		return securityFileCacheEntry{
+			modTime: info.ModTime(),
+			size:    info.Size(),
+			err:     fmt.Errorf("%w: %s", ErrKeyUnavailable, path),
+		}, false
+	}
 	var file securityFile
 	if err := yaml.Unmarshal(data, &file); err != nil {
-		return nil, fmt.Errorf("%w: %s: %v", ErrKeyUnavailable, path, err)
+		return securityFileCacheEntry{
+			modTime: info.ModTime(),
+			size:    info.Size(),
+			err:     fmt.Errorf("%w: %s: %v", ErrKeyUnavailable, path, err),
+		}, true
 	}
-	if file.Keys == nil {
-		file.Keys = map[string]any{}
+	keys := make(map[string]string, len(file.Keys))
+	for name, value := range file.Keys {
+		if material := keyValue(value); material != "" {
+			keys[name] = material
+		}
 	}
-	return file.Keys, nil
+	return securityFileCacheEntry{
+		modTime: info.ModTime(),
+		size:    info.Size(),
+		keys:    keys,
+	}, true
+}
+
+func deleteSecurityFileCache(cacheKey string) {
+	securityKeysCache.mu.Lock()
+	delete(securityKeysCache.entries, cacheKey)
+	securityKeysCache.mu.Unlock()
+}
+
+func canonicalSecurityPath(root string) string {
+	if absolute, err := filepath.Abs(root); err == nil {
+		root = absolute
+	} else {
+		root = filepath.Clean(root)
+	}
+	return filepath.Join(root, ".weave", "security.yaml")
 }
 
 func keyValue(value any) string {
