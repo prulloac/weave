@@ -10,12 +10,14 @@ PROVIDER = "mock"
 
 if len(sys.argv) > 1 and sys.argv[1] == "--capabilities":
     key_ids = os.environ.get("MOCK_KEY_IDS", "ops-prod-key,tenant-salt")
+    operations = os.environ.get("MOCK_OPERATIONS", "encrypt,decrypt,hash,tokenize")
+    algorithms = os.environ.get("MOCK_ALGORITHMS", "aes-256-gcm,hmac-sha256")
     print(json.dumps({
         "v": "weave.cli/v1",
         "type": "crypto_capabilities",
         "provider": PROVIDER,
-        "operations": ["encrypt", "decrypt", "hash", "tokenize"],
-        "algorithms": ["aes-256-gcm", "hmac-sha256"],
+        "operations": [value for value in operations.split(",") if value],
+        "algorithms": [value for value in algorithms.split(",") if value],
         "key_ids": [key for key in key_ids.split(",") if key],
     }))
     sys.exit(0)

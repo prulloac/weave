@@ -288,7 +288,7 @@ var commandHelpText = map[string]commandHelp{
 			"--source <alias=path>              additional bundle sources",
 			"--db <file>                        persistent database",
 			"--watch                            poll and sync; requires --db",
-			"--allow-sensitive                  decrypt encrypted show/resources",
+			"--allow-sensitive                  decrypt encrypted show and concept/source resources",
 			"--allow-write                      expose weave_store; requires --db and one bundle target",
 			"--stdio | --listen <addr>          transport",
 		},

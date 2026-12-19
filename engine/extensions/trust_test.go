@@ -95,3 +95,12 @@ func TestBundleTrustFileIgnored(t *testing.T) {
 		t.Fatalf("bundle trust file granted trust: %v", err)
 	}
 }
+
+func TestTrustPathHonorsWeaveHome(t *testing.T) {
+	t.Setenv("WEAVE_TRUST_FILE", "")
+	home := t.TempDir()
+	t.Setenv("WEAVE_HOME", home)
+	if got, want := TrustPath(), filepath.Join(home, "trust.yaml"); got != want {
+		t.Fatalf("TrustPath() = %q, want %q", got, want)
+	}
+}

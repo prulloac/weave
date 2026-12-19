@@ -36,11 +36,21 @@ type TrustState struct {
 	Matches bool
 }
 
-// TrustPath returns the per-user trust file under the home directory. WEAVE_TRUST_FILE overrides it
-// for isolated environments and tests.
+// TrustPath returns the per-user trust file under the home directory. WEAVE_TRUST_FILE overrides
+// it for isolated environments and tests; WEAVE_HOME replaces the ~/.weave directory.
 func TrustPath() string {
 	if path := strings.TrimSpace(os.Getenv("WEAVE_TRUST_FILE")); path != "" {
 		return path
+	}
+	if home := strings.TrimSpace(os.Getenv("WEAVE_HOME")); home != "" {
+		if userHome, err := os.UserHomeDir(); err == nil && userHome != "" {
+			if home == "~" {
+				home = userHome
+			} else if strings.HasPrefix(home, "~/") {
+				home = filepath.Join(userHome, home[2:])
+			}
+		}
+		return filepath.Join(home, "trust.yaml")
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		return filepath.Join(home, ".weave", "trust.yaml")

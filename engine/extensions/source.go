@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -15,15 +16,18 @@ const SourceProtocolVersion = "weave.source/v1"
 // MaxSourceResponseBytes bounds one source-provider response.
 const MaxSourceResponseBytes = 1 << 20
 
-// SourceOptions controls one source materialization.
+// Artifact response limits. The same bounds apply to source and project artifacts.
+const (
+	MaxArtifacts          = 100
+	MaxArtifactPathBytes  = 512
+	MaxArtifactBytes      = 4 << 20
+	MaxArtifactTotalBytes = 8 << 20
+)
+
+// SourceOptions controls one source materialization. Provider-specific choices
+// live in ProviderOptions; core forwards them without interpreting keys.
 type SourceOptions struct {
-	Worktree        bool           `json:"worktree,omitempty"`
-	Submodules      bool           `json:"submodules,omitempty"`
-	LFS             bool           `json:"lfs,omitempty"`
-	Depth           int            `json:"depth,omitempty"`
 	Permissive      bool           `json:"permissive,omitempty"`
-	History         bool           `json:"history,omitempty"`
-	HistoryLimit    int            `json:"history_limit,omitempty"`
 	ProviderOptions map[string]any `json:"provider_options,omitempty"`
 }
 
@@ -146,7 +150,7 @@ func (r Runner) MaterializeSource(ctx context.Context, extension Extension, requ
 	if !filepath.IsAbs(response.Snapshot.Path) {
 		return SourceResponse{}, fmt.Errorf("%w: snapshot path must be absolute", ErrProtocol)
 	}
-	if !request.Options.Worktree && request.CacheDir != "" {
+	if response.Snapshot.ReadOnly && request.CacheDir != "" {
 		if err := requireWithin(request.CacheDir, response.Snapshot.Path); err != nil {
 			return SourceResponse{}, err
 		}
@@ -167,14 +171,70 @@ func validateArtifactPath(path string) error {
 	if value == "" {
 		return fmt.Errorf("artifact path is required")
 	}
+	if len(value) > MaxArtifactPathBytes {
+		return fmt.Errorf("artifact path %q exceeds %d bytes", path, MaxArtifactPathBytes)
+	}
 	if strings.Contains(value, "\\") || filepath.IsAbs(value) || strings.HasPrefix(value, "/") {
 		return fmt.Errorf("unsafe artifact path %q", path)
+	}
+	for _, segment := range strings.Split(value, "/") {
+		if segment == ".." {
+			return fmt.Errorf("unsafe artifact path %q", path)
+		}
 	}
 	clean := filepath.ToSlash(filepath.Clean(value))
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
 		return fmt.Errorf("unsafe artifact path %q", path)
 	}
 	return nil
+}
+
+// ValidateArtifacts validates one extension's artifact output against its
+// declared namespaces and the shared count, path and size bounds.
+func ValidateArtifacts(namespaces []string, artifacts []SyntheticArtifact) error {
+	if len(artifacts) > MaxArtifacts {
+		return fmt.Errorf("%w: too many artifacts: %d exceeds %d", ErrProtocol, len(artifacts), MaxArtifacts)
+	}
+	if len(artifacts) > 0 && len(namespaces) == 0 {
+		return fmt.Errorf("%w: artifacts require declared artifact namespaces", ErrProtocol)
+	}
+	seen := make(map[string]bool, len(artifacts))
+	total := 0
+	for _, artifact := range artifacts {
+		if err := validateArtifactPath(artifact.Path); err != nil {
+			return fmt.Errorf("%w: %v", ErrProtocol, err)
+		}
+		if !artifactWithinNamespaces(artifact.Path, namespaces) {
+			return fmt.Errorf("%w: artifact %q is outside declared artifact namespaces", ErrProtocol, artifact.Path)
+		}
+		clean := filepath.ToSlash(filepath.Clean(strings.TrimSpace(artifact.Path)))
+		if seen[clean] {
+			return fmt.Errorf("%w: duplicate artifact path %q", ErrProtocol, artifact.Path)
+		}
+		seen[clean] = true
+		encoded, err := json.Marshal(artifact.Content)
+		if err != nil {
+			return fmt.Errorf("%w: artifact %q content is not valid JSON: %v", ErrProtocol, artifact.Path, err)
+		}
+		if len(encoded) > MaxArtifactBytes {
+			return fmt.Errorf("%w: artifact %q exceeds %d bytes", ErrProtocol, artifact.Path, MaxArtifactBytes)
+		}
+		total += len(encoded)
+		if total > MaxArtifactTotalBytes {
+			return fmt.Errorf("%w: artifacts exceed %d total bytes", ErrProtocol, MaxArtifactTotalBytes)
+		}
+	}
+	return nil
+}
+
+func artifactWithinNamespaces(path string, namespaces []string) bool {
+	value := strings.TrimSpace(path)
+	for _, namespace := range namespaces {
+		if strings.HasPrefix(value, strings.TrimSpace(namespace)) {
+			return true
+		}
+	}
+	return false
 }
 
 // WorkspaceSourceID derives the stable source identity for a workspace source.

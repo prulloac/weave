@@ -250,3 +250,40 @@ func TestMCPDefaultTopK(t *testing.T) {
 		t.Fatalf("top_k=%d, want 10", response.TopK)
 	}
 }
+
+func TestMCPRelationSchemaIncludesAllKinds(t *testing.T) {
+	server, _ := newServer(t, fixture())
+	expected := []string{
+		"link", "related", "imports", "declares", "references", "calls", "inherits", "implements",
+		"contains", "depends_on", "parent_of",
+	}
+	tools := server.Tools()
+	for _, toolName := range []string{"weave_relate", "weave_path"} {
+		var schema map[string]any
+		for _, tool := range tools {
+			if tool.Name == toolName {
+				schema = tool.InputSchema
+				break
+			}
+		}
+		if schema == nil {
+			t.Fatalf("missing tool %s", toolName)
+		}
+		properties, _ := schema["properties"].(map[string]any)
+		relations, _ := properties["relations"].(map[string]any)
+		items, _ := relations["items"].(map[string]any)
+		rawEnum, _ := items["enum"].([]any)
+		actual := make([]string, 0, len(rawEnum))
+		for _, value := range rawEnum {
+			if text, ok := value.(string); ok {
+				actual = append(actual, text)
+			}
+		}
+		slices.Sort(actual)
+		want := slices.Clone(expected)
+		slices.Sort(want)
+		if !slices.Equal(actual, want) {
+			t.Fatalf("%s relation enum = %v, want %v", toolName, actual, want)
+		}
+	}
+}

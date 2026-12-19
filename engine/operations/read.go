@@ -117,6 +117,11 @@ func (e *Executor) readShow(ctx context.Context, eng *engine.Engine, request con
 				"target":   request.Target,
 				"provider": request.Provider,
 			})
+		case errors.Is(err, privacy.ErrProvider):
+			return failure(contractv1.ErrPrivacyProvider, err.Error(), map[string]any{
+				"target":   request.Target,
+				"provider": request.Provider,
+			})
 		default:
 			return failure(contractv1.ErrInternal, err.Error(), map[string]any{"target": request.Target})
 		}

@@ -69,11 +69,16 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **Then** ingestion fails with `EXTENSION_PROTOCOL`
 - **And** no partial graph is written
 
+Executable coverage: `TestApplySyntheticSourceOutputRejectsUnknownNamespace`,
+`TestGenericProviderRejectsUndeclaredArtifactNamespace`, `TestGenericProviderRejectsInvalidManifest`.
+
 ### Scenario: Namespace collisions are rejected
 
 - **Given** two active extensions declaring the same document namespace
 - **When** either role is invoked
 - **Then** core rejects the collision
+
+Executable coverage: `TestValidateActiveManifests`, `TestValidateActiveSourceAndProjectRejectsNamespaceCollision`.
 
 ### Scenario: Relation kinds are registered
 
@@ -83,11 +88,17 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **And** it joins default traversal for that invocation
 - **And** an undeclared relation kind is rejected
 
+Executable coverage: `TestGenericProviderDescriptors`,
+`TestApplySyntheticSourceOutputRejectsUnknownRelationKind`,
+`TestValidateProjectResponseRejectsUndeclaredRelationKind`.
+
 ### Scenario: Core relation vocabulary is reserved
 
 - **Given** an extension tries to redefine `link`, `related` or `contains`
 - **When** its manifest is read
 - **Then** the manifest is rejected
+
+Executable coverage: `TestValidateManifestDeclarations`, `TestDescribeRejectsInvalidDeclarations`.
 
 ## Feature: Opaque provider options
 
@@ -97,6 +108,8 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **When** the provider runs
 - **Then** it receives the same keys and values
 - **And** core does not interpret or reject unknown provider options
+
+Executable coverage: `TestGenericProviderDescriptors`, `TestProviderOptionsFromFlags`.
 
 ### Scenario: Invalid provider options are provider errors
 
@@ -121,12 +134,16 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **Then** the registry exposes the provider and metadata map
 - **And** git host, owner and URL values are ordinary metadata keys
 
+Executable coverage: `TestGenericSourceMetadata`, `TestResolvedWorkspaceSourcesUseSnapshot`.
+
 ### Scenario: MCP exposes generic provenance
 
 - **Given** a workspace source with generic source metadata
 - **When** an MCP client reads `weave://workspace/sources`
 - **Then** it receives the provider and metadata
 - **And** MCP does not require git-specific fields
+
+Executable coverage: `TestWorkspaceSourcesTool`, `TestWorkspaceSourcesResource`.
 
 ## Feature: Artifacts
 
@@ -137,6 +154,9 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **Then** the artifact is written at the declared path
 - **And** core does not special-case `_code` or `_sources`
 
+Executable coverage: `TestGenericProviderDescriptors`, `TestProjectAnalyzerArtifact`,
+`TestValidateArtifacts`.
+
 ### Scenario: Unsafe artifact paths are rejected
 
 - **Given** an artifact path that is absolute or escapes the export root
@@ -144,11 +164,15 @@ These scenarios describe observable behavior. They do not prescribe internal imp
 - **Then** export fails
 - **And** no file is written outside the target
 
+Executable coverage: `TestValidateArtifacts`, `TestMergeArtifactRecordsRejectsDuplicatePaths`.
+
 ### Scenario: Duplicate artifact paths are rejected
 
 - **Given** two extensions writing the same artifact path
 - **When** I export the bundle
 - **Then** export fails before writing either artifact
+
+Executable coverage: `TestMergeArtifactRecordsRejectsDuplicatePaths`, `TestValidateArtifacts`.
 
 ## Feature: Compatibility and behavioral preservation
 

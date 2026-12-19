@@ -209,6 +209,9 @@ func (r Runner) invokeRole(ctx context.Context, extension Extension, role string
 	if limit <= 0 {
 		limit = maxOutput
 	}
+	if r.Timeout <= 0 && descriptor.Timeout > 0 {
+		r.Timeout = descriptor.Timeout
+	}
 	return r.invokeVersionWithLimit(ctx, extension, payload, target, limit, descriptor.Protocol)
 }
 

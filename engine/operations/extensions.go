@@ -28,10 +28,14 @@ func (e *Executor) resolveProvider(root, name string) (privacy.Provider, error) 
 
 // providerFailureCode reports the failure code for an unresolved crypto provider.
 func providerFailureCode(err error) contractv1.ErrorCode {
-	if errors.Is(err, extensions.ErrRequirementUnmet) {
+	switch {
+	case errors.Is(err, extensions.ErrUntrusted):
+		return contractv1.ErrExtensionUntrusted
+	case errors.Is(err, extensions.ErrRequirementUnmet):
 		return contractv1.ErrExtensionRequirement
+	default:
+		return contractv1.ErrPrivacyKey
 	}
-	return contractv1.ErrPrivacyKey
 }
 
 func (e *Executor) warn(format string, args ...any) {

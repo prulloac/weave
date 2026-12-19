@@ -104,6 +104,15 @@ func loadAppConfig(path string, noConfig, strict bool) (appConfig, []string, err
 		cfg.Origins[key] = "default"
 	}
 	cfg.Path, cfg.Exists = resolveConfigPath(path)
+	if raw, ok := os.LookupEnv("WEAVE_STRICT_CONFIG"); ok {
+		parsed, err := parseConfigBool(raw)
+		if err != nil {
+			return cfg, nil, fmt.Errorf("CONFIG_INVALID: WEAVE_STRICT_CONFIG: must be a boolean")
+		}
+		if parsed {
+			strict = true
+		}
+	}
 
 	warnings := make([]string, 0)
 	if !noConfig && cfg.Exists {
@@ -272,7 +281,18 @@ func configBool(value any) (bool, error) {
 	case bool:
 		return typed, nil
 	case string:
-		return strconv.ParseBool(strings.ToLower(strings.TrimSpace(typed)))
+		return parseConfigBool(typed)
+	default:
+		return false, fmt.Errorf("not a boolean")
+	}
+}
+
+func parseConfigBool(value string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "yes":
+		return true, nil
+	case "0", "false", "no":
+		return false, nil
 	default:
 		return false, fmt.Errorf("not a boolean")
 	}
@@ -626,7 +646,7 @@ const defaultConfigTemplate = `# Weave global configuration
 # cache: true
 # cache_dir: ""           # empty uses the user cache directory
 # codec: zstd            # zstd | none | <name>
-# search_mode: hybrid    # hybrid | keyword | fuzzy | bm25
+# search_mode: hybrid    # hybrid | keyword | fuzzy | bm25 | semantic
 # top_k: 10
 # ingest_mode: permissive # strict | permissive
 # timeout: 5s

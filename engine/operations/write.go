@@ -104,6 +104,12 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 			"extension": request.Enricher,
 		})
 	}
+	if err := validateActiveSourceAndProject(request.Source, projectManifest); err != nil {
+		return failure(extensionErrorCode(err), err.Error(), map[string]any{
+			"extension": request.Enricher,
+			"path":      request.Path,
+		})
+	}
 	absRoot := absoluteRoot(request.Path)
 	exists, isDir, statErr := statBundleRoot(absRoot)
 	if statErr != nil {
@@ -217,9 +223,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	}
 	projectArtifacts := []extensions.SyntheticArtifact{}
 	if projectMode && !missingRootInline {
-		artifacts, err := e.applyProjectAnalysis(ctx, request, projectExt, eng, scannedConcepts)
+		artifacts, err := e.applyProjectAnalysis(ctx, request, projectExt, projectManifest, eng, scannedConcepts)
 		if err != nil {
-			if request.Permissive {
+			if request.Permissive && !errors.Is(err, extensions.ErrProtocol) {
 				e.warn("project %s: %v", projectExt.Name, err)
 			} else {
 				return failure(extensionErrorCode(err), err.Error(), map[string]any{
@@ -244,7 +250,10 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	if err != nil {
 		return failure(contractv1.ErrExtensionProto, err.Error(), map[string]any{"path": request.Path})
 	}
-	artifacts = append(artifacts, projectRecords...)
+	artifacts, err = mergeArtifactRecords(artifacts, projectRecords)
+	if err != nil {
+		return failure(contractv1.ErrExtensionProto, err.Error(), map[string]any{"path": request.Path})
+	}
 	tokenizer, err := e.writeTokenizer(ctx, store, request, extensionTimeout(request))
 	if err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer})
@@ -252,9 +261,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 
 	var report contractv1.IngestReport
 	if request.Op == contractv1.OpRebuild {
-		report, err = store.Rebuild(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source), Timeout: extensionTimeout(request)})
+		report, err = store.Rebuild(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: activeRelationDefaults(request.Source, projectManifest), Timeout: extensionTimeout(request)})
 	} else {
-		report, err = store.Ingest(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source), Timeout: extensionTimeout(request)})
+		report, err = store.Ingest(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: activeRelationDefaults(request.Source, projectManifest), Timeout: extensionTimeout(request)})
 	}
 	if err != nil {
 		if envelope, ok := conflictFailure(err, map[string]any{
@@ -271,6 +280,12 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		}
 		if errors.Is(err, privacy.ErrKeyUnavailable) {
 			return failure(contractv1.ErrPrivacyKey, err.Error(), map[string]any{
+				"path": request.Path,
+				"db":   dbPath,
+			})
+		}
+		if errors.Is(err, privacy.ErrProvider) {
+			return failure(contractv1.ErrPrivacyProvider, err.Error(), map[string]any{
 				"path": request.Path,
 				"db":   dbPath,
 			})
@@ -429,6 +444,12 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 			"extension": request.Enricher,
 		})
 	}
+	if err := validateActiveSourceAndProject(request.Source, projectManifest); err != nil {
+		return failure(extensionErrorCode(err), err.Error(), map[string]any{
+			"extension": request.Enricher,
+			"path":      request.Path,
+		})
+	}
 	if projectMode {
 		has, err := store.HasBundle(ctx, request.Path)
 		if err != nil {
@@ -495,9 +516,9 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		if err != nil {
 			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
 		}
-		response, err := e.runProjectAnalysis(ctx, request, projectExt, scanned.Concepts)
+		response, err := e.runProjectAnalysis(ctx, request, projectExt, projectManifest, scanned.Concepts)
 		if err != nil {
-			if request.Permissive {
+			if request.Permissive && !errors.Is(err, extensions.ErrProtocol) {
 				e.warn("project %s: %v", projectExt.Name, err)
 				bundle := &contractv1.Bundle{Root: absoluteRoot(request.Path), Concepts: scanned.Concepts}
 				if err := applySourceRepository(bundle, request.Source); err != nil {
@@ -530,7 +551,10 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 	if err != nil {
 		return failure(contractv1.ErrExtensionProto, err.Error(), map[string]any{"path": request.Path})
 	}
-	artifacts = append(artifacts, projectRecords...)
+	artifacts, err = mergeArtifactRecords(artifacts, projectRecords)
+	if err != nil {
+		return failure(contractv1.ErrExtensionProto, err.Error(), map[string]any{"path": request.Path})
+	}
 	tokenizer, err := e.writeTokenizer(ctx, store, request, extensionTimeout(request))
 	if err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer})
@@ -549,7 +573,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		ProjectConcepts:     projectConcepts,
 		Artifacts:           artifacts,
 		ArtifactsSet:        true,
-		RelationDefaults:    sourceRelationDefaults(request.Source),
+		RelationDefaults:    activeRelationDefaults(request.Source, projectManifest),
 		RelationDefaultsSet: true,
 		ValidateBundle: func(bundle *contractv1.Bundle, permissive bool) error {
 			if code, message, failed := e.typeSchemaFailure(request.Path, bundle, permissive); failed {
@@ -572,6 +596,12 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		}
 		if errors.Is(err, privacy.ErrKeyUnavailable) {
 			return failure(contractv1.ErrPrivacyKey, err.Error(), map[string]any{
+				"path": request.Path,
+				"db":   dbPath,
+			})
+		}
+		if errors.Is(err, privacy.ErrProvider) {
+			return failure(contractv1.ErrPrivacyProvider, err.Error(), map[string]any{
 				"path": request.Path,
 				"db":   dbPath,
 			})

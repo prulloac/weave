@@ -85,3 +85,11 @@ Executable coverage: `TestCheckUntrusted`.
 - And the command does not run the untrusted provider
 
 Executable coverage: `TestAutoDiscoveredUntrustedSkipped`.
+
+## Scenario: WEAVE_HOME moves the trust file
+
+- Given `WEAVE_HOME` points at a user directory
+- When I resolve the trust path
+- Then `trust.yaml` lives directly under `WEAVE_HOME`
+
+Executable coverage: `TestTrustPathHonorsWeaveHome`.

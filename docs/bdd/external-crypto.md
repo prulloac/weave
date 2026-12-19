@@ -31,6 +31,27 @@ The built-in `local` provider stays the default. `.weave/crypto.yaml` or `--prov
 - **Then** the command exits `3`
 - **And** the error code is `PRIVACY_KEY_UNAVAILABLE`
 
+Executable coverage: `TestExternalCryptoMissingProviderFails`.
+
+### Scenario: Untrusted provider fails with EXTENSION_UNTRUSTED
+
+- **Given** a bundle-local crypto provider the user has not trusted
+- **When** I ingest an encrypted document
+- **Then** the command exits `1`
+- **And** the error code is `EXTENSION_UNTRUSTED`
+
+Executable coverage: `TestExternalCryptoUntrustedProviderFailsClosed`.
+
+### Scenario: Unsupported capability fails before writing
+
+- **Given** a provider that does not advertise the required algorithm
+- **When** I ingest an encrypted document
+- **Then** the command exits `3`
+- **And** the error code is `PRIVACY_PROVIDER_UNSUPPORTED`
+- **And** no document is written
+
+Executable coverage: `TestExternalCryptoUnsupportedAlgorithmFails`.
+
 ### Scenario: Invalid provider output fails closed
 
 - **When** the provider returns invalid JSON

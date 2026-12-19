@@ -2,6 +2,8 @@ package mcp_test
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -242,5 +244,60 @@ func TestMCPAuditVerifyKeys(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("expected KEY_UNAVAILABLE for secret, got %+v", report.Findings)
+	}
+}
+
+func TestMCPTamperedCiphertextFailsClosed(t *testing.T) {
+	sensitiveKeys(t)
+	root, db := sensitiveFixture(t)
+	raw, err := sql.Open("sqlite", db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	if _, err := raw.Exec("UPDATE documents SET body_raw = 'enc:v1:AAAA' WHERE id = 'secret'"); err != nil {
+		t.Fatal(err)
+	}
+	server := sensitiveServer(t, root, db, true)
+	_, err = server.Call(context.Background(), "weave_show", map[string]any{"id": "secret"})
+	if err == nil {
+		t.Fatal("expected decrypt failure")
+	}
+	var failure *mcp.Error
+	if !errors.As(err, &failure) || failure.Code != contractv1.ErrPrivacyDecrypt {
+		t.Fatalf("expected PRIVACY_DECRYPT_FAILED, got %v", err)
+	}
+	if strings.Contains(err.Error(), "zanzibar") {
+		t.Fatalf("error leaked content: %v", err)
+	}
+	if _, err := server.ReadResource(context.Background(), "weave://concept/secret"); err == nil {
+		t.Fatal("expected concept resource decrypt failure")
+	}
+}
+
+func TestMCPSourceResourceSensitivePolicy(t *testing.T) {
+	sensitiveKeys(t)
+	root, db := sensitiveFixture(t)
+	for _, allow := range []bool{false, true} {
+		server, err := mcp.New(operations.New("test", engine.Options{}), mcp.Options{
+			Bundle:         root,
+			DB:             db,
+			Sources:        []contractv1.SourceSpec{{Alias: "docs", Path: root}},
+			AllowSensitive: allow,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := server.ReadResource(context.Background(), "weave://source/docs/concept/secret")
+		if err != nil {
+			t.Fatalf("source resource (allow=%t): %v", allow, err)
+		}
+		if allow {
+			if !strings.Contains(content.Text, "zanzibar-secret") {
+				t.Fatalf("allow-sensitive source resource not decrypted: %s", content.Text)
+			}
+		} else if strings.Contains(content.Text, "zanzibar-secret") {
+			t.Fatalf("redacted source resource leaked plaintext: %s", content.Text)
+		}
 	}
 }

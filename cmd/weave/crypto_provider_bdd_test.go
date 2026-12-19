@@ -117,6 +117,48 @@ func TestExternalCryptoMissingProviderFails(t *testing.T) {
 	}
 }
 
+func TestExternalCryptoUntrustedProviderFailsClosed(t *testing.T) {
+	root := cryptoFixture(t, "encrypt", "ops-prod-key", "zanzibar-secret")
+	data, err := os.ReadFile(filepath.Join("testdata", "crypto", "mock.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	binDir := filepath.Join(root, ".weave", "bin")
+	if err := os.MkdirAll(binDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(binDir, "weave-crypto-mock"), data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".weave", "crypto.yaml"), []byte("default_provider: mock\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("expected exit 1, got %d stdout=%s stderr=%q", code, stdout, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrExtensionUntrusted {
+		t.Fatalf("expected EXTENSION_UNTRUSTED, got %+v", envelope.Error)
+	}
+}
+
+func TestExternalCryptoUnsupportedAlgorithmFails(t *testing.T) {
+	root := cryptoFixture(t, "encrypt", "ops-prod-key", "zanzibar-secret")
+	installCryptoMock(t, root, "mock.py", "")
+	t.Setenv("MOCK_ALGORITHMS", "other-algorithm")
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 3 {
+		t.Fatalf("expected exit 3, got %d stdout=%s stderr=%q", code, stdout, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrPrivacyProvider {
+		t.Fatalf("expected PRIVACY_PROVIDER_UNSUPPORTED, got %+v", envelope.Error)
+	}
+}
+
 func TestExternalCryptoInvalidResponseFails(t *testing.T) {
 	root := cryptoFixture(t, "encrypt", "ops-prod-key", "zanzibar-secret")
 	installCryptoMock(t, root, "mock.py", "")

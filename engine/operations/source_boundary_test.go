@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	"github.com/prulloac/weave/engine/extensions"
+	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
 func TestApplySyntheticSourceOutput(t *testing.T) {
@@ -87,6 +89,99 @@ func TestApplySyntheticSourceOutputRejectsUnknownRelationKind(t *testing.T) {
 	err := applySourceRepository(bundle, source)
 	if err == nil || !strings.Contains(err.Error(), "not registered") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestValidateProjectResponseRejectsUndeclaredRelationKind(t *testing.T) {
+	manifest := extensions.Manifest{
+		Name:               "code",
+		RelationKinds:      []extensions.RelationKindDeclaration{{Name: "imports"}},
+		ArtifactNamespaces: []string{"_code/"},
+	}
+	response := extensions.ProjectAnalysisResponse{
+		Relations: []extensions.ProjectRelation{{From: "a.go", To: "b.go", Kind: "calls"}},
+	}
+	if err := validateProjectResponse(manifest, response); err == nil || !strings.Contains(err.Error(), "not registered") {
+		t.Fatalf("expected unregistered relation error, got %v", err)
+	}
+	if err := validateProjectResponse(manifest, extensions.ProjectAnalysisResponse{
+		Relations: []extensions.ProjectRelation{
+			{From: "a.go", To: "b.go", Kind: "imports"},
+			{From: "a.go", To: "b.go", Kind: "contains"},
+		},
+	}); err != nil {
+		t.Fatalf("declared and core relations rejected: %v", err)
+	}
+}
+
+func TestValidateProjectResponseRejectsArtifactOutsideNamespace(t *testing.T) {
+	manifest := extensions.Manifest{Name: "code", ArtifactNamespaces: []string{"_code/"}}
+	response := extensions.ProjectAnalysisResponse{
+		Artifacts: []extensions.SyntheticArtifact{{Path: "_other/a.json", Content: map[string]any{}}},
+	}
+	if err := validateProjectResponse(manifest, response); err == nil || !strings.Contains(err.Error(), "outside declared artifact namespaces") {
+		t.Fatalf("expected namespace error, got %v", err)
+	}
+}
+
+func TestValidateActiveSourceAndProjectRejectsNamespaceCollision(t *testing.T) {
+	source := &contractv1.SourceContext{
+		Provider:           "git",
+		DocumentNamespaces: []string{"_shared/"},
+		RelationKinds:      []string{"depends_on"},
+		DefaultRelations:   []string{"depends_on"},
+	}
+	project := extensions.Manifest{
+		Name:               "code",
+		DocumentNamespaces: []string{"_shared/"},
+		ArtifactNamespaces: []string{"_code/"},
+	}
+	if err := validateActiveSourceAndProject(source, project); err == nil || !strings.Contains(err.Error(), "document namespace") {
+		t.Fatalf("expected namespace collision, got %v", err)
+	}
+	project.DocumentNamespaces = []string{"_code/"}
+	if err := validateActiveSourceAndProject(source, project); err != nil {
+		t.Fatalf("non-colliding declarations rejected: %v", err)
+	}
+}
+
+func TestActiveRelationDefaultsIncludesProjectDefaults(t *testing.T) {
+	source := &contractv1.SourceContext{
+		Provider:         "git",
+		RelationKinds:    []string{"depends_on"},
+		DefaultRelations: []string{"depends_on"},
+	}
+	project := extensions.Manifest{
+		Name: "code",
+		RelationKinds: []extensions.RelationKindDeclaration{
+			{Name: "imports", Default: true},
+			{Name: "calls"},
+		},
+	}
+	got := activeRelationDefaults(source, project)
+	want := map[string]bool{"depends_on": true, "imports": true}
+	if len(got) != len(want) {
+		t.Fatalf("defaults = %v, want %v", got, want)
+	}
+	for _, kind := range got {
+		if !want[kind] {
+			t.Fatalf("unexpected default %q in %v", kind, got)
+		}
+	}
+}
+
+func TestMergeArtifactRecordsRejectsDuplicatePaths(t *testing.T) {
+	_, err := mergeArtifactRecords(
+		[]sqlitestore.ArtifactRecord{{Path: "_sources/a.json", Content: []byte("{}")}},
+		[]sqlitestore.ArtifactRecord{{Path: "_sources/a.json", Content: []byte("{}")}},
+	)
+	if err == nil || !strings.Contains(err.Error(), "duplicate artifact path") {
+		t.Fatalf("expected duplicate artifact error, got %v", err)
+	}
+	if _, err := mergeArtifactRecords(
+		[]sqlitestore.ArtifactRecord{{Path: "../escape.json", Content: []byte("{}")}},
+	); err == nil {
+		t.Fatal("unsafe artifact path accepted")
 	}
 }
 

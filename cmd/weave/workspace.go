@@ -903,25 +903,16 @@ func resolvedWorkspaceSources(ws workspace) ([]contractv1.SourceSpec, map[string
 		if provider == "" {
 			provider = "path"
 		}
-		value := mcp.SourceProvenance{Provider: provider, URI: spec.Path}
+		value := mcp.SourceProvenance{Provider: provider}
 		if record, ok := records[spec.Alias]; ok {
 			if record.Path != "" {
 				spec.Path = record.Path
 			}
 			value.Provider = sourceProvider(record)
-			value.URI = sourceURI(record)
-			value.Ref = sourceMetadata(record, "ref_name")
-			value.Commit = sourceMetadata(record, "commit_sha")
-			value.Host = sourceMetadata(record, "host")
-			value.Owner = sourceMetadata(record, "owner")
-			value.Name = sourceMetadata(record, "name")
 			value.Metadata = sourceMetadataValues(record)
 		}
 		if value.Provider == "" {
 			value.Provider = "path"
-		}
-		if value.URI == "" {
-			value.URI = spec.Path
 		}
 		provenance[spec.Alias] = value
 	}

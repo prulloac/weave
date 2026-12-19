@@ -7,8 +7,35 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/prulloac/weave/engine/extensions"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
+
+func mergeArtifactRecords(groups ...[]sqlitestore.ArtifactRecord) ([]sqlitestore.ArtifactRecord, error) {
+	total := 0
+	seen := make(map[string]bool)
+	result := make([]sqlitestore.ArtifactRecord, 0)
+	for _, group := range groups {
+		for _, record := range group {
+			path := strings.TrimSpace(record.Path)
+			clean := filepath.ToSlash(filepath.Clean(path))
+			if path == "" || filepath.IsAbs(path) || strings.Contains(path, "\\") ||
+				clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
+				return nil, fmt.Errorf("invalid artifact path %q", record.Path)
+			}
+			if seen[clean] {
+				return nil, fmt.Errorf("duplicate artifact path %q", record.Path)
+			}
+			seen[clean] = true
+			total += len(record.Content)
+			if total > extensions.MaxArtifactTotalBytes {
+				return nil, fmt.Errorf("artifacts exceed %d total bytes", extensions.MaxArtifactTotalBytes)
+			}
+			result = append(result, record)
+		}
+	}
+	return result, nil
+}
 
 func writeStoredArtifacts(ctx context.Context, target string, store *sqlitestore.Store, root string) error {
 	records, err := store.ListArtifacts(ctx, root)

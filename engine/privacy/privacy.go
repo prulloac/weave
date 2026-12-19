@@ -368,6 +368,20 @@ func applyProvider(
 	body := concept.Body
 	version := 0
 	var err error
+	operation := ""
+	switch directive.Policy {
+	case contractv1.PrivacyEncrypt:
+		operation = "encrypt"
+	case contractv1.PrivacyTokenize:
+		operation = "tokenize"
+	case contractv1.PrivacyHash:
+		operation = "hash"
+	default:
+		return Result{}, fmt.Errorf("%w: unsupported external policy %s", ErrProvider, directive.Policy)
+	}
+	if err := validateProviderCapability(ctx, provider, operation, algorithm); err != nil {
+		return Result{}, err
+	}
 	switch directive.Policy {
 	case contractv1.PrivacyEncrypt:
 		var ciphertext string
@@ -377,8 +391,6 @@ func applyProvider(
 		body, version, err = tokenizeWithProvider(ctx, provider, algorithm, directive.KeyID, body)
 	case contractv1.PrivacyHash:
 		body, version, err = provider.Hash(ctx, algorithm, directive.KeyID, normalizeText(body))
-	default:
-		return Result{}, fmt.Errorf("%w: unsupported external policy %s", ErrProvider, directive.Policy)
 	}
 	if err != nil {
 		return Result{}, err
@@ -393,6 +405,29 @@ func applyProvider(
 		ProviderName: provider.Name(),
 		KeyVersion:   version,
 	}, nil
+}
+
+func validateProviderCapability(ctx context.Context, provider Provider, operation, algorithm string) error {
+	capabilities, err := provider.Capabilities(ctx)
+	if err != nil {
+		return err
+	}
+	if !providerListContains(capabilities.Operations, operation) {
+		return fmt.Errorf("%w: %s provider does not support operation %s", ErrProvider, provider.Name(), operation)
+	}
+	if algorithm != "" && !providerListContains(capabilities.Algorithms, algorithm) {
+		return fmt.Errorf("%w: %s provider does not support algorithm %s", ErrProvider, provider.Name(), algorithm)
+	}
+	return nil
+}
+
+func providerListContains(values []string, target string) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+	return false
 }
 
 func tokenizeWithProvider(
@@ -568,6 +603,9 @@ func DecryptBodyWith(
 		algorithm := directive.Provider
 		if algorithm == "" {
 			algorithm = providerAES
+		}
+		if err := validateProviderCapability(ctx, provider, "decrypt", algorithm); err != nil {
+			return "", err
 		}
 		return provider.Decrypt(ctx, algorithm, directive.KeyID, directive.KeyVersion, strings.TrimSpace(body))
 	}

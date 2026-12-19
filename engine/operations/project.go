@@ -65,10 +65,11 @@ func (e *Executor) applyProjectAnalysis(
 	ctx context.Context,
 	request contractv1.OperationRequest,
 	extension extensions.Extension,
+	manifest extensions.Manifest,
 	eng *engine.Engine,
 	scanned []contractv1.OkfConcept,
 ) ([]extensions.SyntheticArtifact, error) {
-	response, err := e.runProjectAnalysis(ctx, request, extension, scanned)
+	response, err := e.runProjectAnalysis(ctx, request, extension, manifest, scanned)
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +83,7 @@ func (e *Executor) runProjectAnalysis(
 	ctx context.Context,
 	request contractv1.OperationRequest,
 	extension extensions.Extension,
+	manifest extensions.Manifest,
 	scanned []contractv1.OkfConcept,
 ) (extensions.ProjectAnalysisResponse, error) {
 	files := make([]extensions.ProjectFile, 0, len(scanned))
@@ -104,10 +106,81 @@ func (e *Executor) runProjectAnalysis(
 	if err != nil {
 		return extensions.ProjectAnalysisResponse{}, err
 	}
+	if err := validateProjectResponse(manifest, response); err != nil {
+		return extensions.ProjectAnalysisResponse{}, err
+	}
 	for _, warning := range response.Warnings {
 		e.warn("project %s: %s", extension.Name, warning)
 	}
 	return response, nil
+}
+
+func validateProjectResponse(manifest extensions.Manifest, response extensions.ProjectAnalysisResponse) error {
+	if err := extensions.ValidateArtifacts(manifest.ArtifactNamespaces, response.Artifacts); err != nil {
+		return err
+	}
+	for _, relation := range response.Relations {
+		kind := strings.TrimSpace(relation.Kind)
+		if kind == "" {
+			return fmt.Errorf("%w: project relation kind is required", extensions.ErrProtocol)
+		}
+		if !extensions.RelationKindAllowed(kind, manifest) {
+			return fmt.Errorf("%w: project relation kind %q is not registered", extensions.ErrProtocol, kind)
+		}
+	}
+	return nil
+}
+
+// sourceContextManifest reconstructs the declaring manifest carried by an
+// in-process source context so active-extension collisions can be checked.
+func sourceContextManifest(source *contractv1.SourceContext) extensions.Manifest {
+	if source == nil || source.Provider == "" || source.Provider == "path" {
+		return extensions.Manifest{}
+	}
+	defaults := make(map[string]bool, len(source.DefaultRelations))
+	for _, kind := range source.DefaultRelations {
+		defaults[kind] = true
+	}
+	declarations := make([]extensions.RelationKindDeclaration, 0, len(source.RelationKinds))
+	for _, kind := range source.RelationKinds {
+		declarations = append(declarations, extensions.RelationKindDeclaration{
+			Name: kind, Default: defaults[kind],
+		})
+	}
+	return extensions.Manifest{
+		Name:               "__source__",
+		DocumentNamespaces: append([]string(nil), source.DocumentNamespaces...),
+		ArtifactNamespaces: append([]string(nil), source.ArtifactNamespaces...),
+		RelationKinds:      declarations,
+	}
+}
+
+func validateActiveSourceAndProject(source *contractv1.SourceContext, project extensions.Manifest) error {
+	sourceManifest := sourceContextManifest(source)
+	if sourceManifest.Name == "" && project.Name == "" {
+		return nil
+	}
+	return extensions.ValidateActiveManifests(sourceManifest, project)
+}
+
+func activeRelationDefaults(source *contractv1.SourceContext, project extensions.Manifest) []string {
+	seen := make(map[string]bool)
+	result := make([]string, 0)
+	add := func(kind string) {
+		kind = strings.TrimSpace(kind)
+		if kind == "" || seen[kind] {
+			return
+		}
+		seen[kind] = true
+		result = append(result, kind)
+	}
+	for _, kind := range sourceRelationDefaults(source) {
+		add(kind)
+	}
+	for _, kind := range extensions.DefaultRelations(project) {
+		add(kind)
+	}
+	return result
 }
 
 func projectTimeout(request contractv1.OperationRequest) time.Duration {

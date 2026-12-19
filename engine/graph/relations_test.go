@@ -73,6 +73,37 @@ func TestTraversalDefaultsExcludeCalls(t *testing.T) {
 	}
 }
 
+func TestCoreDefaultRelationsOnly(t *testing.T) {
+	want := map[contractv1.RelationKind]bool{
+		contractv1.RelationLink: true, contractv1.RelationRelated: true, contractv1.RelationContains: true,
+	}
+	if len(DefaultRelations) != len(want) {
+		t.Fatalf("core defaults = %v", DefaultRelations)
+	}
+	for _, kind := range DefaultRelations {
+		if !want[kind] {
+			t.Fatalf("unexpected default extension relation %q", kind)
+		}
+	}
+	view := Build(&contractv1.Bundle{
+		Root: "/repo",
+		Concepts: []contractv1.OkfConcept{
+			{ID: "a.go", Path: "a.go", Type: "Code", Keywords: []string{"go"},
+				Relations: []contractv1.ConceptRelation{{To: "b.go", Kind: contractv1.RelationImports}}},
+			{ID: "b.go", Path: "b.go", Type: "Code", Keywords: []string{"go"}},
+		},
+	})
+	if path := FindPath(view, "a.go", "b.go"); path != nil {
+		t.Fatalf("core defaults followed an extension relation: %v", path)
+	}
+	path := FindPathWithOptions(view, "a.go", "b.go", TraversalOptions{
+		Relations: []contractv1.RelationKind{contractv1.RelationImports},
+	})
+	if len(path) != 2 {
+		t.Fatalf("explicit extension relation path = %v", path)
+	}
+}
+
 func TestFilterEdges(t *testing.T) {
 	edges := SortedEdges(Build(relationBundle()))
 	filtered := FilterEdges(edges, []contractv1.RelationKind{contractv1.RelationImports})

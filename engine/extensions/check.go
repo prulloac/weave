@@ -232,8 +232,10 @@ func cannedSourceRequest() SourceRequest {
 		Ref:      "main",
 		CacheDir: "/home/user/.cache/weave",
 		Options: SourceOptions{
-			Worktree: true,
-			Depth:    1,
+			ProviderOptions: map[string]any{
+				"worktree": true,
+				"depth":    1,
+			},
 		},
 	}
 }

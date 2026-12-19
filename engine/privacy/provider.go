@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -106,8 +107,10 @@ func ResolveProviderWithWarnings(root, requested string, warn func(string)) (Pro
 }
 
 type subprocessProvider struct {
-	name string
-	path string
+	name         string
+	path         string
+	mu           sync.Mutex
+	capabilities *ProviderCapabilities
 }
 
 func (p *subprocessProvider) Name() string { return p.name }
@@ -115,6 +118,11 @@ func (p *subprocessProvider) Name() string { return p.name }
 func (p *subprocessProvider) Close() {}
 
 func (p *subprocessProvider) Capabilities(ctx context.Context) (ProviderCapabilities, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.capabilities != nil {
+		return *p.capabilities, nil
+	}
 	var response struct {
 		V          string   `json:"v"`
 		Type       string   `json:"type"`
@@ -126,15 +134,17 @@ func (p *subprocessProvider) Capabilities(ctx context.Context) (ProviderCapabili
 	if err := p.invoke(ctx, []string{"--capabilities"}, nil, &response); err != nil {
 		return ProviderCapabilities{}, err
 	}
-	if response.V != "weave.cli/v1" || response.Type != "crypto_capabilities" {
+	if response.V != "weave.cli/v1" || response.Type != "crypto_capabilities" || response.Provider != p.name {
 		return ProviderCapabilities{}, fmt.Errorf("%w: %s provider: invalid capabilities", ErrKeyUnavailable, p.name)
 	}
-	return ProviderCapabilities{
+	capabilities := ProviderCapabilities{
 		Provider:   response.Provider,
 		Operations: response.Operations,
 		Algorithms: response.Algorithms,
 		KeyIDs:     response.KeyIDs,
-	}, nil
+	}
+	p.capabilities = &capabilities
+	return capabilities, nil
 }
 
 func (p *subprocessProvider) Encrypt(

@@ -51,6 +51,23 @@ Precedence: explicit CLI flag → `WEAVE_*` environment variable → config file
 - **Then** the command exits `2`
 - **And** names the invalid key
 
+### Scenario: Booleans accept yes and no
+
+- **When** the file sets `cache: no` and `no_db: yes`
+- **Then** booleans parse case-insensitively
+- **And** invalid values fail with `CONFIG_INVALID`
+
+Executable coverage: `TestConfigBooleanYesNo`.
+
+### Scenario: WEAVE_STRICT_CONFIG enables strict mode
+
+- **When** `WEAVE_STRICT_CONFIG=yes` and the file has an unknown key
+- **Then** the command exits `2` with `CONFIG_UNKNOWN_KEY`
+- **And** `WEAVE_STRICT_CONFIG=no` leaves it as a warning
+- **And** invalid values fail naming `WEAVE_STRICT_CONFIG`
+
+Executable coverage: `TestConfigStrictEnv`.
+
 ### Scenario: Reserved keys fail
 
 - **When** the file contains `keys`, `security`, `token` or `api_key`

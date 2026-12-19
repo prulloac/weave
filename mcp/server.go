@@ -15,15 +15,9 @@ import (
 	"github.com/prulloac/weave/engine/operations"
 )
 
-// SourceProvenance describes the acquisition metadata for one workspace source.
+// SourceProvenance describes generic acquisition metadata for one workspace source.
 type SourceProvenance struct {
 	Provider string         `json:"provider,omitempty"`
-	URI      string         `json:"uri,omitempty"`
-	Ref      string         `json:"ref,omitempty"`
-	Commit   string         `json:"commit,omitempty"`
-	Host     string         `json:"host,omitempty"`
-	Owner    string         `json:"owner,omitempty"`
-	Name     string         `json:"name,omitempty"`
 	Metadata map[string]any `json:"metadata,omitempty"`
 }
 
@@ -230,24 +224,6 @@ func (s *Server) sourceList(ctx context.Context) []map[string]any {
 		provenance := s.provenance[source.Alias]
 		if provenance.Provider != "" {
 			entry["provider"] = provenance.Provider
-		}
-		if provenance.URI != "" {
-			entry["uri"] = provenance.URI
-		}
-		if provenance.Ref != "" {
-			entry["ref"] = provenance.Ref
-		}
-		if provenance.Commit != "" {
-			entry["commit"] = provenance.Commit
-		}
-		if provenance.Host != "" {
-			entry["host"] = provenance.Host
-		}
-		if provenance.Owner != "" {
-			entry["owner"] = provenance.Owner
-		}
-		if provenance.Name != "" {
-			entry["name"] = provenance.Name
 		}
 		if len(provenance.Metadata) > 0 {
 			entry["metadata"] = provenance.Metadata
@@ -1330,6 +1306,7 @@ func relationSchema() map[string]any {
 			"type": "string",
 			"enum": []any{
 				"link", "related", "imports", "declares", "references", "calls", "inherits", "implements",
+				"contains", "depends_on", "parent_of",
 			},
 		},
 	}

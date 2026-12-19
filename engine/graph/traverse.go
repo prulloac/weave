@@ -6,17 +6,12 @@ import (
 	contractv1 "github.com/prulloac/weave/contract/v1"
 )
 
-// DefaultRelations is the default traversal set. Calls and references are opt-in.
+// DefaultRelations is the core traversal set. Extension-declared defaults are
+// added per active extension when operations assemble traversal policy.
 var DefaultRelations = []contractv1.RelationKind{
 	contractv1.RelationLink,
 	contractv1.RelationRelated,
-	contractv1.RelationImports,
-	contractv1.RelationDeclares,
-	contractv1.RelationInherits,
-	contractv1.RelationImplements,
 	contractv1.RelationContains,
-	contractv1.RelationDependsOn,
-	contractv1.RelationParentOf,
 }
 
 // TraversalOptions restricts traversal to a set of relation kinds.

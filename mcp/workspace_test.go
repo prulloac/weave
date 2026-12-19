@@ -28,12 +28,14 @@ func workspaceServer(t *testing.T) *mcp.Server {
 		SourceProvenance: map[string]mcp.SourceProvenance{
 			"docs": {
 				Provider: "git",
-				URI:      "git+https://example.com/team/docs.git",
-				Ref:      "main",
-				Commit:   "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
-				Host:     "example.com",
-				Owner:    "team",
-				Name:     "docs",
+				Metadata: map[string]any{
+					"uri":        "git+https://example.com/team/docs.git",
+					"ref_name":   "main",
+					"commit_sha": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
+					"host":       "example.com",
+					"owner":      "team",
+					"name":       "docs",
+				},
 			},
 		},
 	})
@@ -88,10 +90,19 @@ func TestWorkspaceSourcesTool(t *testing.T) {
 			t.Fatalf("source missing valid: %+v", item)
 		}
 	}
-	if items[0]["provider"] != "git" || items[0]["uri"] != "git+https://example.com/team/docs.git" ||
-		items[0]["ref"] != "main" || items[0]["commit"] != "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c" ||
-		items[0]["host"] != "example.com" || items[0]["owner"] != "team" || items[0]["name"] != "docs" {
+	if items[0]["provider"] != "git" {
 		t.Fatalf("source provenance missing: %+v", items[0])
+	}
+	metadata, ok := items[0]["metadata"].(map[string]any)
+	if !ok || metadata["uri"] != "git+https://example.com/team/docs.git" ||
+		metadata["ref_name"] != "main" || metadata["commit_sha"] != "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c" ||
+		metadata["host"] != "example.com" || metadata["owner"] != "team" || metadata["name"] != "docs" {
+		t.Fatalf("source provenance metadata missing: %+v", items[0])
+	}
+	for _, typed := range []string{"uri", "ref", "commit", "host", "owner", "name"} {
+		if _, exists := items[0][typed]; exists {
+			t.Fatalf("typed provenance field %q should live in metadata: %+v", typed, items[0])
+		}
 	}
 	if _, ok := items[1]["provider"]; ok {
 		t.Fatalf("notes should not have git provenance: %+v", items[1])

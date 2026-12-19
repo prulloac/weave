@@ -50,6 +50,15 @@ tools and concept resources; tokenized and hashed content stays irreversible.
 - **When** I read `weave://concept/<encrypted>` from an allow-sensitive server
 - **Then** the payload body is plaintext
 
+### Scenario: Encrypted source resources follow the same policy
+
+- **Given** a source-scoped encrypted document
+- **When** I read `weave://source/<alias>/concept/<encrypted>`
+- **Then** it is redacted by default
+- **And** an allow-sensitive server decrypts it
+
+Executable coverage: `TestMCPSourceResourceSensitivePolicy`.
+
 ### Scenario: Tokenized content is unchanged
 
 - **Given** a tokenized document
@@ -73,6 +82,15 @@ tools and concept resources; tokenized and hashed content stays irreversible.
 - **When** I read an encrypted concept resource
 - **Then** the read fails
 - **And** no partial payload is returned
+
+### Scenario: Tampered ciphertext fails closed
+
+- **Given** an encrypted row whose ciphertext is corrupted
+- **When** an allow-sensitive server shows it or reads its resource
+- **Then** the error code is `PRIVACY_DECRYPT_FAILED`
+- **And** no plaintext is returned
+
+Executable coverage: `TestMCPTamperedCiphertextFailsClosed`.
 
 ---
 

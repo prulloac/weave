@@ -32,9 +32,7 @@ var (
 		".weave":       true,
 		".git":         true,
 		"node_modules": true,
-		"_code":        true,
 		"_extensions":  true,
-		"_repo":        true,
 	}
 	storeReservedFrontmatterKeys = map[string]bool{
 		"type":        true,

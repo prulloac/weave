@@ -6,7 +6,9 @@
 	"ref": "main",
 	"cache_dir": "/home/user/.cache/weave",
 	"options": {
-		"worktree": true,
-		"depth": 1
+		"provider_options": {
+			"worktree": true,
+			"depth": 1
+		}
 	}
 }

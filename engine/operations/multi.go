@@ -23,6 +23,7 @@ type resolvedSource struct {
 	Ref                string
 	Commit             string
 	Worktree           bool
+	Manifest           extensions.Manifest
 	Documents          []extensions.SyntheticDocument
 	Relations          []extensions.SyntheticRelation
 	Artifacts          []extensions.SyntheticArtifact
@@ -142,22 +143,21 @@ func (e *Executor) resolveSources(ctx context.Context, request contractv1.Operat
 				Ref:      source.Ref,
 				CacheDir: SourceCacheDir(),
 				Options: extensions.SourceOptions{
-					Worktree:        spec.Worktree,
-					Submodules:      spec.Submodules,
-					LFS:             spec.LFS,
-					History:         spec.History,
-					HistoryLimit:    spec.HistoryLimit,
-					ProviderOptions: spec.ProviderOptions,
+					ProviderOptions: sourceProviderOptions(spec),
 					Permissive:      request.Permissive,
 				},
 			})
 			if err != nil {
 				return nil, err
 			}
+			if err := extensions.ValidateArtifacts(manifest.ArtifactNamespaces, response.Artifacts); err != nil {
+				return nil, err
+			}
 			source.Path = response.Snapshot.Path
 			source.Ref = response.Snapshot.Ref
 			source.Commit = response.Snapshot.Revision
 			source.Worktree = spec.Worktree
+			source.Manifest = manifest
 			source.Documents = response.Documents
 			source.Relations = response.Relations
 			source.Artifacts = response.Artifacts
@@ -175,7 +175,56 @@ func (e *Executor) resolveSources(ctx context.Context, request contractv1.Operat
 		}
 		sources = append(sources, source)
 	}
+	if err := validateActiveSourceManifests(sources); err != nil {
+		return nil, err
+	}
 	return sources, nil
+}
+
+func validateActiveSourceManifests(sources []resolvedSource) error {
+	manifests := make([]extensions.Manifest, 0, len(sources))
+	for _, source := range sources {
+		if source.Manifest.Name != "" {
+			manifests = append(manifests, source.Manifest)
+		}
+	}
+	return extensions.ValidateActiveManifests(manifests...)
+}
+
+func sourceProviderOptions(spec contractv1.SourceSpec) map[string]any {
+	options := make(map[string]any, len(spec.ProviderOptions)+5)
+	for key, value := range spec.ProviderOptions {
+		options[key] = value
+	}
+	if spec.Worktree {
+		if _, exists := options["worktree"]; !exists {
+			options["worktree"] = true
+		}
+	}
+	if spec.Submodules {
+		if _, exists := options["submodules"]; !exists {
+			options["submodules"] = true
+		}
+	}
+	if spec.LFS {
+		if _, exists := options["lfs"]; !exists {
+			options["lfs"] = true
+		}
+	}
+	if spec.History {
+		if _, exists := options["history"]; !exists {
+			options["history"] = true
+		}
+	}
+	if spec.HistoryLimit > 0 {
+		if _, exists := options["history_limit"]; !exists {
+			options["history_limit"] = spec.HistoryLimit
+		}
+	}
+	if len(options) == 0 {
+		return nil
+	}
+	return options
 }
 
 func (e *Executor) resolveWriteSources(ctx context.Context, request contractv1.OperationRequest) ([]resolvedSource, error) {
@@ -190,6 +239,9 @@ func (e *Executor) resolveWriteSources(ctx context.Context, request contractv1.O
 			continue
 		}
 		sources = append(sources, resolved...)
+	}
+	if err := validateActiveSourceManifests(sources); err != nil {
+		return nil, err
 	}
 	return sources, nil
 }

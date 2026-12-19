@@ -327,7 +327,7 @@ flags:
   --listen <addr>       TCP listen address (default 127.0.0.1:7331)
   --token <token>       required for non-loopback binds
   --top-k-default <n>   default top-K (default 10)
-  --allow-sensitive     expose encrypted/tokenized fields
+  --allow-sensitive     decrypt encrypted show and concept/source resources
   --allow-write         expose weave_store; requires --db and one bundle target
   --watch               poll and sync the bundle; requires --db
 `)

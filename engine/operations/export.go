@@ -223,9 +223,11 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 	}
 	blobDocuments := make([]exportBlobMetadata, 0)
 	for _, concept := range bundle.Concepts {
-		if concept.Type == "Repository" {
+		// Synthetic extension documents use declared "_" namespaces or symbol
+		// content kinds; they are excluded from the raw file tree.
+		if concept.ContentKind == "symbol" || strings.HasPrefix(concept.ID, "_") {
 			report.Documents--
-			e.warn("export: synthetic repository document excluded from file tree: %s", concept.ID)
+			e.warn("export: synthetic document excluded from file tree: %s", concept.ID)
 			continue
 		}
 		if concept.ContentKind == "blob" {
@@ -261,11 +263,6 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 				StoredSize:      concept.StoredSize,
 				ContentMetadata: concept.ContentMetadata,
 			})
-			continue
-		}
-		if concept.ContentKind == "symbol" {
-			report.Documents--
-			e.warn("export: synthetic document excluded from file tree: %s", concept.ID)
 			continue
 		}
 		body := concept.Body
@@ -534,6 +531,8 @@ func exportPrivacyCode(err error) contractv1.ErrorCode {
 		return contractv1.ErrPrivacyKey
 	case errors.Is(err, privacy.ErrDecrypt):
 		return contractv1.ErrPrivacyDecrypt
+	case errors.Is(err, privacy.ErrProvider):
+		return contractv1.ErrPrivacyProvider
 	default:
 		return contractv1.ErrInvalidRequest
 	}

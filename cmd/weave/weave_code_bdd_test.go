@@ -40,7 +40,7 @@ type document struct {
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "--describe" {
-		os.Stdout.WriteString(` + "`" + `{"v":"weave.extension/v1","name":"code","source_extensions":[".go"],"analysis_modes":["project"]}` + "`" + `)
+		os.Stdout.WriteString(` + "`" + `{"v":"weave.extension/v1","name":"code","source_extensions":[".go"],"analysis_modes":["project"],"artifact_namespaces":["_code/"],"relation_kinds":[{"name":"imports","default":true},{"name":"declares","default":true},{"name":"references"},{"name":"calls"},{"name":"inherits","default":true},{"name":"implements","default":true}]}` + "`" + `)
 		return
 	}
 	var req request

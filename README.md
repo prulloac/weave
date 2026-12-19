@@ -162,7 +162,8 @@ rerank: ""
 
 - Environment keys mirror the file: `WEAVE_DB`, `WEAVE_CACHE_DIR`, `WEAVE_CODEC`,
   `WEAVE_SEARCH_MODE`, `WEAVE_TOP_K`, `WEAVE_INGEST_MODE`, `WEAVE_TIMEOUT`, `WEAVE_ENRICHER`,
-  `WEAVE_RERANK`; `WEAVE_CONFIG` selects the file.
+  `WEAVE_RERANK`; `WEAVE_CONFIG` selects the file and `WEAVE_STRICT_CONFIG` enables strict config
+  parsing. Booleans accept `1`, `0`, `true`, `false`, `yes` and `no` case-insensitively.
 - Config resolves through `os.UserConfigDir` (XDG on Linux, `%AppData%` on Windows, Application
   Support on macOS). The parse cache uses `os.UserCacheDir`.
 - 0.7 keeps the database at `~/.weave/index.db`; use `--db`, `WEAVE_DB` or the `db` key to move
@@ -664,7 +665,7 @@ weave search ~/notes "token rotation" --rerank keywords --json
 
 - Bundle-local extensions win over `$PATH` entries with the same name.
 - A bundle-local extension runs only after `weave extensions trust <name> <path>` records its
-  absolute path and SHA-256 in `~/.weave/trust.yaml`. Untrusted ones are skipped with a warning when
+  absolute path and SHA-256 in `~/.weave/trust.yaml` (or `$WEAVE_HOME/trust.yaml`). Untrusted ones are skipped with a warning when
   discovered automatically; naming one explicitly fails with `EXTENSION_UNTRUSTED`, exit `1`.
   Replacing the executable requires trusting it again, and a bundle file cannot grant trust.
 - `$PATH` extensions are not gated; installing them there is already a user action.
@@ -738,7 +739,7 @@ weave mcp --workspace ~/weave-workspace --watch --stdio
 - `--workspace` serves a workspace manifest read-only; `--watch` reconciles added and removed
   sources without restarting the server.
 - Encrypted bodies are redacted by default; `--allow-sensitive` decrypts `weave_show` and concept
-  resources without making encrypted documents searchable.
+  and source resources without making encrypted documents searchable.
 - `--allow-write` requires persistent `--db` and a single bundle target; it adds the `weave_store`
   tool while read-only servers keep the default read-only tool list.
 - Without `source`, tools merge sources and reject ambiguous targets.

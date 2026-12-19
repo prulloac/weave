@@ -96,6 +96,133 @@ func TestGenericProviderDescriptors(t *testing.T) {
 	}
 }
 
+func TestGenericProviderRejectsInvalidManifest(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".weave", "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	provider := `#!/bin/sh
+if [ "$1" = "--describe" ]; then
+  printf '%s' '{"v":"weave.extension/v1","name":"git","source_providers":["git"],"document_namespaces":["repo"]}'
+  exit 0
+fi
+cat >/dev/null
+printf '%s' '{"v":"weave.source/v1","type":"source_response","snapshot":{"path":"%s","source_id":"%s","revision":"rev-1"},"documents":[{"id":"_repo","type":"Repository"}]}'
+`
+	if err := os.WriteFile(filepath.Join(root, ".weave", "bin", "weave-git"), []byte(provider), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	trustTestExtension(t, root, "git")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--git", "--db", filepath.Join(t.TempDir(), "index.db"), "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != "EXTENSION_PROTOCOL" {
+		t.Fatalf("expected EXTENSION_PROTOCOL, got %+v", envelope.Error)
+	}
+}
+
+func TestGenericProviderRejectsUndeclaredArtifactNamespace(t *testing.T) {
+	root := t.TempDir()
+	provider := `#!/bin/sh
+if [ "$1" = "--describe" ]; then
+  printf '%s' '{"v":"weave.extension/v1","name":"git","source_providers":["git"],"document_namespaces":["_repo"]}'
+  exit 0
+fi
+cat >/dev/null
+printf '%s' '{"v":"weave.source/v1","type":"source_response","snapshot":{"path":"%s","source_id":"%s","revision":"rev-1"},"documents":[{"id":"_repo","type":"Repository"}],"artifacts":[{"path":"_other/a.json","content":{"ok":true}}]}' "$TEST_SNAPSHOT" "$TEST_SOURCE_ID"
+`
+	if err := os.MkdirAll(filepath.Join(root, ".weave", "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".weave", "bin", "weave-git"), []byte(provider), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	trustTestExtension(t, root, "git")
+	t.Setenv("WEAVE_CACHE_DIR", root)
+	t.Setenv("TEST_SNAPSHOT", root)
+	t.Setenv("TEST_SOURCE_ID", extensions.SingleSourceID(root))
+	code, stdout, stderr := Invoke(t, "ingest", root, "--git", "--db", filepath.Join(t.TempDir(), "index.db"), "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != "EXTENSION_PROTOCOL" {
+		t.Fatalf("expected EXTENSION_PROTOCOL, got %+v", envelope.Error)
+	}
+}
+
+func TestProjectAnalyzerRejectsUndeclaredRelationKind(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.go"), []byte("package main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	provider := `#!/bin/sh
+if [ "$1" = "--describe" ]; then
+  printf '%s' '{"v":"weave.extension/v1","name":"code","source_extensions":[".go"],"analysis_modes":["project"],"artifact_namespaces":["_code/"]}'
+  exit 0
+fi
+cat >/dev/null
+printf '%s' '{"v":"weave.cli/v1","documents":[],"relations":[{"from":"a.go","to":"a.go","kind":"calls"}],"artifacts":[]}'
+`
+	if err := os.MkdirAll(filepath.Join(root, ".weave", "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".weave", "bin", "weave-code"), []byte(provider), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	trustTestExtension(t, root, "code")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--with-enricher", "code",
+		"--db", filepath.Join(t.TempDir(), "index.db"), "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != "EXTENSION_PROTOCOL" {
+		t.Fatalf("expected EXTENSION_PROTOCOL, got %+v", envelope.Error)
+	}
+}
+
+func TestProviderOptionsFromFlags(t *testing.T) {
+	root := weaveCodeRepo(t)
+	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("# Generated\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "notes.md"), []byte("---\ntype: Note\ntitle: Notes\nkeywords:\n  - notes\n---\n\n# Notes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeGenericProvider(t, root)
+	requestPath := filepath.Join(t.TempDir(), "request.json")
+	t.Setenv("TEST_SNAPSHOT", root)
+	t.Setenv("TEST_SOURCE_ID", extensions.SingleSourceID(root))
+	t.Setenv("TEST_REQUEST", requestPath)
+	t.Setenv("WEAVE_CACHE_DIR", root)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--git", "--worktree",
+		"--provider-option", "custom=true", "--db", db, "--strict", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	request, err := os.ReadFile(requestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Options map[string]any `json:"options"`
+	}
+	if err := json.Unmarshal(request, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := payload.Options["worktree"]; exists {
+		t.Fatalf("typed worktree option leaked onto wire: %+v", payload.Options)
+	}
+	providerOptions, _ := payload.Options["provider_options"].(map[string]any)
+	if providerOptions["worktree"] != true || providerOptions["custom"] != "true" {
+		t.Fatalf("provider_options = %+v", providerOptions)
+	}
+}
+
 func TestProjectAnalyzerArtifact(t *testing.T) {
 	root := weaveCodeRepo(t)
 	provider := `#!/bin/sh
