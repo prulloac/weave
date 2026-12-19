@@ -4,7 +4,7 @@ Human-readable behavior cases for direct writes of internally stored Markdown kn
 CLI and MCP.
 
 **Spec reference:** [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md)
-**Go tests:** pending implementation
+**Go tests:** `cmd/weave/stored_knowledge_bdd_test.go`, `cmd/weave/output_schema_bdd_test.go`, `mcp/stored_knowledge_test.go`
 
 Stored documents live only in SQLite. Storing never creates or edits bundle files, and it requires
 persistent storage. Delete, workspace/git sources and binary knowledge blobs are out of scope.
@@ -24,7 +24,7 @@ persistent storage. Delete, workspace/git sources and binary knowledge blobs are
   extra `frontmatter` and body
 - **And** no bundle directory or document file is created on disk
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeCreateStructuredDocument`, `TestStoredKnowledgeHumanOutput`, `TestJSONOutputValidatesSchemas`.
 
 ### Scenario: Optional fields may be omitted
 
@@ -34,7 +34,7 @@ Executable coverage: pending implementation.
 - **Then** the process exits `0`
 - **And** the document is stored and created with the required fields intact
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeOptionalFieldsAndEmptyContent`.
 
 ### Scenario: Missing or invalid type is rejected
 
@@ -43,7 +43,7 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** no document, keyword, link or edge is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRejectsMissingOrInvalidType`.
 
 ### Scenario: Missing or empty keywords are rejected
 
@@ -52,7 +52,7 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** nothing is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRejectsMissingOrEmptyKeywords`.
 
 ### Scenario: Invalid id is rejected
 
@@ -61,7 +61,7 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** nothing is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRejectsInvalidID`.
 
 ### Scenario: Reserved frontmatter fields cannot be overridden
 
@@ -71,7 +71,7 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** nothing is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRejectsReservedFrontmatter`.
 
 ### Scenario: Malformed frontmatter JSON is rejected
 
@@ -81,6 +81,8 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** nothing is written
 
+Executable coverage: `TestStoredKnowledgeRejectsMalformedFrontmatter`.
+
 ### Scenario: Content is stored verbatim
 
 - **Given** a valid store request whose `--content` begins with `---` or contains Markdown links
@@ -89,7 +91,7 @@ Executable coverage: pending implementation.
 - **And** `show` returns the exact body bytes without treating them as frontmatter
 - **And** Markdown links in the body resolve to graph edges like any file-backed document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeContentStoredVerbatim`.
 
 ### Scenario: Store requires persistent storage
 
@@ -98,7 +100,7 @@ Executable coverage: pending implementation.
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** nothing is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRejectsNonPersistentAndUnrelatedFlags`, `TestStoredKnowledgeRejectsDuplicateSingleUseFlags`.
 
 ---
 
@@ -112,7 +114,7 @@ Executable coverage: pending implementation.
 - **And** the id has no path traversal or path separators
 - **And** the first result reports `created` and the second reports `updated`
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeGeneratedIDIsDeterministic`.
 
 ### Scenario: Explicit id is stored and returned
 
@@ -122,7 +124,7 @@ Executable coverage: pending implementation.
 - **And** the result reports `created` and `id` `stored-alpha`
 - **And** `weave show <bundle> stored-alpha --db <file> --json` returns the document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeExplicitIDStoredAndReturned`.
 
 ### Scenario: Re-storing an inline id updates in place
 
@@ -137,7 +139,7 @@ Executable coverage: pending implementation.
 - **And** search returns the new keyword and not the old keyword
 - **And** graph edges and backlinks reflect the new link and not the old link
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeUpsertUpdatesInPlace`.
 
 ### Scenario: A non-inline document id cannot be overwritten
 
@@ -148,7 +150,7 @@ Executable coverage: pending implementation.
 - **And** the existing document body, frontmatter, graph edges and search keywords are unchanged
 - **And** every source file remains byte-identical
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeCannotOverwriteNonInlineDocument`.
 
 ### Scenario: A failed update leaves the prior document intact
 
@@ -157,7 +159,7 @@ Executable coverage: pending implementation.
 - **Then** the failure is reported
 - **And** the stored body, frontmatter, search keywords, links and edges remain unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeFailedUpdateLeavesPriorDocumentIntact`.
 
 ---
 
@@ -173,7 +175,7 @@ Executable coverage: pending implementation.
 - **And** `list`, `search`, `show` and `relate` read the stored document from SQLite with no source
   files
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeInitializesBundleWithoutSourceFiles`.
 
 ### Scenario: Stored documents survive sync, ingest and rebuild
 
@@ -184,7 +186,7 @@ Executable coverage: pending implementation.
 - **And** the inline document remains readable, listable and searchable after each command
 - **And** its body, frontmatter, keywords and edges are unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeSurvivesSyncIngestAndRebuild`.
 
 ### Scenario: Stored links and related ids resolve in the graph
 
@@ -195,7 +197,7 @@ Executable coverage: pending implementation.
 - **And** the graph contains the Markdown link edge and the related edge
 - **And** backlinks include the stored document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeLinksAndRelatedResolveInGraph`.
 
 ### Scenario: Stored documents are visible alongside file-backed documents
 
@@ -204,7 +206,7 @@ Executable coverage: pending implementation.
 - **Then** both documents appear in reads
 - **And** the stored document retains its stored metadata and body
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeVisibleAlongsideFileBacked`.
 
 ---
 
@@ -220,7 +222,7 @@ Executable coverage: pending implementation.
 - **And** each file contains the document frontmatter and body
 - **And** `weave-export.json` is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRawExportWritesMarkdown`.
 
 ### Scenario: Raw export round-trips through re-ingest
 
@@ -229,7 +231,7 @@ Executable coverage: pending implementation.
 - **Then** the documents, metadata, keywords and links match the stored documents
 - **And** the re-ingested documents are readable and searchable
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeRawExportRoundTrips`.
 
 ### Scenario: Encrypted export seals stored document bodies
 
@@ -241,7 +243,7 @@ Executable coverage: pending implementation.
 - **And** the blob document is skipped with one warning
 - **And** no blob file is written
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeEncryptedExportSealsInlineBodies`.
 
 ---
 
@@ -257,7 +259,7 @@ Executable coverage: pending implementation.
 - **And** no document path argument is required
 - **And** the existing read tools and resources remain unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestStoredKnowledgeMCPHelpAndUsage`.
 
 ### Scenario: Calling weave_store creates and updates
 
@@ -270,7 +272,7 @@ Executable coverage: pending implementation.
 - **Then** the result contains the same id and status `updated`
 - **And** subsequent reads return the updated document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestMCPStoreCreatesUpdatesAndReads`, `TestMCPStoreResultMatchesCLIRequestShape`, `TestMCPStoreStdioTransport`.
 
 ### Scenario: Read-only server omits weave_store
 
@@ -282,7 +284,7 @@ Executable coverage: pending implementation.
 - **Then** the call fails with `INVALID_REQUEST` as an unknown tool
 - **And** nothing is stored
 
-Executable coverage: pending implementation.
+Executable coverage: `TestMCPStoreUnavailableWithoutAllowWrite`, `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestMCPStoreStdioTransport`.
 
 ### Scenario: Write mode requires a database
 
@@ -291,4 +293,4 @@ Executable coverage: pending implementation.
 - **And** the process exits `2`
 - **And** no server session starts
 
-Executable coverage: pending implementation.
+Executable coverage: `TestStoredKnowledgeMCPStartupConstraints`, `TestMCPStoreToolDiscoveryAndStartupValidation`.

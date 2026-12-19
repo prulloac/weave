@@ -54,7 +54,7 @@ or check; a scenario without one is a documentation gap.
 | [Search field filters](search-field-filters.md) | [search-field-filters.md](https://github.com/prulloac/weave-docs/blob/main/specs/search-field-filters.md) | `cmd/weave/search_filters_bdd_test.go`, `engine/search/filter_test.go` |
 | [Source snapshot diff](source-diff.md) | [source-diff.md](https://github.com/prulloac/weave-docs/blob/main/specs/source-diff.md) | `cmd/weave/source_diff_bdd_test.go`, `engine/extensions/source_diff_test.go`; provider tests live in `weave-git` |
 | [Storage and sync](storage-and-sync.md) | [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md) | `cmd/weave/storage_bdd_test.go` |
-| [Stored knowledge](stored-knowledge.md) | [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md) | pending implementation |
+| [Stored knowledge](stored-knowledge.md) | [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md) | `cmd/weave/stored_knowledge_bdd_test.go`, `cmd/weave/output_schema_bdd_test.go`, `mcp/stored_knowledge_test.go` |
 | [Sync watch](sync-watch.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `cmd/weave/sync_watch_bdd_test.go` |
 | [Tokenizer](tokenizer.md) | [tokenizer.md](https://github.com/prulloac/weave-docs/blob/main/specs/tokenizer.md) | `cmd/weave/tokenizer_bdd_test.go` |
 | [Watch events](watch-events.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `watch/watch_events_test.go`, `watch/events_internal_test.go`, `cmd/weave/sync_watch_bdd_test.go` |

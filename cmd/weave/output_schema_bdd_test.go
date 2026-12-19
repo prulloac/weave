@@ -68,6 +68,15 @@ func TestJSONOutputValidatesSchemas(t *testing.T) {
 	}
 	validateCLIJSON(t, stdout, "sync.schema.json")
 
+	storeDB := filepath.Join(t.TempDir(), "store.db")
+	code, stdout, stderr = Invoke(t, "store", fixturePath(),
+		"--type", "note", "--keyword", "alpha", "--content", "# Alpha",
+		"--db", storeDB, "--json")
+	if code != 0 {
+		t.Fatalf("store exit=%d stderr=%q", code, stderr)
+	}
+	validateCLIJSON(t, stdout, "store.schema.json")
+
 	extensionRoot := extensionFixture(t)
 	code, stdout, stderr = InvokeRead(t, "extensions", "list", extensionRoot, "--json")
 	if code != 0 {
@@ -123,6 +132,8 @@ func TestErrorEnvelopesValidate(t *testing.T) {
 		{"config", "get", "nope", "--json"},
 		{"export", exportRoot, "--out", filepath.Join(t.TempDir(), "export"),
 			"--format", "raw", "--no-input", "--db", exportDB, "--json"},
+		{"store", root, "--type", "note", "--keyword", "alpha", "--db",
+			filepath.Join(t.TempDir(), "store-error.db"), "--json"},
 	}
 	for _, args := range commands {
 		code, stdout, stderr := Invoke(t, args...)
