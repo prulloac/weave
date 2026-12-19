@@ -131,6 +131,27 @@ var commandHelpText = map[string]commandHelp{
 		},
 		Examples: []string{`weave codecs list ~/notes --json`},
 	},
+	"store": {
+		Usage:   "weave store <bundle-root> --type <type> --keyword <keyword>... --content <markdown> [flags]",
+		Summary: "Store structured Markdown knowledge inline in the persistent index.",
+		Flags: []string{
+			"--type <type>                      required concept type",
+			"--keyword <keyword>               required; repeatable",
+			"--content <markdown>              required body; may be empty",
+			"--id <id>                         explicit concept id; generated when omitted",
+			"--title <title>                   optional title",
+			"--description <text>              optional description",
+			"--tag <tag>                       optional; repeatable",
+			"--status draft|stable|deprecated  optional status",
+			"--frontmatter <json>              optional extra frontmatter JSON object",
+			"--db <file>                       persistent database; --no-db is unsupported",
+			"--json                             one weave.cli/v1 envelope",
+		},
+		Examples: []string{
+			`weave store ~/notes --type note --keyword oauth --keyword rotation --title "OAuth token rotation" --content "Rotate signing keys every 30 days." --db ~/.weave/index.db --json`,
+			`weave store ~/notes --id oauth-rotation --type note --keyword oauth --content "# OAuth" --status draft`,
+		},
+	},
 	"sync": {
 		Usage:   "weave sync <path> [flags]",
 		Summary: "Incrementally update one bundle from content hashes.",
@@ -268,6 +289,7 @@ var commandHelpText = map[string]commandHelp{
 			"--db <file>                        persistent database",
 			"--watch                            poll and sync; requires --db",
 			"--allow-sensitive                  decrypt encrypted show/resources",
+			"--allow-write                      expose weave_store; requires --db and one bundle target",
 			"--stdio | --listen <addr>          transport",
 		},
 		Examples: []string{`weave mcp --bundle ~/notes --db ~/.weave/index.db --watch`},
@@ -349,7 +371,7 @@ usage:
 read:
   parse graph search list show backlinks path relate explain audit
 write:
-  ingest rebuild sync export
+  store ingest rebuild sync export
 workspace:
   workspace source
 configure & integrate:

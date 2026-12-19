@@ -132,6 +132,11 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		fmt.Fprintln(stderr, warning)
 	}
 	applyConfigToFlags(&flags, cfg, command)
+	if command == "store" {
+		if err := validateStoreFlags(flags); err != nil {
+			return usageError(stdout, stderr, flags.json, err.Error())
+		}
+	}
 
 	workspaceIndex := ""
 	var request contractv1.OperationRequest
@@ -611,11 +616,38 @@ func storageOperation(op contractv1.OperationName) bool {
 	case contractv1.OpParse, contractv1.OpGraph, contractv1.OpSearch, contractv1.OpList,
 		contractv1.OpShow, contractv1.OpBacklinks, contractv1.OpPath, contractv1.OpAudit,
 		contractv1.OpRelate, contractv1.OpExplain, contractv1.OpIngest, contractv1.OpRebuild,
-		contractv1.OpSync, contractv1.OpExport:
+		contractv1.OpSync, contractv1.OpExport, contractv1.OpStore:
 		return true
 	default:
 		return false
 	}
+}
+
+func validateStoreFlags(flags flags) error {
+	allowed := map[string]bool{
+		"--json": true, "--quiet": true, "--verbose": true, "--ascii": true,
+		"--no-cache": true, "--config": true, "--no-config": true, "--strict-config": true,
+		"--db": true, "--type": true, "--keyword": true, "--content": true,
+		"--id": true, "--title": true, "--description": true, "--tag": true,
+		"--status": true, "--frontmatter": true,
+	}
+	for name := range flags.explicit {
+		if name == "--" || allowed[name] {
+			continue
+		}
+		switch name {
+		case "--no-db":
+			return fmt.Errorf("--no-db cannot be used with store")
+		case "--workspace", "--source":
+			return fmt.Errorf("%s is not supported for store", name)
+		default:
+			return fmt.Errorf("%s is not valid for store", name)
+		}
+	}
+	if flags.noDB {
+		return fmt.Errorf("--no-db cannot be used with store")
+	}
+	return nil
 }
 
 func hasRoleFlag(args []string) bool {

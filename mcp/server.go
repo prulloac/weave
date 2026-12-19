@@ -37,6 +37,7 @@ type Options struct {
 	DB               string
 	TopKDefault      int
 	AllowSensitive   bool
+	AllowWrite       bool
 }
 
 // ToolDescriptor describes one MCP tool.
@@ -91,6 +92,7 @@ type Server struct {
 	db             string
 	topKDefault    int
 	allowSensitive bool
+	allowWrite     bool
 	tools          []ToolDescriptor
 }
 
@@ -138,6 +140,17 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 			statuses[source.Alias] = "active"
 		}
 	}
+	if options.AllowWrite {
+		if options.DB == "" {
+			return nil, fmt.Errorf("--allow-write requires --db")
+		}
+		if options.Workspace {
+			return nil, fmt.Errorf("--allow-write is not supported with --workspace")
+		}
+		if len(sources) > 0 {
+			return nil, fmt.Errorf("--allow-write requires a single bundle target and does not support --source")
+		}
+	}
 	provenance := make(map[string]SourceProvenance, len(options.SourceProvenance))
 	for alias, value := range options.SourceProvenance {
 		provenance[alias] = value
@@ -153,7 +166,8 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 		db:             options.DB,
 		topKDefault:    topK,
 		allowSensitive: options.AllowSensitive,
-		tools:          toolDescriptors(),
+		allowWrite:     options.AllowWrite,
+		tools:          toolDescriptors(options.AllowWrite),
 	}, nil
 }
 
@@ -360,6 +374,14 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	switch name {
 	case "weave_sources":
 		return s.sourceList(ctx), nil
+	case "weave_store":
+		if !s.allowWrite {
+			return nil, &Error{
+				Code:    contractv1.ErrInvalidRequest,
+				Message: "unknown tool: " + name,
+			}
+		}
+		return s.callStore(ctx, arguments)
 	case "weave_contract":
 		request = contractv1.OperationRequest{Op: contractv1.OpContract}
 	case "weave_search":
@@ -538,6 +560,119 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	return s.execute(ctx, request)
 }
 
+func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, error) {
+	for name := range arguments {
+		switch name {
+		case "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter":
+		default:
+			return nil, invalid("unknown argument for weave_store: " + name)
+		}
+	}
+	content, err := requiredString(arguments, "content")
+	if err != nil {
+		return nil, err
+	}
+	storeType, err := requiredString(arguments, "type")
+	if err != nil {
+		return nil, err
+	}
+	keywords, err := requiredStringSlice(arguments, "keywords")
+	if err != nil {
+		return nil, err
+	}
+	id, err := optionalString(arguments, "id")
+	if err != nil {
+		return nil, err
+	}
+	if raw, ok := arguments["id"]; ok && raw != nil && id == "" {
+		return nil, invalid("id must not be empty")
+	}
+	title, err := optionalStringPointer(arguments, "title")
+	if err != nil {
+		return nil, err
+	}
+	description, err := optionalStringPointer(arguments, "description")
+	if err != nil {
+		return nil, err
+	}
+	tags, err := optionalStringSlice(arguments, "tags")
+	if err != nil {
+		return nil, err
+	}
+	status, err := optionalString(arguments, "status")
+	if err != nil {
+		return nil, err
+	}
+	if raw, ok := arguments["status"]; ok && raw != nil && status == "" {
+		return nil, invalid("status must be draft, stable or deprecated")
+	}
+	var frontmatter json.RawMessage
+	if raw, ok := arguments["frontmatter"]; ok {
+		object, ok := raw.(map[string]any)
+		if !ok {
+			return nil, invalid("frontmatter must be an object")
+		}
+		data, err := json.Marshal(object)
+		if err != nil {
+			return nil, invalid("frontmatter must be a JSON object")
+		}
+		frontmatter = data
+	}
+	request := contractv1.OperationRequest{
+		Op:          contractv1.OpStore,
+		Path:        s.bundle,
+		DB:          s.db,
+		NoDB:        false,
+		ID:          id,
+		Type:        storeType,
+		Keywords:    keywords,
+		Content:     &content,
+		Title:       title,
+		Description: description,
+		Tags:        tags,
+		Status:      status,
+		Frontmatter: frontmatter,
+	}
+	return s.execute(ctx, request)
+}
+
+func optionalStringPointer(arguments map[string]any, name string) (*string, error) {
+	value, ok := arguments[name]
+	if !ok || value == nil {
+		return nil, nil
+	}
+	text, ok := value.(string)
+	if !ok {
+		return nil, invalid(name + " must be a string")
+	}
+	return &text, nil
+}
+
+func requiredStringSlice(arguments map[string]any, name string) ([]string, error) {
+	value, ok := arguments[name]
+	if !ok || value == nil {
+		return nil, invalid(name + " is required")
+	}
+	switch typed := value.(type) {
+	case []string:
+		result := make([]string, len(typed))
+		copy(result, typed)
+		return result, nil
+	case []any:
+		values := make([]string, 0, len(typed))
+		for _, entry := range typed {
+			text, ok := entry.(string)
+			if !ok {
+				return nil, invalid(name + " must be an array of strings")
+			}
+			values = append(values, text)
+		}
+		return values, nil
+	default:
+		return nil, invalid(name + " must be an array of strings")
+	}
+}
+
 func stripSourcePrefix(target, alias string) string {
 	prefix := alias + ":"
 	if strings.HasPrefix(target, prefix) {
@@ -596,8 +731,16 @@ func (s *Server) execute(ctx context.Context, request contractv1.OperationReques
 	if request.Path == "" {
 		request.Path = s.bundle
 	}
-	request.DB = s.db
-	request.NoDB = s.db == ""
+	if request.Op == contractv1.OpStore {
+		if !s.allowWrite || s.db == "" {
+			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "weave_store is not enabled"}
+		}
+		request.DB = s.db
+		request.NoDB = false
+	} else {
+		request.DB = s.db
+		request.NoDB = s.db == ""
+	}
 	value := s.executor.Execute(ctx, request)
 	switch envelope := value.(type) {
 	case contractv1.SuccessEnvelope:
@@ -973,19 +1116,24 @@ func optionalStringSlice(arguments map[string]any, name string) ([]string, error
 	if !ok || value == nil {
 		return nil, nil
 	}
-	raw, ok := value.([]any)
-	if !ok {
+	switch typed := value.(type) {
+	case []string:
+		result := make([]string, len(typed))
+		copy(result, typed)
+		return result, nil
+	case []any:
+		values := make([]string, 0, len(typed))
+		for _, entry := range typed {
+			text, ok := entry.(string)
+			if !ok {
+				return nil, invalid(name + " must be an array of strings")
+			}
+			values = append(values, text)
+		}
+		return values, nil
+	default:
 		return nil, invalid(name + " must be an array of strings")
 	}
-	values := make([]string, 0, len(raw))
-	for _, entry := range raw {
-		text, ok := entry.(string)
-		if !ok {
-			return nil, invalid(name + " must be an array of strings")
-		}
-		values = append(values, text)
-	}
-	return values, nil
 }
 
 func optionalRelations(arguments map[string]any, name string) ([]contractv1.RelationKind, error) {
@@ -1039,7 +1187,7 @@ func invalid(message string) *Error {
 	return &Error{Code: contractv1.ErrInvalidRequest, Message: message}
 }
 
-func toolDescriptors() []ToolDescriptor {
+func toolDescriptors(allowWrite bool) []ToolDescriptor {
 	tools := []ToolDescriptor{
 		{
 			Name:        "weave_search",
@@ -1151,6 +1299,26 @@ func toolDescriptors() []ToolDescriptor {
 			continue
 		}
 		properties["source"] = map[string]any{"type": "string"}
+	}
+	if allowWrite {
+		tools = append(tools, ToolDescriptor{
+			Name:        "weave_store",
+			Description: "Store a Markdown knowledge document inline in the persistent index.",
+			InputSchema: objectSchema(
+				map[string]any{
+					"content":     map[string]any{"type": "string"},
+					"type":        map[string]any{"type": "string"},
+					"keywords":    map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}, "minItems": 1},
+					"id":          map[string]any{"type": "string"},
+					"title":       map[string]any{"type": "string"},
+					"description": map[string]any{"type": "string"},
+					"tags":        map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
+					"status":      map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},
+					"frontmatter": map[string]any{"type": "object", "additionalProperties": true},
+				},
+				[]any{"content", "type", "keywords"},
+			),
+		})
 	}
 	return tools
 }

@@ -383,6 +383,14 @@ func printHuman(stdout io.Writer, stderr io.Writer, op contractv1.OperationName,
 			report.Bundle, report.Documents, report.Added, report.Updated, report.Removed, report.Skipped)
 		fmt.Fprintf(stdout, "db: %s (%s)\n", report.DB, report.Mode)
 		return 0
+	case contractv1.OpStore:
+		stored := result.(contractv1.StoreResult)
+		state := "updated"
+		if stored.Created {
+			state = "created"
+		}
+		fmt.Fprintf(stdout, "stored %s (%s)\n", stored.ID, state)
+		return 0
 	case contractv1.OpMv:
 		moved := result.(contractv1.MoveResult)
 		if moved.DryRun {

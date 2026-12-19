@@ -29,6 +29,7 @@ type mcpCLIOptions struct {
 	token          string
 	topKDefault    int
 	allowSensitive bool
+	allowWrite     bool
 	watch          bool
 	sources        []string
 	help           bool
@@ -92,6 +93,8 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 			index = next
 		case "--allow-sensitive":
 			options.allowSensitive = true
+		case "--allow-write":
+			options.allowWrite = true
 		case "--watch":
 			options.watch = true
 		case "--source":
@@ -119,6 +122,17 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 	}
 	if options.watch && options.db == "" && options.workspace == "" {
 		return options, fmt.Errorf("--watch requires --db")
+	}
+	if options.allowWrite {
+		if options.db == "" {
+			return options, fmt.Errorf("--allow-write requires --db")
+		}
+		if options.workspace != "" {
+			return options, fmt.Errorf("--allow-write is not supported with --workspace")
+		}
+		if len(options.sources) > 0 {
+			return options, fmt.Errorf("--allow-write requires a single bundle target and does not support --source")
+		}
 	}
 	if !options.stdio && !isLoopbackListen(options.listen) && options.token == "" {
 		return options, fmt.Errorf("--token is required for non-loopback --listen")
@@ -205,6 +219,7 @@ func runMCP(args []string, stdout io.Writer, stderr io.Writer, cfg appConfig) in
 		DB:               options.db,
 		TopKDefault:      options.topKDefault,
 		AllowSensitive:   options.allowSensitive,
+		AllowWrite:       options.allowWrite,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "weave mcp: %s\n", err)
@@ -298,6 +313,7 @@ func printMCPHelp(writer io.Writer) {
 
 usage:
   weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--top-k-default <n>] [--allow-sensitive]
+  weave mcp --bundle <path> --db <file> --allow-write [--stdio|--listen <addr>] [--token <t>]
   weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr>] [--token <t>]
   weave mcp --bundle <path> [--source ...] --stdio [--token <token>]
   weave mcp --bundle <path> [--source ...] --listen 127.0.0.1:7331 [--token <token>]
@@ -312,6 +328,7 @@ flags:
   --token <token>       required for non-loopback binds
   --top-k-default <n>   default top-K (default 10)
   --allow-sensitive     expose encrypted/tokenized fields
+  --allow-write         expose weave_store; requires --db and one bundle target
   --watch               poll and sync the bundle; requires --db
 `)
 }

@@ -25,8 +25,13 @@ type flags struct {
 	extensionParallelism *int
 	mode                 contractv1.SearchMode
 	types                []string
+	keywords             []string
 	tags                 []string
 	status               string
+	content              *string
+	title                *string
+	description          *string
+	frontmatter          *string
 	failOn               contractv1.AuditFailOn
 	verifyKeys           bool
 	decrypt              bool
@@ -83,16 +88,18 @@ type flags struct {
 	dim                  int
 	keepSource           bool
 	explicit             map[string]bool
+	seen                 map[string]int
 	positionals          []string
 }
 
 func parseFlags(args []string) (flags, error) {
-	result := flags{explicit: map[string]bool{}}
+	result := flags{explicit: map[string]bool{}, seen: map[string]int{}}
 	args = expandFlagEquals(args)
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
 		if strings.HasPrefix(arg, "--") {
 			result.explicit[arg] = true
+			result.seen[arg]++
 		}
 		switch arg {
 		case "--json":
@@ -134,6 +141,41 @@ func parseFlags(args []string) (flags, error) {
 			}
 			index = next
 			result.types = append(result.types, value)
+		case "--keyword":
+			value, next, err := flagValue(args, index, "--keyword")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.keywords = append(result.keywords, value)
+		case "--content":
+			value, next, err := flagValue(args, index, "--content")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.content = &value
+		case "--title":
+			value, next, err := flagValue(args, index, "--title")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.title = &value
+		case "--description":
+			value, next, err := flagValue(args, index, "--description")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.description = &value
+		case "--frontmatter":
+			value, next, err := flagValue(args, index, "--frontmatter")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.frontmatter = &value
 		case "--tag":
 			value, next, err := flagValue(args, index, "--tag")
 			if err != nil {

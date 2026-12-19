@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -197,6 +198,51 @@ func buildRequest(command string, flags flags) (contractv1.OperationRequest, int
 			Op:   contractv1.OpSync,
 			Path: flags.positional(0),
 		}, 0, nil
+	case "store":
+		if err := requirePositional(command, flags, 1); err != nil {
+			return contractv1.OperationRequest{}, 0, err
+		}
+		if len(flags.types) == 0 {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store requires --type")
+		}
+		if len(flags.types) > 1 {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store accepts --type only once")
+		}
+		if len(flags.keywords) == 0 {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store requires at least one --keyword")
+		}
+		if flags.content == nil {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store requires --content")
+		}
+		for _, option := range []string{"--content", "--id", "--title", "--description", "--status", "--frontmatter"} {
+			if flags.seen[option] > 1 {
+				return contractv1.OperationRequest{}, 0, fmt.Errorf("store accepts %s only once", option)
+			}
+		}
+		if flags.seen["--id"] > 0 && flags.id == "" {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store --id must not be empty")
+		}
+		if flags.seen["--status"] > 0 && flags.status == "" {
+			return contractv1.OperationRequest{}, 0, fmt.Errorf("store --status must be draft, stable or deprecated")
+		}
+		request := contractv1.OperationRequest{
+			Op:          contractv1.OpStore,
+			Path:        flags.positional(0),
+			ID:          flags.id,
+			Type:        flags.types[0],
+			Keywords:    append([]string(nil), flags.keywords...),
+			Content:     flags.content,
+			Tags:        append([]string(nil), flags.tags...),
+			Status:      flags.status,
+			Title:       flags.title,
+			Description: flags.description,
+		}
+		if flags.frontmatter != nil {
+			raw := make([]byte, len(*flags.frontmatter))
+			copy(raw, *flags.frontmatter)
+			request.Frontmatter = json.RawMessage(raw)
+		}
+		return request, 0, nil
 	case "mv":
 		if err := requirePositional(command, flags, 3); err != nil {
 			return contractv1.OperationRequest{}, 0, err
