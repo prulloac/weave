@@ -6,6 +6,14 @@ This guide walks a third-party developer from an empty executable to a tested, d
 Read it with the canonical envelopes under
 [`contract/v1/golden/extension-ipc`](../../contract/v1/golden/extension-ipc/) open beside you.
 
+Start a scaffold for any of the seven roles with:
+
+```sh
+weave extensions new --role enrichment keywords
+```
+
+See [Extension Subprocess IPC §2.12](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md#212-extension-scaffold).
+
 ## 1. What an extension is
 
 An extension is an executable named `weave-<name>`. The name must match `[a-z0-9][a-z0-9-]*`, so

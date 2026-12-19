@@ -26,7 +26,7 @@ or check; a scenario without one is a documentation gap.
 | [Extension parallelism](extension-parallelism.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `cmd/weave/extension_parallelism_bdd_test.go`, `engine/operations/parallel_test.go` |
 | [Extension roles](extension-roles.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `cmd/weave/extension_roles_bdd_test.go`, `engine/extensions/check_test.go` |
 | [Extension conformance check](extension-conformance.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `cmd/weave/extension_check_bdd_test.go`, `engine/extensions/check_test.go` |
-| [Extension scaffold](extension-scaffold.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | pending implementation |
+| [Extension scaffold](extension-scaffold.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `cmd/weave/extension_scaffold_bdd_test.go` |
 | [Extension output boundary](extension-output-boundary.md) | [extension-output-boundary.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-output-boundary.md) | `cmd/weave/extension_boundary_bdd_test.go`, `engine/operations/source_boundary_test.go`, `storage/sqlite/schema_v10_test.go`; extension producer tests live in `weave-git` and `weave-code` |
 | [Extension data](extension-data.md) | [extension-data.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-data.md) | `cmd/weave/extension_data_bdd_test.go`, `cmd/weave/export_bdd_test.go`, `engine/extensions/data_test.go`, `engine/operations/extension_data_test.go`, `storage/sqlite/extension_data_test.go`, `mcp/extension_data_test.go` |
 | [External crypto](external-crypto.md) | [external-crypto-providers.md](https://github.com/prulloac/weave-docs/blob/main/specs/external-crypto-providers.md) | `cmd/weave/crypto_provider_bdd_test.go` |
@@ -56,7 +56,7 @@ or check; a scenario without one is a documentation gap.
 | [Storage and sync](storage-and-sync.md) | [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md) | `cmd/weave/storage_bdd_test.go` |
 | [Sync watch](sync-watch.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `cmd/weave/sync_watch_bdd_test.go` |
 | [Tokenizer](tokenizer.md) | [tokenizer.md](https://github.com/prulloac/weave-docs/blob/main/specs/tokenizer.md) | `cmd/weave/tokenizer_bdd_test.go` |
-| [Watch events](watch-events.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | pending implementation |
+| [Watch events](watch-events.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `watch/watch_events_test.go`, `watch/events_internal_test.go`, `cmd/weave/sync_watch_bdd_test.go` |
 | [Watch mode](watch-mode.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `watch/watcher_test.go` |
 | [Weave explain](weave-explain.md) | [weave-explain.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-explain.md) | `cmd/weave/explain_bdd_test.go` |
 | [Weave image](weave-image.md) | [weave-image.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-image.md) | `cmd/weave/blob_assets_bdd_test.go`, `weave-image/main_test.go` |

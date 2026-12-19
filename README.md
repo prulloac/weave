@@ -437,8 +437,9 @@ weave sync ~/notes --db ~/.weave/index.db --watch --json --events
 ```
 
 `--watch` requires an indexed bundle and an explicit `--db`. The first sync prints one result, then
-the process polls every 500 ms; with `--json --events`, later syncs are emitted as JSONL events.
-SIGINT/SIGTERM exits cleanly.
+the process watches for changes with `fsnotify` and falls back to polling every 500 ms when the
+event backend is unavailable or fails; with `--json --events`, later syncs are emitted as JSONL
+events. SIGINT/SIGTERM exits cleanly.
 
 Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md), [Watch Mode](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md).
 
@@ -611,13 +612,15 @@ Spec: [External Crypto Providers](https://github.com/prulloac/weave-docs/blob/ma
 
 List executable `weave-<name>` extensions from `<path>/.weave/bin/` and `$PATH`. Enrichers run
 during writes with `--with-enricher`, rerankers during search with `--rerank`; both speak
-`weave.cli/v1` JSON over stdin/stdout. `weave extensions check` validates one extension against the
+`weave.cli/v1` JSON over stdin/stdout. `weave extensions new` scaffolds an extension with its
+manifest and canonical fixtures, `weave extensions check` validates one extension against the
 protocol contract, `weave extensions trust` manages bundle-local trust, and `weave extensions data`
 reads and garbage-collects opaque artifacts published by extensions.
 
 ```sh
 weave extensions list ~/notes --json
 weave extensions list ~/notes --short
+weave extensions new --role enrichment keywords
 weave extensions check ai ~/notes --json
 weave extensions check codec-lz4 ~/notes --timeout 30s
 weave extensions trust ai ~/notes
@@ -653,6 +656,9 @@ weave search ~/notes "token rotation" --rerank keywords --json
   trust, requirements, conformance and a complete shell enricher.
 - Rerank blends `0.5 * core + 0.5 * rerank` and falls back to core order on failure.
 - Default timeout is `5s`; override with `--timeout`.
+- `extensions new --role <role> <name>` creates `./<name>` (or `--out <dir>`) with an executable
+  `weave-<name>`, manifest, and canonical request/response fixtures. Existing targets are refused;
+  `--force` is not supported. Codec scaffolding is out of scope for this command.
 - `extensions check` reads the manifest, evaluates `requires`, then runs one canned request per
   declared role. It never reads or writes bundle documents. A failed check exits `1`; an unknown
   extension exits `2`. Codecs are checked as `codec-<name>` and round-trip fixed bytes.
@@ -799,7 +805,7 @@ engine/compression/      zstd body codec and per-row compression policy
 engine/extensions/       weave-<name> discovery and weave.cli/v1 transport
 release/                 release archives, checksums and build info
 mcp/                    MCP tool descriptors, resources and in-process dispatch
-watch/                  polling watcher over incremental sync
+watch/                  event-driven watcher with polling fallback over incremental sync
 engine/nav/             list, show, backlinks, path
 engine/operations/      transport-neutral envelopes
 docs/                   user guides and BDD behavior scenarios

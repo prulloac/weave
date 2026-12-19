@@ -5,8 +5,8 @@ Human-readable behavior cases for the sync watch CLI wrapper.
 **Spec reference:** [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md)
 **Go tests:** `cmd/weave/sync_watch_bdd_test.go`
 
-The shared polling watcher already powers `weave mcp --watch`. This slice wires the same watcher into
-`weave sync` with JSON events and clean shutdown.
+The shared watcher (event-driven with polling fallback) powers `weave mcp --watch`. This slice wires
+the same watcher into `weave sync` with JSON events and clean shutdown.
 
 ---
 

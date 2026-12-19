@@ -1,11 +1,12 @@
 # BDD: Watch-Based Reload
 
-Human-readable behavior cases for the polling watcher and MCP reload.
+Human-readable behavior cases for the watch loop and MCP reload.
 
 **Spec reference:** [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md)
 **Go tests:** `watch/watcher_test.go`, `cmd/weave/mcp_test.go`
 
-`fsnotify` optimization is deferred; this slice uses SHA-256 polling snapshots.
+Event-driven delivery and its polling fallback are specified in
+[Watch events](watch-events.md).
 
 ---
 
