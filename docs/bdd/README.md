@@ -12,12 +12,12 @@ or check; a scenario without one is a documentation gap.
 | [Blob assets](blob-assets.md) | [blob-assets.md](https://github.com/prulloac/weave-docs/blob/main/specs/blob-assets.md) | `cmd/weave/blob_assets_bdd_test.go`, `engine/assets/assets_test.go`, `storage/sqlite/schema_v7_test.go`, `mcp/blob_test.go` |
 | [Bundle export](bundle-export.md) | [bundle-export.md](https://github.com/prulloac/weave-docs/blob/main/specs/bundle-export.md) | `cmd/weave/export_bdd_test.go` |
 | [Codec extensions](codec-extensions.md) | [codec-extensions.md](https://github.com/prulloac/weave-docs/blob/main/specs/codec-extensions.md) | `cmd/weave/codecs_bdd_test.go`, `engine/codecs/codecs_test.go`, `storage/sqlite/schema_v7_test.go` |
-| [Compression](compression.md) | [compression.md](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md) | `cmd/weave/compression_bdd_test.go`, `storage/sqlite/compression_test.go` |
+| [Compression](compression.md) | [compression.md](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md) | `cmd/weave/compression_bdd_test.go`, `engine/compression/compression_test.go`, `engine/codecs/codecs_test.go` |
 | [Configuration](configuration.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/config_bdd_test.go` |
 | [Document move](document-move.md) | [document-move.md](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md) | `cmd/weave/document_move_bdd_test.go` |
 | [Dry run](dryrun.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/dryrun_bdd_test.go` |
 | [Embeddings](embeddings.md) | [embeddings.md](https://github.com/prulloac/weave-docs/blob/main/specs/embeddings.md) | `cmd/weave/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `storage/sqlite/vec_test.go` |
-| [Enrichment caching](enrichment-caching.md) | [enrichment-caching.md](https://github.com/prulloac/weave-docs/blob/main/specs/enrichment-caching.md) | `cmd/weave/enrichment_caching_bdd_test.go`, `storage/sqlite/enrichment_cache_test.go` |
+| [Enrichment caching](enrichment-caching.md) | [enrichment-caching.md](https://github.com/prulloac/weave-docs/blob/main/specs/enrichment-caching.md) | `cmd/weave/enrichment_caching_bdd_test.go` |
 | [Error contract](error-contract.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/error_contract_bdd_test.go` |
 | [Extension IPC](extension-ipc.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `engine/extensions/extensions_test.go`, `cmd/weave/extensions_bdd_test.go` |
 | [Extension requirements](extension-requirements.md) | [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md) | `cmd/weave/extension_requirements_bdd_test.go`, `engine/extensions/requirements_test.go` |
@@ -45,7 +45,7 @@ or check; a scenario without one is a documentation gap.
 | [Node graph engine](node-graph-engine.md) | [node-graph-engine.md](https://github.com/prulloac/weave-docs/blob/main/specs/node-graph-engine.md) | `engine/conformance_test.go`, `engine/graph` tests |
 | [Onboarding](onboarding.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/help_bdd_test.go`, `cmd/weave/feedback_bdd_test.go` |
 | [Per-type frontmatter schemas](per-type-schemas.md) | [per-type-schemas.md](https://github.com/prulloac/weave-docs/blob/main/specs/per-type-schemas.md) | `cmd/weave/per_type_schemas_bdd_test.go`, `engine/typeschema/typeschema_test.go` |
-| [Permissive ingestion](permissive-ingestion.md) | [permissive-ingestion.md](https://github.com/prulloac/weave-docs/blob/main/specs/permissive-ingestion.md) | `cmd/weave/permissive_bdd_test.go` |
+| [Permissive ingestion](permissive-ingestion.md) | [permissive-ingestion.md](https://github.com/prulloac/weave-docs/blob/main/specs/permissive-ingestion.md) | `cmd/weave/permissive_bdd_test.go`, `cmd/weave/sync_bdd_test.go` |
 | [Pluggable scoring](extension-scoring.md) | [extension-scoring.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-scoring.md) | `cmd/weave/scoring_bdd_test.go`, `engine/extensions/scoring_test.go` |
 | [Privacy directives](privacy-directives.md) | [privacy-directives.md](https://github.com/prulloac/weave-docs/blob/main/specs/privacy-directives.md) | `cmd/weave/privacy_bdd_test.go`, `engine/privacy/privacy_test.go` |
 | [Release automation](release-automation.md) | [release-automation.md](https://github.com/prulloac/weave-docs/blob/main/specs/release-automation.md) | `release/release_test.go`, `cmd/weave/release_bdd_test.go` |

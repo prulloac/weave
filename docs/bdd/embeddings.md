@@ -3,7 +3,7 @@
 Human-readable behavior cases for durable embeddings, per-space `vec0` indexes and semantic search.
 
 **Spec reference:** [embeddings.md](https://github.com/prulloac/weave-docs/blob/main/specs/embeddings.md)
-**Go tests:** planned: `cmd/weave/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `engine/search/semantic_test.go`
+**Go tests:** `cmd/weave/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `storage/sqlite/vec_test.go`
 
 Embeddings are derived, durable data. `weave-ai` provides vectors; core owns spaces, indexes, search
 and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.

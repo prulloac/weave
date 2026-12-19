@@ -12,7 +12,7 @@ Behavior scenarios for bundle-local extension trust. The contract is
 - And the error code is `EXTENSION_UNTRUSTED`
 - And the extension process is not started
 
-Executable coverage: `TestUntrustedExplicitSelectionRefused`, `TestUntrustedDoesNotInvoke`.
+Executable coverage: `TestUntrustedExplicitSelectionRefused`.
 
 ## Scenario: trusting an extension records its path and hash
 
@@ -23,7 +23,7 @@ Executable coverage: `TestUntrustedExplicitSelectionRefused`, `TestUntrustedDoes
   `matches: true`
 - And the same `--with-enricher ai` run now succeeds
 
-Executable coverage: `TestTrustRecordsPathAndHash`, `TestTrustedExtensionRuns`.
+Executable coverage: `TestTrustedExtensionRuns`, `TestTrustedReport`, `TestTrustLifecycle`.
 
 ## Scenario: changing the executable returns it to untrusted
 
@@ -32,7 +32,7 @@ Executable coverage: `TestTrustRecordsPathAndHash`, `TestTrustedExtensionRuns`.
 - Then `weave extensions trusted <bundle> --json` reports `matches: false`
 - And selecting it fails with `EXTENSION_UNTRUSTED`
 
-Executable coverage: `TestTrustHashChange`.
+Executable coverage: `TestTrustHashChange`, `TestTrustLifecycle`.
 
 ## Scenario: untrust removes the grant
 
@@ -48,7 +48,7 @@ Executable coverage: `TestUntrustRemovesGrant`.
 - When the user has not trusted `ai`
 - Then selecting it still fails with `EXTENSION_UNTRUSTED`
 
-Executable coverage: `TestBundleTrustFileCannotGrant`.
+Executable coverage: `TestBundleTrustFileCannotGrant`, `TestBundleTrustFileIgnored`.
 
 ## Scenario: PATH extensions are not gated
 

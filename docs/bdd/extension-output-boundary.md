@@ -21,8 +21,8 @@ Specification:
 Architecture decision:
 [extension-owned documents and opaque options](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0012-extension-owned-documents-and-opaque-options.md)
 
-Planned Go tests: `cmd/weave/extension_boundary_bdd_test.go`,
-`engine/operations/extension_documents_test.go`, `engine/extensions/boundary_test.go`,
+**Go tests:** `cmd/weave/extension_boundary_bdd_test.go`,
+`engine/operations/source_boundary_test.go`, `storage/sqlite/schema_v10_test.go`,
 `mcp/workspace_test.go`, and the extension repositories' conformance tests.
 
 These scenarios describe observable behavior. They do not prescribe internal implementation.

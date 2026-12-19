@@ -38,7 +38,7 @@ Executable coverage: `TestTokenizerExpansion`.
 - When I run `weave rebuild --tokenizer b`
 - Then the rebuild succeeds and the index records `b`
 
-Executable coverage: `TestTokenizerChanged`, `TestTokenizerRebuild`.
+Executable coverage: `TestTokenizerChanged`.
 
 ## Scenario: persistent search uses the recorded tokenizer
 

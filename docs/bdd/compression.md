@@ -3,7 +3,7 @@
 Human-readable behavior cases for text-raw storage, binary zstd defaults and codec extensions.
 
 **Spec reference:** [compression.md](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md)
-**Go tests:** planned: `cmd/weave/compression_bdd_test.go`, `storage/sqlite/compression_test.go`
+**Go tests:** `cmd/weave/compression_bdd_test.go`, `engine/compression/compression_test.go`, `engine/codecs/codecs_test.go`
 
 Text-readable content is stored without compression. Binary blobs use zstd by default. LZ4 and other
 algorithms come from `weave-codec-<name>` extensions.

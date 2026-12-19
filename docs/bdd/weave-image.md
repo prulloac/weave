@@ -3,7 +3,7 @@
 Human-readable behavior cases for `weave-image` as the first generic blob consumer.
 
 **Spec reference:** [weave-image.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-image.md)
-**Go tests:** planned: `cmd/weave/weave_image_bdd_test.go`, `cmd/weave/blob_assets_bdd_test.go`
+**Go tests:** `../weave-image/main_test.go`, `cmd/weave/blob_assets_bdd_test.go`. A dedicated core image-integration BDD suite is tracked separately.
 
 `weave-image` enriches image blobs with OCR, EXIF, dimensions and `weave-ai` vision metadata. Core
 stays media-agnostic; this document covers the integration behavior in `weave`.

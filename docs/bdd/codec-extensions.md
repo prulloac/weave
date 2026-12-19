@@ -3,7 +3,7 @@
 Human-readable behavior cases for `weave-codec-<name>` discovery, manifests and raw-byte compression.
 
 **Spec reference:** [codec-extensions.md](https://github.com/prulloac/weave-docs/blob/main/specs/codec-extensions.md)
-**Go tests:** planned: `cmd/weave/codec_extensions_bdd_test.go`, `engine/codecs/codec_test.go`, `storage/sqlite/compression_test.go`
+**Go tests:** `cmd/weave/codecs_bdd_test.go`, `engine/codecs/codecs_test.go`, `engine/codecs/check_test.go`, `storage/sqlite/schema_v7_test.go`
 
 Core ships `none` and `zstd`. Any other codec is an extension. Codec extensions use raw stdin/stdout,
 not `weave.cli/v1` JSON.

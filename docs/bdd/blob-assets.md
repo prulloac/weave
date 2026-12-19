@@ -3,7 +3,7 @@
 Human-readable behavior cases for core-owned opaque blob documents.
 
 **Spec reference:** [blob-assets.md](https://github.com/prulloac/weave-docs/blob/main/specs/blob-assets.md)
-**Go tests:** planned: `cmd/weave/blob_assets_bdd_test.go`, `storage/sqlite/blob_test.go`, `mcp/blob_test.go`
+**Go tests:** `cmd/weave/blob_assets_bdd_test.go`, `engine/assets/assets_test.go`, `storage/sqlite/schema_v7_test.go`, `mcp/blob_test.go`
 
 Blob assets are opt-in. Core stores the bytes and generic metadata; an extension supplies extracted
 text and kind-specific attributes. No core behavior is specific to images, video, audio or PDF.

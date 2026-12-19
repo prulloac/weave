@@ -3,9 +3,9 @@
 Human-readable behavior cases for permissive Markdown ingestion.
 
 **Spec reference:** [permissive-ingestion.md](https://github.com/prulloac/weave-docs/blob/main/specs/permissive-ingestion.md)
-**Go tests:** `cmd/weave/permissive_bdd_test.go`
+**Go tests:** `cmd/weave/permissive_bdd_test.go`, `cmd/weave/sync_bdd_test.go`
 
-`sync` integration is deferred until incremental sync lands; the scenarios below cover
+`sync` uses the stored mode and is covered by the incremental-sync suite; the scenarios below cover
 `ingest`/`rebuild`, stored reads, search and audit.
 
 ---
