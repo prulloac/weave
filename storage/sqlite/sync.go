@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
@@ -40,9 +41,19 @@ func (s *Store) Sync(
 	if err != nil {
 		return contractv1.SyncReport{}, err
 	}
-	scanned, err := scanBundleHashes(root)
+	inlineCount, err := s.InlineDocumentCount(ctx, root)
 	if err != nil {
 		return contractv1.SyncReport{}, err
+	}
+	rootMissing := false
+	scanned, err := scanBundleHashes(root)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) && inlineCount > 0 {
+			rootMissing = true
+			scanned = map[string]string{}
+		} else {
+			return contractv1.SyncReport{}, err
+		}
 	}
 	assetTypes := options.AssetTypes
 	if assetTypes == nil && !options.NoAssets {
@@ -55,7 +66,7 @@ func (s *Store) Sync(
 		assetTypes = nil
 	}
 	scannedAssets := assets.Result{}
-	if len(assetTypes) > 0 {
+	if len(assetTypes) > 0 && !rootMissing {
 		scannedAssets, err = assets.Scan(ctx, root, assets.Filter{Types: assetTypes})
 		if err != nil {
 			return contractv1.SyncReport{}, err
@@ -70,14 +81,26 @@ func (s *Store) Sync(
 			DB:        s.path,
 			Bundle:    root,
 			Mode:      mode,
-			Documents: len(existing),
+			Documents: len(existing) + inlineCount,
 			Skipped:   len(existing),
 		}, nil
 	}
 
-	bundle, err := okf.ParseBundle(ctx, root, okf.Options{Permissive: mode == "permissive"})
-	if err != nil {
-		return contractv1.SyncReport{}, err
+	var bundle *contractv1.Bundle
+	if rootMissing {
+		bundle = &contractv1.Bundle{
+			Root: root,
+			Validation: contractv1.Validation{
+				Valid:    true,
+				Concepts: []contractv1.ConceptValidation{},
+				Warnings: []string{"empty bundle: no markdown files found"},
+			},
+		}
+	} else {
+		bundle, err = okf.ParseBundle(ctx, root, okf.Options{Permissive: mode == "permissive"})
+		if err != nil {
+			return contractv1.SyncReport{}, err
+		}
 	}
 	bundle.Concepts = append(bundle.Concepts, scannedAssets.Concepts...)
 	bundle.Concepts = append(bundle.Concepts, options.ProjectConcepts...)
@@ -100,11 +123,35 @@ func (s *Store) Sync(
 	}
 	defer tx.Rollback()
 
+	inlineRows, err := inlineDocumentRows(ctx, tx, root)
+	if err != nil {
+		return contractv1.SyncReport{}, err
+	}
+	for _, concept := range bundle.Concepts {
+		if conflict := inlineConflictFor(concept.ID, concept.Path, inlineRows); conflict != nil {
+			return contractv1.SyncReport{}, conflict
+		}
+	}
+	inlineIDs := make([]string, 0, len(inlineRows))
+	for _, row := range inlineRows {
+		inlineIDs = append(inlineIDs, row.id)
+	}
+	var existingValidationJSON string
+	err = tx.QueryRowContext(ctx,
+		"SELECT validation_json FROM bundles WHERE bundle_root = ?", root).Scan(&existingValidationJSON)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return contractv1.SyncReport{}, err
+	}
+	validation, err := mergeValidationWithInline(bundle.Validation, existingValidationJSON, inlineIDs)
+	if err != nil {
+		return contractv1.SyncReport{}, err
+	}
+
 	indexJSON, err := json.Marshal(bundle.Index)
 	if err != nil {
 		return contractv1.SyncReport{}, err
 	}
-	validationJSON, err := json.Marshal(bundle.Validation)
+	validationJSON, err := json.Marshal(validation)
 	if err != nil {
 		return contractv1.SyncReport{}, err
 	}
@@ -120,11 +167,11 @@ func (s *Store) Sync(
 		assetTypesJSON = []byte("[]")
 	}
 	if options.Tokenizer != nil {
-		name, version, cacheKey, id := tokenizerColumns(options.Tokenizer)
+		name, tokenizerVersion, cacheKey, id := tokenizerColumns(options.Tokenizer)
 		if _, err := tx.ExecContext(ctx,
 			"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, tokenizer_name = ?, tokenizer_version = ?, tokenizer_cache_key = ?, tokenizer_id = ?, updated_at = ? WHERE bundle_root = ?",
 			mode, nullableString(version), string(indexJSON), string(validationJSON), string(assetTypesJSON),
-			name, version, cacheKey, id, time.Now().Unix(), root); err != nil {
+			name, tokenizerVersion, cacheKey, id, time.Now().Unix(), root); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	} else if _, err := tx.ExecContext(ctx,
@@ -198,7 +245,7 @@ func (s *Store) Sync(
 				return contractv1.SyncReport{}, err
 			}
 			if _, err := tx.ExecContext(ctx,
-				"DELETE FROM documents WHERE bundle_root = ? AND file_path = ?", root, path); err != nil {
+				"DELETE FROM documents WHERE bundle_root = ? AND file_path = ? AND origin = 'file'", root, path); err != nil {
 				return contractv1.SyncReport{}, err
 			}
 			warnings, enriched, item, err := insertSyncedConcept(ctx, tx, root, concept, codec, options.Enricher, options.Tokenizer, options.Provider, now)
@@ -250,21 +297,31 @@ func (s *Store) Sync(
 		if _, err := tx.ExecContext(ctx, `
 			DELETE FROM extension_data
 			WHERE bundle_root = ? AND doc_id IN (
-				SELECT id FROM documents WHERE bundle_root = ? AND file_path = ?
+				SELECT id FROM documents WHERE bundle_root = ? AND file_path = ? AND origin = 'file'
 			)`, root, root, path); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 		if _, err := tx.ExecContext(ctx,
-			"DELETE FROM documents WHERE bundle_root = ? AND file_path = ?", root, path); err != nil {
+			"DELETE FROM documents WHERE bundle_root = ? AND file_path = ? AND origin = 'file'", root, path); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 		removed++
 	}
 
+	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline")
+	if err != nil {
+		return contractv1.SyncReport{}, err
+	}
+	combinedConcepts := make([]contractv1.OkfConcept, 0, len(bundle.Concepts)+len(inlineConcepts))
+	combinedConcepts = append(combinedConcepts, bundle.Concepts...)
+	combinedConcepts = append(combinedConcepts, inlineConcepts...)
+	resolveConceptLinks(combinedConcepts)
+	combinedBundle := &contractv1.Bundle{Root: root, Concepts: combinedConcepts}
+
 	if _, err := tx.ExecContext(ctx, "DELETE FROM edges WHERE bundle_root = ?", root); err != nil {
 		return contractv1.SyncReport{}, err
 	}
-	edges, err := collectEdges(bundle)
+	edges, err := collectEdges(combinedBundle)
 	if err != nil {
 		return contractv1.SyncReport{}, err
 	}
@@ -282,11 +339,11 @@ func (s *Store) Sync(
 		}
 	}
 	if added > 0 || removed > 0 {
-		if err := populateSearchTokens(ctx, tx, root, bundle); err != nil {
+		if err := populateSearchTokens(ctx, tx, root, combinedBundle); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	} else if updated > 0 {
-		if err := updateSearchTokens(ctx, tx, root, bundle, changedConcepts); err != nil {
+		if err := updateSearchTokens(ctx, tx, root, combinedBundle, changedConcepts); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	}
@@ -308,7 +365,7 @@ func (s *Store) Sync(
 		DB:        s.path,
 		Bundle:    root,
 		Mode:      mode,
-		Documents: len(current),
+		Documents: len(current) + len(inlineRows),
 		Added:     added,
 		Updated:   updated,
 		Removed:   removed,

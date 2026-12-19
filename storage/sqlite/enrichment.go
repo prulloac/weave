@@ -74,12 +74,13 @@ type storedEnrichmentRow struct {
 	Data       string
 }
 
-func (s *Store) mergeEnrichmentKeywords(
+func mergeEnrichmentKeywords(
 	ctx context.Context,
+	q queryer,
 	root string,
 	concepts []contractv1.OkfConcept,
 ) error {
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := q.QueryContext(ctx, `
 		SELECT doc_id, data_json FROM enrichments WHERE bundle_root = ?`, root)
 	if err != nil {
 		return err

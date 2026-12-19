@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 	_ "modernc.org/sqlite/vec"
@@ -98,7 +99,12 @@ func Open(path string) (*Store, error) {
 			return nil, err
 		}
 	}
+	return retryBusyStore(func() (*Store, error) {
+		return openStore(path)
+	})
+}
 
+func openStore(path string) (*Store, error) {
 	db, err := openConnection(path)
 	if err != nil {
 		return nil, err
@@ -177,6 +183,12 @@ func OpenExisting(path string) (*Store, error) {
 			return nil, err
 		}
 	}
+	return retryBusyStore(func() (*Store, error) {
+		return openExistingStore(path)
+	})
+}
+
+func openExistingStore(path string) (*Store, error) {
 	db, err := openConnection(path)
 	if err != nil {
 		return nil, err
@@ -193,8 +205,38 @@ func OpenExisting(path string) (*Store, error) {
 	return &Store{db: db, path: path}, nil
 }
 
+func retryBusyStore(open func() (*Store, error)) (*Store, error) {
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		store, err := open()
+		if err == nil {
+			return store, nil
+		}
+		if !isSQLiteBusy(err) || time.Now().After(deadline) {
+			return nil, err
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func isSQLiteBusy(err error) bool {
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+	return strings.Contains(message, "SQLITE_BUSY") || strings.Contains(message, "database is locked")
+}
+
 func openConnection(path string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", path)
+	dsn := path
+	if path != ":memory:" {
+		separator := "?"
+		if strings.Contains(path, "?") {
+			separator = "&"
+		}
+		dsn = path + separator + "_txlock=immediate&_busy_timeout=5000"
+	}
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +249,7 @@ func openConnection(path string) (*sql.DB, error) {
 	} {
 		if _, err := db.Exec(pragma); err != nil {
 			db.Close()
-			return nil, err
+			return nil, fmt.Errorf("pragma %s: %w", pragma, err)
 		}
 	}
 	return db, nil

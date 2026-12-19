@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-const schemaVersion = 11
+const schemaVersion = 12
 
 var migrations = []struct {
 	version int
@@ -22,6 +22,7 @@ var migrations = []struct {
 	{9, migrateV8toV9},
 	{10, migrateV9toV10},
 	{11, migrateV10toV11},
+	{12, migrateV11toV12},
 }
 
 func userVersion(db *sql.DB) (int, error) {
@@ -344,6 +345,18 @@ func migrateV10toV11(db *sql.DB) error {
 	return nil
 }
 
+func migrateV11toV12(db *sql.DB) error {
+	exists, err := tableColumnExists(db, "documents", "origin")
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	_, err = db.Exec("ALTER TABLE documents ADD COLUMN origin TEXT NOT NULL DEFAULT 'file'")
+	return err
+}
+
 func tableColumnExists(db *sql.DB, table, name string) (bool, error) {
 	rows, err := db.Query("PRAGMA table_info(" + table + ")")
 	if err != nil {
@@ -457,6 +470,7 @@ CREATE TABLE IF NOT EXISTS documents (
     bundle_root TEXT NOT NULL,
     id TEXT NOT NULL,
     file_path TEXT NOT NULL,
+    origin TEXT NOT NULL DEFAULT 'file',
     content_hash TEXT NOT NULL,
     title TEXT NOT NULL,
     description TEXT,

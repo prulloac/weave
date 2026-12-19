@@ -63,21 +63,6 @@ func (s *Store) writeBundle(
 		codec = string(compression.CodecZstd)
 	}
 
-	indexJSON, err := json.Marshal(bundle.Index)
-	if err != nil {
-		return contractv1.IngestReport{}, err
-	}
-	validationJSON, err := json.Marshal(bundle.Validation)
-	if err != nil {
-		return contractv1.IngestReport{}, err
-	}
-	assetTypesJSON, err := json.Marshal(options.AssetTypes)
-	if err != nil {
-		return contractv1.IngestReport{}, err
-	}
-	if options.AssetTypes == nil {
-		assetTypesJSON = []byte("[]")
-	}
 	version := ""
 	if bundle.OkfVersion != nil {
 		version = string(*bundle.OkfVersion)
@@ -89,7 +74,52 @@ func (s *Store) writeBundle(
 	}
 	defer tx.Rollback()
 
-	if _, err := tx.ExecContext(ctx, "DELETE FROM bundles WHERE bundle_root = ?", root); err != nil {
+	inlineRows, err := inlineDocumentRows(ctx, tx, root)
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	for _, concept := range bundle.Concepts {
+		if conflict := inlineConflictFor(concept.ID, concept.Path, inlineRows); conflict != nil {
+			return contractv1.IngestReport{}, conflict
+		}
+	}
+	inlineIDs := make([]string, 0, len(inlineRows))
+	for _, row := range inlineRows {
+		inlineIDs = append(inlineIDs, row.id)
+	}
+	var existingValidationJSON string
+	bundleExists := false
+	err = tx.QueryRowContext(ctx,
+		"SELECT validation_json FROM bundles WHERE bundle_root = ?", root).Scan(&existingValidationJSON)
+	switch {
+	case err == nil:
+		bundleExists = true
+	case errors.Is(err, sql.ErrNoRows):
+	default:
+		return contractv1.IngestReport{}, err
+	}
+	validation, err := mergeValidationWithInline(bundle.Validation, existingValidationJSON, inlineIDs)
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	indexJSON, err := json.Marshal(bundle.Index)
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	validationJSON, err := json.Marshal(validation)
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	assetTypesJSON, err := json.Marshal(options.AssetTypes)
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	if options.AssetTypes == nil {
+		assetTypesJSON = []byte("[]")
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		"DELETE FROM documents WHERE bundle_root = ? AND origin = 'file'", root); err != nil {
 		return contractv1.IngestReport{}, err
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM extension_data WHERE bundle_root = ?", root); err != nil {
@@ -99,7 +129,18 @@ func (s *Store) writeBundle(
 		return contractv1.IngestReport{}, err
 	}
 	tokenizerName, tokenizerVersion, tokenizerCacheKey, tokenizerID := tokenizerColumns(options.Tokenizer)
-	if _, err := tx.ExecContext(ctx, `
+	if bundleExists {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?,
+				asset_types_json = ?, tokenizer_name = ?, tokenizer_version = ?,
+				tokenizer_cache_key = ?, tokenizer_id = ?, updated_at = ?
+			WHERE bundle_root = ?`,
+			mode, nullableString(version), string(indexJSON), string(validationJSON),
+			string(assetTypesJSON), tokenizerName, tokenizerVersion, tokenizerCacheKey, tokenizerID,
+			time.Now().Unix(), root); err != nil {
+			return contractv1.IngestReport{}, err
+		}
+	} else if _, err := tx.ExecContext(ctx, `
 		INSERT INTO bundles (bundle_root, mode, okf_version, index_json, validation_json, asset_types_json,
 			tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -143,7 +184,19 @@ func (s *Store) writeBundle(
 		}
 	}
 
-	edges, err := collectEdges(&contractv1.Bundle{Root: bundle.Root, Concepts: conceptsOf(prepared)})
+	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline")
+	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	combinedConcepts := make([]contractv1.OkfConcept, 0, len(bundle.Concepts)+len(inlineConcepts))
+	combinedConcepts = append(combinedConcepts, bundle.Concepts...)
+	combinedConcepts = append(combinedConcepts, inlineConcepts...)
+	resolveConceptLinks(combinedConcepts)
+	combinedBundle := &contractv1.Bundle{Root: root, Concepts: combinedConcepts}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM edges WHERE bundle_root = ?", root); err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	edges, err := collectEdges(combinedBundle)
 	if err != nil {
 		return contractv1.IngestReport{}, err
 	}
@@ -158,7 +211,7 @@ func (s *Store) writeBundle(
 	if err := populateFTSWithTokenizer(ctx, tx, root, options.Tokenizer); err != nil {
 		return contractv1.IngestReport{}, err
 	}
-	if err := populateSearchTokens(ctx, tx, root, bundle); err != nil {
+	if err := populateSearchTokens(ctx, tx, root, combinedBundle); err != nil {
 		return contractv1.IngestReport{}, err
 	}
 	if err := replaceArtifactsTx(ctx, tx, root, options.Artifacts); err != nil {
@@ -176,7 +229,7 @@ func (s *Store) writeBundle(
 		DB:        s.path,
 		Bundle:    root,
 		Mode:      mode,
-		Documents: len(prepared),
+		Documents: len(prepared) + len(inlineRows),
 		Edges:     len(edges),
 		Synthetic: syntheticCount(bundle, mode),
 		Warnings:  warningCount(bundle) + skipped + codecWarnings + embeddingWarnings,
@@ -300,14 +353,14 @@ func insertConcept(ctx context.Context, tx *sql.Tx, root string, item preparedCo
 
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO documents (
-			bundle_root, id, file_path, content_hash, title, description, doc_type,
+			bundle_root, id, file_path, origin, content_hash, title, description, doc_type,
 			keywords_json, search_keywords_json, frontmatter_json, tags_json, status, links_json,
 			content_kind, media_type, content_metadata, body_raw, body_compressed,
 			body_codec, size, stored_size, privacy_policy, privacy_provider,
 			privacy_key_id, privacy_provider_name, privacy_key_version, redacted,
 			privacy_spans_json, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-		          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		) VALUES (?, ?, ?, 'file', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+		          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		root, concept.ID, concept.Path, contentHash(root, concept), title, description, concept.Type,
 		string(keywords), string(searchKeywords), string(frontmatter), string(tags), status, string(links),
 		kind, mediaType, string(metadataJSON), bodyRaw, bodyCompressed, bodyCodec,
@@ -494,14 +547,6 @@ func applyEnrichmentMetadata(concept *contractv1.OkfConcept, apply EnrichmentApp
 			}
 		}
 	}
-}
-
-func conceptsOf(prepared []preparedConcept) []contractv1.OkfConcept {
-	concepts := make([]contractv1.OkfConcept, 0, len(prepared))
-	for _, item := range prepared {
-		concepts = append(concepts, item.concept)
-	}
-	return concepts
 }
 
 type storedEdge struct {

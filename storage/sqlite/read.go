@@ -12,7 +12,7 @@ import (
 
 func (s *Store) documentHashes(ctx context.Context, root string) (map[string]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT file_path, content_hash FROM documents WHERE bundle_root = ?", root)
+		"SELECT file_path, content_hash FROM documents WHERE bundle_root = ? AND origin = 'file'", root)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +31,7 @@ func (s *Store) documentHashes(ctx context.Context, root string) (map[string]str
 
 func (s *Store) documentCodecs(ctx context.Context, root string) (map[string]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		"SELECT file_path, body_codec FROM documents WHERE bundle_root = ?", root)
+		"SELECT file_path, body_codec FROM documents WHERE bundle_root = ? AND origin = 'file'", root)
 	if err != nil {
 		return nil, err
 	}
@@ -90,17 +90,25 @@ func (s *Store) HasBundle(ctx context.Context, bundleRoot string) (bool, error) 
 	return true, nil
 }
 
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // LoadBundle reconstructs a bundle from the database.
 func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.Bundle, error) {
 	root, err := normalizeRoot(bundleRoot)
 	if err != nil {
 		return nil, err
 	}
+	return loadBundleFrom(ctx, s.db, root)
+}
 
+func loadBundleFrom(ctx context.Context, q queryer, root string) (*contractv1.Bundle, error) {
 	var version sql.NullString
 	var mode string
 	var indexJSON, validationJSON string
-	err = s.db.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		"SELECT okf_version, mode, index_json, validation_json FROM bundles WHERE bundle_root = ?",
 		root).Scan(&version, &mode, &indexJSON, &validationJSON)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -110,12 +118,12 @@ func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := q.QueryContext(ctx, `
 		SELECT id, file_path, title, description, doc_type, keywords_json,
 		       frontmatter_json, tags_json, status, links_json, content_kind,
 		       media_type, content_metadata, body_raw, body_compressed, body_codec,
 		       size, stored_size, content_hash, privacy_policy, privacy_provider,
-		       privacy_key_id, privacy_provider_name, privacy_key_version
+		       privacy_key_id, privacy_provider_name, privacy_key_version, origin
 		FROM documents WHERE bundle_root = ? ORDER BY id`, root)
 	if err != nil {
 		return nil, err
@@ -137,31 +145,17 @@ func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	if err := s.mergeEnrichmentKeywords(ctx, root, concepts); err != nil {
+	rows.Close()
+	if err := mergeEnrichmentKeywords(ctx, q, root, concepts); err != nil {
 		return nil, err
 	}
-
-	ids := make(map[string]bool, len(concepts))
-	for _, concept := range concepts {
-		ids[concept.ID] = true
-	}
-	for conceptIndex := range concepts {
-		for linkIndex := range concepts[conceptIndex].Links {
-			link := &concepts[conceptIndex].Links[linkIndex]
-			if link.Resolved == nil {
-				link.ResolvesInBundle = false
-				continue
-			}
-			target := strings.TrimSuffix(*link.Resolved, ".md")
-			link.ResolvesInBundle = ids[target]
-		}
-	}
+	resolveConceptLinks(concepts)
 
 	conceptIndexByID := make(map[string]int, len(concepts))
 	for conceptIndex := range concepts {
 		conceptIndexByID[concepts[conceptIndex].ID] = conceptIndex
 	}
-	relationRows, err := s.db.QueryContext(ctx, `
+	relationRows, err := q.QueryContext(ctx, `
 		SELECT source_id, target_id, edge_type
 		FROM edges
 		WHERE bundle_root = ?
@@ -217,6 +211,59 @@ func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.
 	return bundle, nil
 }
 
+func loadConceptsByOrigin(
+	ctx context.Context,
+	q queryer,
+	root string,
+	origin string,
+) ([]contractv1.OkfConcept, error) {
+	query := `
+		SELECT id, file_path, title, description, doc_type, keywords_json,
+		       frontmatter_json, tags_json, status, links_json, content_kind,
+		       media_type, content_metadata, body_raw, body_compressed, body_codec,
+		       size, stored_size, content_hash, privacy_policy, privacy_provider,
+		       privacy_key_id, privacy_provider_name, privacy_key_version, origin
+		FROM documents WHERE bundle_root = ?`
+	args := []any{root}
+	if origin != "" {
+		query += " AND origin = ?"
+		args = append(args, origin)
+	}
+	query += " ORDER BY id"
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	concepts := make([]contractv1.OkfConcept, 0)
+	for rows.Next() {
+		concept, _, err := scanConcept(ctx, rows, root)
+		if err != nil {
+			return nil, err
+		}
+		concepts = append(concepts, concept)
+	}
+	return concepts, rows.Err()
+}
+
+func resolveConceptLinks(concepts []contractv1.OkfConcept) {
+	ids := make(map[string]bool, len(concepts))
+	for _, concept := range concepts {
+		ids[concept.ID] = true
+	}
+	for conceptIndex := range concepts {
+		for linkIndex := range concepts[conceptIndex].Links {
+			link := &concepts[conceptIndex].Links[linkIndex]
+			if link.Resolved == nil {
+				link.ResolvesInBundle = false
+				continue
+			}
+			target := strings.TrimSuffix(*link.Resolved, ".md")
+			link.ResolvesInBundle = ids[target]
+		}
+	}
+}
+
 func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.OkfConcept, string, error) {
 	var (
 		concept                                            contractv1.OkfConcept
@@ -230,14 +277,18 @@ func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.O
 		size, storedSize                                   int64
 		keywordsJSON, frontmatterJSON, tagsJSON, linksJSON string
 		bodyCompressed                                     []byte
+		origin                                             string
 	)
 	if err := rows.Scan(
 		&concept.ID, &concept.Path, &title, &description, &docType,
 		&keywordsJSON, &frontmatterJSON, &tagsJSON, &status, &linksJSON, &kind,
 		&mediaType, &metadata, &bodyRaw, &bodyCompressed, &codec, &size, &storedSize,
-		&contentHash, &policy, &provider, &keyID, &providerName, &keyVersion,
+		&contentHash, &policy, &provider, &keyID, &providerName, &keyVersion, &origin,
 	); err != nil {
 		return contractv1.OkfConcept{}, "", err
+	}
+	if origin == "inline" {
+		concept.Origin = "inline"
 	}
 	warning := ""
 	form := ""
