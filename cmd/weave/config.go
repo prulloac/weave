@@ -332,7 +332,8 @@ func applyConfigToFlags(flags *flags, cfg appConfig, command string) {
 			flags.rerank = cfg.Rerank
 		}
 	}
-	if !flags.explicit["--timeout"] && cfg.Sources["timeout"] != "default" && (flags.enricher != "" || flags.rerank != "") {
+	if !flags.explicit["--timeout"] && cfg.Sources["timeout"] != "default" &&
+		(flags.enricher != "" || flags.rerank != "" || flags.codec != "" || timeoutAllowed(*flags, command)) {
 		flags.timeout = cfg.Timeout
 		flags.timeoutSet = true
 	}

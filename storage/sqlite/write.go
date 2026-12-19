@@ -118,6 +118,9 @@ func (s *Store) writeBundle(
 		assetTypesJSON = []byte("[]")
 	}
 
+	if err := deleteEmbeddingIndexRowsForOrigin(ctx, tx, root, "file"); err != nil {
+		return contractv1.IngestReport{}, err
+	}
 	if _, err := tx.ExecContext(ctx,
 		"DELETE FROM documents WHERE bundle_root = ? AND origin = 'file'", root); err != nil {
 		return contractv1.IngestReport{}, err
@@ -158,7 +161,7 @@ func (s *Store) writeBundle(
 	}
 	embeddingWarnings := 0
 	for _, item := range prepared {
-		if err := insertConcept(ctx, tx, root, item, now); err != nil {
+		if err := insertConcept(ctx, tx, root, item, now, options.Timeout); err != nil {
 			return contractv1.IngestReport{}, err
 		}
 		if options.Embedder != nil && !encryptedPrepared(item) {
@@ -184,7 +187,7 @@ func (s *Store) writeBundle(
 		}
 	}
 
-	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline")
+	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline", options.Timeout)
 	if err != nil {
 		return contractv1.IngestReport{}, err
 	}
@@ -254,7 +257,7 @@ func textCodecWarnings(bundle *contractv1.Bundle, codecSet bool) int {
 	return count
 }
 
-func insertConcept(ctx context.Context, tx *sql.Tx, root string, item preparedConcept, now int64) error {
+func insertConcept(ctx context.Context, tx *sql.Tx, root string, item preparedConcept, now int64, timeout time.Duration) error {
 	concept := item.concept
 	frontmatter, err := json.Marshal(concept.Frontmatter)
 	if err != nil {
@@ -336,7 +339,7 @@ func insertConcept(ctx context.Context, tx *sql.Tx, root string, item preparedCo
 			size = len(data)
 			storedSize = len(data)
 		} else {
-			encoded, storedCodec, err := encodeStoredBody(ctx, root, item.codec, data)
+			encoded, storedCodec, err := encodeStoredBody(ctx, root, item.codec, data, timeout)
 			if err != nil {
 				return err
 			}
@@ -379,6 +382,7 @@ func insertSyncedConcept(
 	tokenizer *Tokenizer,
 	provider privacy.Provider,
 	now int64,
+	timeout time.Duration,
 ) (int, bool, preparedConcept, error) {
 	result, err := privacy.ApplyWith(ctx, root, concept, provider)
 	if err != nil {
@@ -418,7 +422,7 @@ func insertSyncedConcept(
 	} else {
 		item.searchKeywords = item.concept.Keywords
 	}
-	if err := insertConcept(ctx, tx, root, item, now); err != nil {
+	if err := insertConcept(ctx, tx, root, item, now, timeout); err != nil {
 		return warnings, false, preparedConcept{}, err
 	}
 	if item.enricherID != "" && len(item.enrichment) > 0 {

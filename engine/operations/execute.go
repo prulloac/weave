@@ -315,7 +315,7 @@ func (e *Executor) openEngine(
 		closeStore()
 		return nil, func() {}, sqlitestore.ErrBundleNotIndexed
 	}
-	bundle, err := store.LoadBundle(ctx, root)
+	bundle, err := loadBundleForRequest(ctx, store, root, request)
 	if err != nil {
 		closeStore()
 		return nil, func() {}, err

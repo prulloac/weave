@@ -18,6 +18,71 @@ import (
 
 const embeddingTextLimit = 8 << 10
 
+func embeddingIndexTables(ctx context.Context, q queryer) ([]string, error) {
+	rows, err := q.QueryContext(ctx, "SELECT table_name FROM embedding_indexes ORDER BY table_name")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	tables := make([]string, 0)
+	for rows.Next() {
+		var table string
+		if err := rows.Scan(&table); err != nil {
+			return nil, err
+		}
+		tables = append(tables, table)
+	}
+	return tables, rows.Err()
+}
+
+func deleteEmbeddingIndexRowsForDocument(ctx context.Context, tx *sql.Tx, root, docID string) error {
+	tables, err := embeddingIndexTables(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.ExecContext(ctx,
+			"DELETE FROM "+table+" WHERE bundle_root = ? AND doc_id = ?", root, docID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func deleteEmbeddingIndexRowsForFile(ctx context.Context, tx *sql.Tx, root, filePath string) error {
+	tables, err := embeddingIndexTables(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.ExecContext(ctx, `
+			DELETE FROM `+table+`
+			WHERE bundle_root = ? AND doc_id IN (
+				SELECT id FROM documents WHERE bundle_root = ? AND file_path = ? AND origin = 'file'
+			)`, root, root, filePath); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func deleteEmbeddingIndexRowsForOrigin(ctx context.Context, tx *sql.Tx, root, origin string) error {
+	tables, err := embeddingIndexTables(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.ExecContext(ctx, `
+			DELETE FROM `+table+`
+			WHERE bundle_root = ? AND doc_id IN (
+				SELECT id FROM documents WHERE bundle_root = ? AND origin = ?
+			)`, root, root, origin); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Embedding is one vector returned by an embedder.
 type Embedding struct {
 	Model  string

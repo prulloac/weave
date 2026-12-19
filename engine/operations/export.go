@@ -16,18 +16,48 @@ import (
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
+type exportBlobMetadata struct {
+	Path            string         `json:"path"`
+	ContentKind     string         `json:"content_kind"`
+	MediaType       string         `json:"media_type,omitempty"`
+	BodyForm        string         `json:"body_form"`
+	BodyCodec       string         `json:"body_codec,omitempty"`
+	ContentHash     string         `json:"content_hash"`
+	Size            int64          `json:"size"`
+	StoredSize      int64          `json:"stored_size"`
+	ContentMetadata map[string]any `json:"content_metadata,omitempty"`
+}
+
 type exportManifest struct {
-	Contract      string `json:"contract"`
-	CLI           string `json:"cli"`
-	Format        string `json:"format"`
-	Source        string `json:"source"`
-	Documents     int    `json:"documents"`
-	Blobs         int    `json:"blobs,omitempty"`
-	Encrypted     int    `json:"encrypted"`
-	Tokenized     int    `json:"tokenized"`
-	Hashed        int    `json:"hashed"`
-	ExtensionData int    `json:"extension_data,omitempty"`
-	GeneratedAt   string `json:"generated_at"`
+	Contract      string               `json:"contract"`
+	CLI           string               `json:"cli"`
+	Format        string               `json:"format"`
+	Source        string               `json:"source"`
+	Documents     int                  `json:"documents"`
+	Blobs         int                  `json:"blobs,omitempty"`
+	BlobDocuments []exportBlobMetadata `json:"blob_documents,omitempty"`
+	Encrypted     int                  `json:"encrypted"`
+	Tokenized     int                  `json:"tokenized"`
+	Hashed        int                  `json:"hashed"`
+	ExtensionData int                  `json:"extension_data,omitempty"`
+	GeneratedAt   string               `json:"generated_at"`
+}
+
+func existingExportSource(dir string) (string, bool, error) {
+	data, err := os.ReadFile(filepath.Join(dir, "weave-export.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	var marker struct {
+		Source string `json:"source"`
+	}
+	if err := json.Unmarshal(data, &marker); err != nil {
+		return "", true, nil
+	}
+	return marker.Source, true, nil
 }
 
 func (e *Executor) export(ctx context.Context, request contractv1.OperationRequest) any {
@@ -71,7 +101,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 			"path": request.Path,
 		})
 	}
-	bundle, err := store.LoadBundle(ctx, root)
+	bundle, err := loadBundleForRequest(ctx, store, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
@@ -150,6 +180,11 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		if !info.IsDir() {
 			return failure(contractv1.ErrInvalidRequest, "export target is not a directory", map[string]any{"out": out})
 		}
+		if source, hasMarker, markerErr := existingExportSource(out); markerErr != nil {
+			return failure(contractv1.ErrInvalidRequest, markerErr.Error(), map[string]any{"out": out})
+		} else if hasMarker && source != root && !request.Force {
+			return failure(contractv1.ErrInvalidRequest, "export target contains a weave-export.json from a different source; pass --force", map[string]any{"out": out})
+		}
 		entries, err := os.ReadDir(out)
 		if err != nil {
 			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"out": out})
@@ -174,6 +209,11 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 			_ = os.RemoveAll(temporary)
 		}
 	}
+	// Never leave an old completion marker behind while rewriting in place.
+	if err := os.Remove(filepath.Join(target, "weave-export.json")); err != nil && !os.IsNotExist(err) {
+		cleanup()
+		return failure(contractv1.ErrInternal, err.Error(), map[string]any{"out": out})
+	}
 
 	report := contractv1.ExportReport{
 		Source:    root,
@@ -181,6 +221,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		Format:    format,
 		Documents: len(bundle.Concepts),
 	}
+	blobDocuments := make([]exportBlobMetadata, 0)
 	for _, concept := range bundle.Concepts {
 		if concept.Type == "Repository" {
 			report.Documents--
@@ -209,6 +250,17 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 				cleanup()
 				return failure(contractv1.ErrInternal, err.Error(), nil)
 			}
+			blobDocuments = append(blobDocuments, exportBlobMetadata{
+				Path:            concept.Path,
+				ContentKind:     concept.ContentKind,
+				MediaType:       concept.MediaType,
+				BodyForm:        concept.BodyForm,
+				BodyCodec:       concept.BodyCodec,
+				ContentHash:     concept.ContentHash,
+				Size:            concept.Size,
+				StoredSize:      concept.StoredSize,
+				ContentMetadata: concept.ContentMetadata,
+			})
 			continue
 		}
 		if concept.ContentKind == "symbol" {
@@ -313,37 +365,11 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		}
 	}
 
-	extensionDataCount := 0
-	if format == "raw" {
-		extensionDataCount = len(extensionRecords)
-	}
 	if format == "raw" {
 		if err := writeStoredArtifacts(ctx, target, store, root); err != nil {
 			cleanup()
 			return failure(contractv1.ErrInternal, err.Error(), nil)
 		}
-	}
-	manifest := exportManifest{
-		Contract:      ContractVersion,
-		CLI:           CLIVersion,
-		Format:        format,
-		Source:        root,
-		Documents:     report.Documents,
-		Blobs:         report.Blobs,
-		Encrypted:     report.Encrypted,
-		Tokenized:     report.Tokenized,
-		Hashed:        report.Hashed,
-		ExtensionData: extensionDataCount,
-		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
-	}
-	manifestJSON, err := json.MarshalIndent(manifest, "", "  ")
-	if err != nil {
-		cleanup()
-		return failure(contractv1.ErrInternal, err.Error(), nil)
-	}
-	if err := os.WriteFile(filepath.Join(target, "weave-export.json"), append(manifestJSON, '\n'), 0o644); err != nil {
-		cleanup()
-		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
 	if format == "raw" {
 		count, err := exportExtensionData(ctx, store, root, target, extensionRecords)
@@ -355,6 +381,29 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 	} else if len(extensionRecords) > 0 {
 		report.ExtensionDataSkipped = len(extensionRecords)
 		e.warn("export: extension data is omitted from encrypted exports")
+	}
+	manifest := exportManifest{
+		Contract:      ContractVersion,
+		CLI:           CLIVersion,
+		Format:        format,
+		Source:        root,
+		Documents:     report.Documents,
+		Blobs:         report.Blobs,
+		BlobDocuments: blobDocuments,
+		Encrypted:     report.Encrypted,
+		Tokenized:     report.Tokenized,
+		Hashed:        report.Hashed,
+		ExtensionData: report.ExtensionData,
+		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
+	}
+	manifestJSON, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		cleanup()
+		return failure(contractv1.ErrInternal, err.Error(), nil)
+	}
+	if err := os.WriteFile(filepath.Join(target, "weave-export.json"), append(manifestJSON, '\n'), 0o644); err != nil {
+		cleanup()
+		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
 
 	if temporary != "" {

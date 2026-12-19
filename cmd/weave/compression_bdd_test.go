@@ -234,7 +234,7 @@ func TestEncryptedBodyIsStoredRaw(t *testing.T) {
 	}
 }
 
-func TestCompressedBlobDecodeFailureWarns(t *testing.T) {
+func TestCompressedBlobDecodeFailureFails(t *testing.T) {
 	root := compressionFixture(t)
 	db := filepath.Join(t.TempDir(), "index.db")
 	compressionIngest(t, root, db)
@@ -252,24 +252,98 @@ func TestCompressedBlobDecodeFailureWarns(t *testing.T) {
 	}
 
 	code, stdout, stderr := Invoke(t, "parse", root, "--db", db, "--json")
-	if code != 0 || stderr != "" {
-		t.Fatalf("parse exit=%d stderr=%q", code, stderr)
+	if code != 1 {
+		t.Fatalf("parse exit=%d, want 1; stderr=%q", code, stderr)
 	}
-	var bundle contractv1.Bundle
-	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &bundle); err != nil {
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrBodyDecode {
+		t.Fatalf("expected BODY_DECODE_FAILED, got %+v", envelope.Error)
+	}
+
+	out := filepath.Join(t.TempDir(), "broken.bin")
+	code, stdout, stderr = Invoke(t, "show", root, "broken", "--db", db, "--out", out, "--json")
+	if code != 1 {
+		t.Fatalf("show exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope = decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrBodyDecode {
+		t.Fatalf("expected BODY_DECODE_FAILED, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("failed decode wrote output file: %v", err)
+	}
+}
+
+func TestMissingStoredCodecFailsRead(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	root := blobBundle(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png")
+	raw := compressionRaw(t, db)
+	if _, err := raw.Exec(
+		"UPDATE documents SET body_codec = 'lz4' WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)); err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, warning := range bundle.Validation.Warnings {
-		if warning == "BODY_DECODE_FAILED" {
-			found = true
-		}
+
+	out := filepath.Join(t.TempDir(), "photo.png")
+	code, stdout, stderr := Invoke(t, "show", root, "photo.png", "--db", db, "--out", out, "--json")
+	if code != 1 {
+		t.Fatalf("show exit=%d, want 1; stderr=%q", code, stderr)
 	}
-	if !found {
-		t.Fatalf("expected BODY_DECODE_FAILED warning, got %v", bundle.Validation.Warnings)
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecUnavailable {
+		t.Fatalf("expected CODEC_UNAVAILABLE, got %+v", envelope.Error)
 	}
-	if body := parsedBody(bundle, "broken"); body != "" {
-		t.Fatalf("corrupt body must decode empty, got %q", body)
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("missing codec read wrote output file: %v", err)
+	}
+}
+
+func TestCodecTimeoutAbortsWrite(t *testing.T) {
+	root := blobBundle(t)
+	buildSlowCodec(t, root)
+	db := filepath.Join(t.TempDir(), "index.db")
+
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db,
+		"--assets", "--asset-types", "image/png", "--codec", "slow", "--timeout", "50ms", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecTimeout {
+		t.Fatalf("expected CODEC_TIMEOUT, got %+v", envelope.Error)
+	}
+	raw := compressionRaw(t, db)
+	var count int
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM documents WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("timed-out codec wrote %d document rows", count)
+	}
+}
+
+func TestCodecTimeoutAbortsRead(t *testing.T) {
+	root := blobBundle(t)
+	buildSlowCodec(t, root)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png", "--codec", "slow", "--timeout", "2s")
+
+	out := filepath.Join(t.TempDir(), "photo.png")
+	code, stdout, stderr := Invoke(t, "show", root, "photo.png", "--db", db,
+		"--out", out, "--timeout", "50ms", "--json")
+	if code != 1 {
+		t.Fatalf("show exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecTimeout {
+		t.Fatalf("expected CODEC_TIMEOUT, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("timed-out read wrote output file: %v", err)
 	}
 }
 

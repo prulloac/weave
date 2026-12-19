@@ -14,7 +14,7 @@ func runEmbeddings(args []string, stdout, stderr io.Writer) int {
 		return usageError(stdout, stderr, false, "usage: weave embeddings list|rebuild|drop <path> [flags]")
 	}
 	action := args[0]
-	flags, err := parseFlags(args[1:])
+	flags, err := parseFlags(args[1:], "embeddings")
 	if err != nil {
 		return usageError(stdout, stderr, false, err.Error())
 	}

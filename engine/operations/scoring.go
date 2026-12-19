@@ -71,7 +71,7 @@ func (e *Executor) applyScorerFromStore(
 	if err != nil {
 		return err
 	}
-	bundle, err := store.LoadBundle(ctx, root)
+	bundle, err := loadBundleForRequest(ctx, store, root, request)
 	if err != nil {
 		return err
 	}

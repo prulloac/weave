@@ -13,6 +13,7 @@ type bddExportReport struct {
 	Out                  string `json:"out"`
 	Format               string `json:"format"`
 	Documents            int    `json:"documents"`
+	Blobs                int    `json:"blobs"`
 	Encrypted            int    `json:"encrypted"`
 	Tokenized            int    `json:"tokenized"`
 	Hashed               int    `json:"hashed"`
@@ -239,6 +240,146 @@ func TestExportEncryptedMissingKey(t *testing.T) {
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("target must not be written: %v", err)
+	}
+}
+
+func TestExportRawBlobManifestRecordsMetadata(t *testing.T) {
+	root := blobBundle(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png")
+	out := filepath.Join(t.TempDir(), "export")
+	code, envelope, report := runExport(t, root, "--out", out, "--format", "raw", "--yes", "--db", db, "--json")
+	if code != 0 || !envelope.OK {
+		t.Fatalf("export exit=%d error=%+v", code, envelope.Error)
+	}
+	if report.Blobs != 1 {
+		t.Fatalf("unexpected report: %+v", report)
+	}
+	var manifest struct {
+		Blobs         int `json:"blobs"`
+		BlobDocuments []struct {
+			Path            string         `json:"path"`
+			ContentKind     string         `json:"content_kind"`
+			MediaType       string         `json:"media_type"`
+			BodyForm        string         `json:"body_form"`
+			BodyCodec       string         `json:"body_codec"`
+			ContentHash     string         `json:"content_hash"`
+			Size            int64          `json:"size"`
+			StoredSize      int64          `json:"stored_size"`
+			ContentMetadata map[string]any `json:"content_metadata"`
+		} `json:"blob_documents"`
+	}
+	if err := json.Unmarshal([]byte(readExportFile(t, filepath.Join(out, "weave-export.json"))), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Blobs != 1 || len(manifest.BlobDocuments) != 1 {
+		t.Fatalf("unexpected blob manifest: %+v", manifest)
+	}
+	blob := manifest.BlobDocuments[0]
+	if blob.Path != "photo.png" || blob.ContentKind != "blob" || blob.MediaType != "image/png" ||
+		blob.BodyForm != "compressed" || blob.BodyCodec != "zstd" || blob.ContentHash == "" ||
+		blob.Size == 0 || blob.StoredSize == 0 || blob.ContentMetadata == nil {
+		t.Fatalf("incomplete blob metadata: %+v", blob)
+	}
+}
+
+func TestExportFailureLeavesNoCompletionMarker(t *testing.T) {
+	root := extensionDataCLIFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--with-enricher", "data", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+	out := filepath.Join(t.TempDir(), "export")
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	oldMarker := `{"source":"/different"}`
+	if err := os.WriteFile(filepath.Join(out, "weave-export.json"), []byte(oldMarker), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "_extensions"), []byte("block directory"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, _ = runExport(t, root, "--out", out, "--format", "raw", "--yes", "--force", "--db", db, "--json")
+	if code == 0 {
+		t.Fatal("expected export failure")
+	}
+	if _, err := os.Stat(filepath.Join(out, "weave-export.json")); !os.IsNotExist(err) {
+		t.Fatalf("failed export left a completion marker: %v", err)
+	}
+}
+
+func TestExportStoredCodecFailureFailsBeforeWriting(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	root := blobBundle(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png")
+	raw := compressionRaw(t, db)
+	if _, err := raw.Exec(
+		"UPDATE documents SET body_codec = 'lz4' WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "export")
+	code, envelope, _ := runExport(t, root, "--out", out, "--format", "raw", "--yes", "--db", db, "--json")
+	if code != 1 {
+		t.Fatalf("export exit=%d, want 1", code)
+	}
+	if envelope.Error == nil || envelope.Error.Code != "CODEC_UNAVAILABLE" {
+		t.Fatalf("expected CODEC_UNAVAILABLE, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("failed export wrote target: %v", err)
+	}
+}
+
+func TestExportCorruptBlobFailsBeforeWriting(t *testing.T) {
+	root := blobBundle(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png")
+	raw := compressionRaw(t, db)
+	if _, err := raw.Exec(
+		"UPDATE documents SET body_compressed = x'00', body_codec = 'zstd' WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "export")
+	code, envelope, _ := runExport(t, root, "--out", out, "--format", "raw", "--yes", "--db", db, "--json")
+	if code != 1 {
+		t.Fatalf("export exit=%d, want 1", code)
+	}
+	if envelope.Error == nil || envelope.Error.Code != "BODY_DECODE_FAILED" {
+		t.Fatalf("expected BODY_DECODE_FAILED, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("failed export wrote target: %v", err)
+	}
+}
+
+func TestExportForeignMarkerRequiresForce(t *testing.T) {
+	root, db := exportFixture(t)
+	out := filepath.Join(t.TempDir(), "export")
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "weave-export.json"),
+		[]byte(`{"source":"/different"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, envelope, _ := runExport(t, root, "--out", out, "--format", "raw", "--yes", "--db", db, "--json")
+	if code != 2 {
+		t.Fatalf("foreign marker export exit=%d, want 2", code)
+	}
+	if envelope.Error == nil || envelope.Error.Code != "INVALID_REQUEST" {
+		t.Fatalf("expected INVALID_REQUEST, got %+v", envelope.Error)
+	}
+	code, envelope, _ = runExport(t, root, "--out", out, "--format", "raw", "--yes", "--force", "--db", db, "--json")
+	if code != 0 || !envelope.OK {
+		t.Fatalf("forced export failed: exit=%d error=%+v", code, envelope.Error)
+	}
+	if !strings.Contains(readExportFile(t, filepath.Join(out, "weave-export.json")), root) {
+		t.Fatal("forced export did not replace the foreign marker")
 	}
 }
 

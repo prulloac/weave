@@ -651,7 +651,6 @@ func storedBacklinkContains(result contractv1.BacklinksResult, from string) bool
 func TestStoredKnowledgeCannotOverwriteNonInlineDocument(t *testing.T) {
 	clearConfigEnv(t)
 	root, db := storedConflictFixture(t)
-	filesBefore := storedSnapshotFiles(t, root)
 	capture := func(args ...string) string {
 		code, stdout, stderr := Invoke(t, args...)
 		if code != 0 || stderr != "" {
@@ -693,7 +692,7 @@ func TestStoredKnowledgeCannotOverwriteNonInlineDocument(t *testing.T) {
 	}
 
 	storedWriteFile(t, root, "physical.md", "existing physical source\n")
-	filesBefore = storedSnapshotFiles(t, root)
+	filesBefore := storedSnapshotFiles(t, root)
 	code, failure := storedStoreFailureJSON(t, root,
 		"--id", "physical", "--type", "note", "--keyword", "replacement",
 		"--content", "replacement body", "--db", db, "--json")

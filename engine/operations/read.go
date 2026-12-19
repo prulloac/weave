@@ -194,7 +194,7 @@ func (e *Executor) readAudit(ctx context.Context, eng *engine.Engine, request co
 	}
 	installedCodecs := make([]string, 0)
 	if !request.NoDB {
-		if infos, err := codecs.New(request.Path, codecs.DefaultTimeout).List(ctx); err == nil {
+		if infos, err := codecs.New(request.Path, extensionTimeout(request)).List(ctx); err == nil {
 			for _, info := range infos {
 				installedCodecs = append(installedCodecs, info.Name)
 			}

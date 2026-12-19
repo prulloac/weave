@@ -105,6 +105,11 @@ func (s *Store) Sync(
 	bundle.Concepts = append(bundle.Concepts, scannedAssets.Concepts...)
 	bundle.Concepts = append(bundle.Concepts, options.ProjectConcepts...)
 	bundle.Validation.Warnings = append(bundle.Validation.Warnings, scannedAssets.Warnings...)
+	if options.ValidateBundle != nil {
+		if err := options.ValidateBundle(bundle, mode == "permissive"); err != nil {
+			return contractv1.SyncReport{}, err
+		}
+	}
 
 	current := make(map[string]contractv1.OkfConcept, len(bundle.Concepts))
 	for _, concept := range bundle.Concepts {
@@ -207,7 +212,7 @@ func (s *Store) Sync(
 		}
 		switch {
 		case !exists:
-			warnings, _, item, err := insertSyncedConcept(ctx, tx, root, concept, codec, options.Enricher, options.Tokenizer, options.Provider, now)
+			warnings, _, item, err := insertSyncedConcept(ctx, tx, root, concept, codec, options.Enricher, options.Tokenizer, options.Provider, now, options.Timeout)
 			privacySkipped += warnings
 			if err != nil {
 				if errors.Is(err, privacy.ErrKeyUnavailable) && mode == "permissive" {
@@ -248,7 +253,7 @@ func (s *Store) Sync(
 				"DELETE FROM documents WHERE bundle_root = ? AND file_path = ? AND origin = 'file'", root, path); err != nil {
 				return contractv1.SyncReport{}, err
 			}
-			warnings, enriched, item, err := insertSyncedConcept(ctx, tx, root, concept, codec, options.Enricher, options.Tokenizer, options.Provider, now)
+			warnings, enriched, item, err := insertSyncedConcept(ctx, tx, root, concept, codec, options.Enricher, options.Tokenizer, options.Provider, now, options.Timeout)
 			privacySkipped += warnings
 			if err != nil {
 				if errors.Is(err, privacy.ErrKeyUnavailable) && mode == "permissive" {
@@ -294,6 +299,9 @@ func (s *Store) Sync(
 		if _, ok := current[path]; ok {
 			continue
 		}
+		if err := deleteEmbeddingIndexRowsForFile(ctx, tx, root, path); err != nil {
+			return contractv1.SyncReport{}, err
+		}
 		if _, err := tx.ExecContext(ctx, `
 			DELETE FROM extension_data
 			WHERE bundle_root = ? AND doc_id IN (
@@ -308,7 +316,7 @@ func (s *Store) Sync(
 		removed++
 	}
 
-	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline")
+	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline", options.Timeout)
 	if err != nil {
 		return contractv1.SyncReport{}, err
 	}

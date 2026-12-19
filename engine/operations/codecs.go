@@ -12,7 +12,7 @@ func (e *Executor) codecList(ctx context.Context, request contractv1.OperationRe
 	if path == "" {
 		path = "."
 	}
-	infos, err := codecs.New(path, codecs.DefaultTimeout).List(ctx)
+	infos, err := codecs.New(path, extensionTimeout(request)).List(ctx)
 	if err != nil {
 		return failure(contractv1.ErrCodecFailed, err.Error(), map[string]any{"path": path})
 	}

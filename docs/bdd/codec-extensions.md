@@ -115,7 +115,7 @@ not `weave.cli/v1` JSON.
 ### Scenario: Timeout aborts the write
 
 - **Given** a slow codec
-- **When** I ingest with `--timeout 50ms`
+- **When** I ingest with `--codec <name> --timeout 50ms`
 - **Then** the error is `CODEC_TIMEOUT`
 - **And** no document row is written
 

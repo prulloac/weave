@@ -865,4 +865,5 @@ in [1.0 Stability Gate and Issue Policy](https://github.com/prulloac/weave-docs/
 
 ## License
 
-Weave is released under the [MIT License](LICENSE).
+Weave is released under the [MIT License](LICENSE). Third-party notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

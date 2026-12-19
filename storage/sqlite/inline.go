@@ -241,7 +241,7 @@ func (s *Store) StoreInline(
 		return contractv1.StoreResult{}, err
 	}
 
-	combined, err := loadBundleFrom(ctx, tx, root)
+	combined, err := loadBundleFrom(ctx, tx, root, 0)
 	if err != nil {
 		return contractv1.StoreResult{}, err
 	}
@@ -333,31 +333,7 @@ func deleteStaleInlineDerivedRows(ctx context.Context, tx *sql.Tx, root, id stri
 			return err
 		}
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT table_name FROM embedding_indexes")
-	if err != nil {
-		return err
-	}
-	tables := make([]string, 0)
-	for rows.Next() {
-		var table string
-		if err := rows.Scan(&table); err != nil {
-			rows.Close()
-			return err
-		}
-		tables = append(tables, table)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return err
-	}
-	rows.Close()
-	for _, table := range tables {
-		if _, err := tx.ExecContext(ctx,
-			"DELETE FROM "+table+" WHERE bundle_root = ? AND doc_id = ?", root, id); err != nil {
-			return err
-		}
-	}
-	return nil
+	return deleteEmbeddingIndexRowsForDocument(ctx, tx, root, id)
 }
 
 func deleteFTSByID(ctx context.Context, tx *sql.Tx, root, id string) error {

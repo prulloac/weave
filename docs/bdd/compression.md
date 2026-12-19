@@ -134,7 +134,7 @@ algorithms come from `weave-codec-<name>` extensions.
 ### Scenario: --timeout is enforced
 
 - **Given** a slow codec extension
-- **When** I ingest with `--timeout 50ms`
+- **When** I ingest with `--codec <name> --timeout 50ms`
 - **Then** the command fails with `CODEC_TIMEOUT`
 - **And** no document row is written
 

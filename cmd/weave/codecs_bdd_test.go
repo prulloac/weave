@@ -57,6 +57,49 @@ func buildUpperCodec(t *testing.T, root string) {
 	trustTestExtension(t, root, "codec-upper")
 }
 
+const slowCodecSource = `package main
+
+import (
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func main() {
+	name := strings.TrimPrefix(filepath.Base(os.Args[0]), "weave-codec-")
+	if len(os.Args) > 1 && os.Args[1] == "--describe" {
+		json.NewEncoder(os.Stdout).Encode(map[string]any{
+			"v": "weave.extension/v1", "name": name, "kind": "codec",
+			"version": "1.0.0", "directions": []string{"compress", "decompress"},
+		})
+		return
+	}
+	time.Sleep(250 * time.Millisecond)
+	data, _ := io.ReadAll(os.Stdin)
+	os.Stdout.Write(data)
+}
+`
+
+func buildSlowCodec(t *testing.T, root string) {
+	t.Helper()
+	source := filepath.Join(t.TempDir(), "main.go")
+	if err := os.WriteFile(source, []byte(slowCodecSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, ".weave", "bin")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command("go", "build", "-o", filepath.Join(dir, "weave-codec-slow"), source)
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("build slow codec: %v\n%s", err, output)
+	}
+	trustTestExtension(t, root, "codec-slow")
+}
+
 func TestCodecsListBuiltins(t *testing.T) {
 	root := t.TempDir()
 	buildUpperCodec(t, root)

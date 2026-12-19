@@ -48,7 +48,7 @@ type PackageOptions struct {
 	Out     string
 }
 
-// Package archives one binary with README and LICENSE.
+// Package archives one binary with README, LICENSE and any third-party notices.
 func Package(options PackageOptions) (string, error) {
 	version, err := NormalizeVersion(options.Version)
 	if err != nil {
@@ -83,6 +83,11 @@ func Package(options PackageOptions) (string, error) {
 	}
 	if license, err := os.ReadFile(filepath.Join(options.Root, "LICENSE")); err == nil {
 		files = append(files, archiveEntry{Name: "LICENSE", Body: license, Mode: 0o644})
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+	if notice, err := os.ReadFile(filepath.Join(options.Root, "THIRD_PARTY_NOTICES.md")); err == nil {
+		files = append(files, archiveEntry{Name: "THIRD_PARTY_NOTICES.md", Body: notice, Mode: 0o644})
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}

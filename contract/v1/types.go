@@ -81,6 +81,7 @@ const (
 	AuditKeyUnavailable         AuditFindingCode = "KEY_UNAVAILABLE"
 	AuditCodecMissing           AuditFindingCode = "CODEC_MISSING"
 	AuditTypeSchemaInvalid      AuditFindingCode = "TYPE_SCHEMA_INVALID"
+	AuditTypeSchemaUnsupported  AuditFindingCode = "TYPE_SCHEMA_UNSUPPORTED"
 	AuditEmbeddingStale         AuditFindingCode = "EMBEDDING_STALE"
 	AuditEmbeddingIndexMismatch AuditFindingCode = "EMBEDDING_INDEX_MISMATCH"
 )

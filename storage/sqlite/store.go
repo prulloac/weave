@@ -29,6 +29,11 @@ type Store struct {
 	Tokenizer *Tokenizer
 }
 
+// LoadOptions controls body decoders while loading a stored bundle.
+type LoadOptions struct {
+	Timeout time.Duration
+}
+
 // IngestOptions controls how a bundle is stored.
 type IngestOptions struct {
 	Mode       string   // strict | permissive
@@ -42,6 +47,7 @@ type IngestOptions struct {
 	Artifacts  []ArtifactRecord
 	// RelationDefaults are active extension default traversal kinds.
 	RelationDefaults []string
+	Timeout          time.Duration
 }
 
 // SyncOptions controls incremental synchronization.
@@ -55,6 +61,7 @@ type SyncOptions struct {
 	Embedder   Embedder
 	Tokenizer  *Tokenizer
 	Provider   privacy.Provider
+	Timeout    time.Duration
 	// ProjectConcepts are precomputed code, symbol and external documents.
 	ProjectConcepts []contractv1.OkfConcept
 	// Artifacts replaces stored extension artifacts when ArtifactsSet is true.
@@ -63,6 +70,10 @@ type SyncOptions struct {
 	// RelationDefaults replaces stored extension defaults when RelationDefaultsSet is true.
 	RelationDefaults    []string
 	RelationDefaultsSet bool
+	// ValidateBundle checks the freshly parsed bundle before any write begins.
+	// The bool reports whether the effective mode is permissive. A non-nil
+	// error aborts Sync without changing the index.
+	ValidateBundle func(*contractv1.Bundle, bool) error
 }
 
 // DefaultPath returns the default user database path.

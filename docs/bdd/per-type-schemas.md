@@ -97,3 +97,14 @@ Executable coverage: `TestTypeSchemaBaseProfile`.
 - And `--fail-on` and exit codes are unchanged
 
 Executable coverage: `TestTypeSchemaAuditParity`, `TestTypeSchemaAuditGate`.
+
+## Scenario: sync validates freshly parsed documents
+
+- Given an indexed valid document and a type schema
+- When the source becomes invalid and I run `weave sync --strict`
+- Then the command exits `1` with `TYPE_SCHEMA_INVALID`
+- And the stored valid document is unchanged
+- When I run `weave sync --permissive`
+- Then the invalid update is indexed with one warning naming the document
+
+Executable coverage: `TestTypeSchemaSyncValidatesFreshDocuments`, `TestTypeSchemaSyncPermissiveWarns`.

@@ -172,6 +172,55 @@ func TestEmbeddingAuditFindings(t *testing.T) {
 	}
 }
 
+func TestEmbeddingCleanupOnIngestRemoval(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	dbPath := filepath.Join(t.TempDir(), "index.db")
+	store, err := sqlitestore.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	bundle := embeddingBundle(root)
+	if _, err := store.Ingest(ctx, bundle, sqlitestore.IngestOptions{
+		Mode: "strict",
+		Embedder: func(ctx context.Context, text, mediaType string) (sqlitestore.Embedding, error) {
+			return fakeEmbedder(text, mediaType)
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	spaces, err := store.EmbeddingSpaces(ctx, root)
+	if err != nil || len(spaces) != 1 {
+		t.Fatalf("spaces=%+v err=%v", spaces, err)
+	}
+	reduced := &contractv1.Bundle{
+		Root:       root,
+		Concepts:   bundle.Concepts[:2],
+		Validation: contractv1.Validation{Valid: true, Concepts: bundle.Validation.Concepts[:2]},
+	}
+	if _, err := store.Ingest(ctx, reduced, sqlitestore.IngestOptions{Mode: "strict"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	var sourceCount, indexCount int
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM document_embeddings WHERE bundle_root = ?", root).Scan(&sourceCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM "+spaces[0].Table+" WHERE bundle_root = ?", root).Scan(&indexCount); err != nil {
+		t.Fatal(err)
+	}
+	if sourceCount != 0 || indexCount != 0 {
+		t.Fatalf("removed ingest left source=%d index=%d embedding rows", sourceCount, indexCount)
+	}
+}
+
 func TestRebuildAndDropEmbeddingSpace(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()

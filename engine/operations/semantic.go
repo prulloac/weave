@@ -67,7 +67,7 @@ func (e *Executor) searchSemantic(ctx context.Context, request contractv1.Operat
 	if err != nil {
 		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
 	}
-	bundle, err := store.LoadBundle(ctx, request.Path)
+	bundle, err := loadBundleForRequest(ctx, store, request.Path, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})

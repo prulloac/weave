@@ -56,7 +56,7 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		if !exists && existingBundleHasInline(ctx, request.DB, absRoot) {
 			store, err := sqlitestore.OpenExisting(dbPath)
 			if err == nil {
-				bundle, loadErr := store.LoadBundle(ctx, absRoot)
+				bundle, loadErr := loadBundleForRequest(ctx, store, absRoot, request)
 				store.Close()
 				if loadErr == nil {
 					eng := engine.FromBundle(bundle)
@@ -246,9 +246,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 
 	var report contractv1.IngestReport
 	if request.Op == contractv1.OpRebuild {
-		report, err = store.Rebuild(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source)})
+		report, err = store.Rebuild(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source), Timeout: extensionTimeout(request)})
 	} else {
-		report, err = store.Ingest(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source)})
+		report, err = store.Ingest(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source), Timeout: extensionTimeout(request)})
 	}
 	if err != nil {
 		if envelope, ok := conflictFailure(err, map[string]any{
@@ -359,7 +359,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 
 	if request.DryRun {
 		if missingRoot {
-			bundle, err := store.LoadBundle(ctx, absRoot)
+			bundle, err := loadBundleForRequest(ctx, store, absRoot, request)
 			if err != nil {
 				code, message := mapStorageError(err)
 				return failure(code, message, map[string]any{"path": request.Path})
@@ -411,7 +411,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 	}
 	var enricher sqlitestore.Enricher
 	if !projectMode && request.Enricher != "" {
-		bundleForEnrichment, err := store.LoadBundle(ctx, request.Path)
+		bundleForEnrichment, err := loadBundleForRequest(ctx, store, request.Path, request)
 		if err != nil {
 			code, message := mapStorageError(err)
 			return failure(code, message, map[string]any{"path": request.Path})
@@ -499,16 +499,6 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		return failure(contractv1.ErrExtensionProto, err.Error(), map[string]any{"path": request.Path})
 	}
 	artifacts = append(artifacts, projectRecords...)
-	if has, err := store.HasBundle(ctx, request.Path); err == nil && has {
-		bundleForSchemas, err := store.LoadBundle(ctx, request.Path)
-		if err != nil {
-			code, message := mapStorageError(err)
-			return failure(code, message, map[string]any{"path": request.Path})
-		}
-		if code, message, failed := e.typeSchemaFailure(request.Path, bundleForSchemas, request.Permissive); failed {
-			return failure(code, message, map[string]any{"path": request.Path})
-		}
-	}
 	tokenizer, err := e.writeTokenizer(ctx, store, request, extensionTimeout(request))
 	if err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer})
@@ -523,11 +513,18 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		Embedder:            embedder,
 		Tokenizer:           tokenizer,
 		Provider:            provider,
+		Timeout:             extensionTimeout(request),
 		ProjectConcepts:     projectConcepts,
 		Artifacts:           artifacts,
 		ArtifactsSet:        true,
 		RelationDefaults:    sourceRelationDefaults(request.Source),
 		RelationDefaultsSet: true,
+		ValidateBundle: func(bundle *contractv1.Bundle, permissive bool) error {
+			if code, message, failed := e.typeSchemaFailure(request.Path, bundle, permissive); failed {
+				return &codedError{code: code, message: message}
+			}
+			return nil
+		},
 	})
 	if err != nil {
 		if errors.Is(err, sqlitestore.ErrBundleNotIndexed) {
@@ -555,6 +552,13 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		}
 		if code, ok := tokenizerErrorCode(err); ok {
 			return failure(code, err.Error(), map[string]any{
+				"path": request.Path,
+				"db":   dbPath,
+			})
+		}
+		var schemaErr *codedError
+		if errors.As(err, &schemaErr) {
+			return failure(schemaErr.code, schemaErr.message, map[string]any{
 				"path": request.Path,
 				"db":   dbPath,
 			})

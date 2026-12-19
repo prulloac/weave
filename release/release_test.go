@@ -60,6 +60,9 @@ func packageFixture(t *testing.T) (root, out string) {
 	if err := os.WriteFile(filepath.Join(root, "LICENSE"), []byte("MIT\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(root, "THIRD_PARTY_NOTICES.md"), []byte("sqlite-vec notice\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	return root, out
 }
 
@@ -128,6 +131,9 @@ func TestPackageTarGz(t *testing.T) {
 	if contents["README.md"].body != "# Weave\n" || contents["LICENSE"].body != "MIT\n" {
 		t.Fatalf("missing docs in archive: %+v", contents)
 	}
+	if contents["THIRD_PARTY_NOTICES.md"].body != "sqlite-vec notice\n" {
+		t.Fatalf("missing third-party notices in archive: %+v", contents)
+	}
 }
 
 func TestPackageZip(t *testing.T) {
@@ -164,7 +170,7 @@ func TestPackageZip(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"weave.exe", "README.md", "LICENSE"} {
+	for _, name := range []string{"weave.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"} {
 		if !names[name] {
 			t.Fatalf("missing %s in zip: %v", name, names)
 		}

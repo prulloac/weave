@@ -92,7 +92,7 @@ type flags struct {
 	positionals          []string
 }
 
-func parseFlags(args []string) (flags, error) {
+func parseFlags(args []string, command ...string) (flags, error) {
 	result := flags{explicit: map[string]bool{}, seen: map[string]int{}}
 	args = expandFlagEquals(args)
 	for index := 0; index < len(args); index++ {
@@ -569,10 +569,12 @@ func parseFlags(args []string) (flags, error) {
 	if result.quiet && result.verbose {
 		return result, fmt.Errorf("--quiet and --verbose are mutually exclusive")
 	}
-	if result.timeoutSet && result.enricher == "" && result.rerank == "" && result.scorer == "" &&
-		result.withEmbedder == "" && result.embedder == "" && result.tokenizer == "" &&
-		!extensionCheckInvocation(result.positionals) {
-		return result, fmt.Errorf("--timeout requires --with-enricher, --with-embedder, --embedder, --rerank, --scorer, --tokenizer or `extensions check`")
+	cmd := ""
+	if len(command) > 0 {
+		cmd = command[0]
+	}
+	if result.timeoutSet && !timeoutAllowed(result, cmd) {
+		return result, fmt.Errorf("--timeout requires an extension or codec option, a codec-capable command, or `extensions check`")
 	}
 	if (result.gitRef != "" || result.gitWorktree || result.gitSubmodules || result.gitLFS ||
 		result.gitHistory || result.gitHistoryLim != 0 || len(result.providerOption) > 0) && !result.git {
@@ -582,6 +584,19 @@ func parseFlags(args []string) (flags, error) {
 		return result, fmt.Errorf("--history-limit requires --history")
 	}
 	return result, nil
+}
+
+func timeoutAllowed(result flags, command string) bool {
+	if result.enricher != "" || result.rerank != "" || result.scorer != "" ||
+		result.withEmbedder != "" || result.embedder != "" || result.tokenizer != "" ||
+		result.codec != "" || extensionCheckInvocation(result.positionals) {
+		return true
+	}
+	switch command {
+	case "show", "list", "backlinks", "path", "relate", "graph", "search", "explain", "export", "sync", "audit", "codecs", "parse":
+		return true
+	}
+	return false
 }
 
 func providerOptionMap(values []string) map[string]any {

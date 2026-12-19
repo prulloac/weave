@@ -152,7 +152,7 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 		return storeFailure(err, map[string]any{"path": root, "db": dbPath})
 	}
 	if hasBundle {
-		existing, err := store.LoadBundle(ctx, root)
+		existing, err := loadBundleForRequest(ctx, store, root, request)
 		if err != nil {
 			return storeFailure(err, map[string]any{"path": root, "db": dbPath})
 		}

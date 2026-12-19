@@ -113,6 +113,57 @@ func TestEmbeddingsAndSemanticSearch(t *testing.T) {
 	}
 }
 
+func TestEmbeddingSyncDeleteCleansVec0(t *testing.T) {
+	root := embeddingFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--with-embedder", "embed", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if err := os.Remove(filepath.Join(root, "gamma.md")); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("sync exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	raw := extensionRaw(t, db)
+	var table string
+	if err := raw.QueryRow(
+		"SELECT table_name FROM embedding_indexes WHERE model = 'test-model' AND dim = 3").Scan(&table); err != nil {
+		t.Fatal(err)
+	}
+	var sourceCount, indexCount int
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM document_embeddings WHERE bundle_root = ?", root).Scan(&sourceCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM "+table+" WHERE bundle_root = ?", root).Scan(&indexCount); err != nil {
+		t.Fatal(err)
+	}
+	if sourceCount != 2 || indexCount != 2 {
+		t.Fatalf("after delete source=%d index=%d, want 2/2", sourceCount, indexCount)
+	}
+	code, stdout, stderr = Invoke(t, "search", root, "alpha", "--mode", "semantic",
+		"--embedder", "embed", "--db", db, "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("semantic search exit=%d stderr=%q", code, stderr)
+	}
+	var response contractv1.SearchResponse
+	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Semantic) != 2 {
+		t.Fatalf("semantic hits after delete = %d, want 2", len(response.Semantic))
+	}
+	for _, hit := range response.Semantic {
+		if hit.ID == "gamma" {
+			t.Fatal("deleted document remained searchable")
+		}
+	}
+}
+
 func TestEmbeddingMaintenanceCommands(t *testing.T) {
 	root := embeddingFixture(t)
 	db := filepath.Join(t.TempDir(), "index.db")

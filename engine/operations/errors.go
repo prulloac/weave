@@ -62,7 +62,17 @@ func mapDomainError(domain errorDomain, err error) (contractv1.ErrorCode, string
 	return fallback.code, fallback.prefix + err.Error()
 }
 
+type codedError struct {
+	code    contractv1.ErrorCode
+	message string
+}
+
+func (e *codedError) Error() string { return e.message }
+
 func mapStorageError(err error) (contractv1.ErrorCode, string) {
+	if code, ok := codecErrorCode(err); ok {
+		return code, err.Error()
+	}
 	return mapDomainError(domainStorage, err)
 }
 
@@ -89,6 +99,8 @@ func codecErrorCode(err error) (contractv1.ErrorCode, bool) {
 		return contractv1.ErrCodecProtocol, true
 	case "CODEC_FAILED":
 		return contractv1.ErrCodecFailed, true
+	case "BODY_DECODE_FAILED":
+		return contractv1.ErrBodyDecode, true
 	case "EXTENSION_REQUIREMENT_UNMET":
 		return contractv1.ErrExtensionRequirement, true
 	case "EXTENSION_UNTRUSTED":

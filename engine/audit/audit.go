@@ -4,6 +4,7 @@ package audit
 
 import (
 	"context"
+	"errors"
 	"path"
 	"sort"
 	"strings"
@@ -134,8 +135,12 @@ func addTypeSchemaFindings(bundle *contractv1.Bundle, report *contractv1.AuditRe
 	}
 	set, err := typeschema.Load(bundle.Root)
 	if err != nil {
+		code := contractv1.AuditTypeSchemaInvalid
+		if errors.Is(err, typeschema.ErrUnsupported) {
+			code = contractv1.AuditTypeSchemaUnsupported
+		}
 		report.Findings = append(report.Findings, finding(
-			contractv1.AuditTypeSchemaInvalid,
+			code,
 			contractv1.AuditSeverityError,
 			"",
 			"",
@@ -155,7 +160,7 @@ func addTypeSchemaFindings(bundle *contractv1.Bundle, report *contractv1.AuditRe
 				concept.ID,
 				concept.Path,
 				"",
-				violation.Message,
+				violation.Path+": "+violation.Message,
 			))
 		}
 	}

@@ -288,7 +288,7 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 			"path": request.Path,
 		})
 	}
-	bundle, err := store.LoadBundle(ctx, root)
+	bundle, err := loadBundleForRequest(ctx, store, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
@@ -442,7 +442,7 @@ func (e *Executor) explainHybridBM25(ctx context.Context, request contractv1.Ope
 	if result, ok := e.explainPersistent(ctx, store, root, request, topK); ok {
 		return result
 	}
-	bundle, err := store.LoadBundle(ctx, root)
+	bundle, err := loadBundleForRequest(ctx, store, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})

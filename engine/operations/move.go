@@ -65,7 +65,7 @@ func (e *Executor) move(ctx context.Context, request contractv1.OperationRequest
 		if err != nil {
 			return err
 		}
-		_, err = store.Sync(ctx, request.Path, sqlitestore.SyncOptions{Tokenizer: tokenizer})
+		_, err = store.Sync(ctx, request.Path, sqlitestore.SyncOptions{Tokenizer: tokenizer, Timeout: extensionTimeout(request)})
 		return err
 	})
 	if applyErr != nil {

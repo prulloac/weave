@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	"github.com/prulloac/weave/engine/codecs"
 )
 
 func (s *Store) documentHashes(ctx context.Context, root string) (map[string]string, error) {
@@ -95,16 +97,21 @@ type queryer interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// LoadBundle reconstructs a bundle from the database.
+// LoadBundle reconstructs a bundle from the database using the default codec timeout.
 func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.Bundle, error) {
+	return s.LoadBundleWithOptions(ctx, bundleRoot, LoadOptions{})
+}
+
+// LoadBundleWithOptions reconstructs a bundle with explicit decoder options.
+func (s *Store) LoadBundleWithOptions(ctx context.Context, bundleRoot string, options LoadOptions) (*contractv1.Bundle, error) {
 	root, err := normalizeRoot(bundleRoot)
 	if err != nil {
 		return nil, err
 	}
-	return loadBundleFrom(ctx, s.db, root)
+	return loadBundleFrom(ctx, s.db, root, options.Timeout)
 }
 
-func loadBundleFrom(ctx context.Context, q queryer, root string) (*contractv1.Bundle, error) {
+func loadBundleFrom(ctx context.Context, q queryer, root string, timeout time.Duration) (*contractv1.Bundle, error) {
 	var version sql.NullString
 	var mode string
 	var indexJSON, validationJSON string
@@ -131,14 +138,10 @@ func loadBundleFrom(ctx context.Context, q queryer, root string) (*contractv1.Bu
 	defer rows.Close()
 
 	concepts := make([]contractv1.OkfConcept, 0)
-	decodeWarnings := make([]string, 0)
 	for rows.Next() {
-		concept, warning, err := scanConcept(ctx, rows, root)
+		concept, err := scanConcept(ctx, rows, root, timeout)
 		if err != nil {
 			return nil, err
-		}
-		if warning != "" {
-			decodeWarnings = append(decodeWarnings, warning)
 		}
 		concepts = append(concepts, concept)
 	}
@@ -196,7 +199,6 @@ func loadBundleFrom(ctx context.Context, q queryer, root string) (*contractv1.Bu
 		return nil, err
 	}
 	validation.Permissive = mode == "permissive"
-	validation.Warnings = append(validation.Warnings, decodeWarnings...)
 
 	bundle := &contractv1.Bundle{
 		Root:       root,
@@ -216,6 +218,7 @@ func loadConceptsByOrigin(
 	q queryer,
 	root string,
 	origin string,
+	timeout time.Duration,
 ) ([]contractv1.OkfConcept, error) {
 	query := `
 		SELECT id, file_path, title, description, doc_type, keywords_json,
@@ -237,7 +240,7 @@ func loadConceptsByOrigin(
 	defer rows.Close()
 	concepts := make([]contractv1.OkfConcept, 0)
 	for rows.Next() {
-		concept, _, err := scanConcept(ctx, rows, root)
+		concept, err := scanConcept(ctx, rows, root, timeout)
 		if err != nil {
 			return nil, err
 		}
@@ -264,7 +267,7 @@ func resolveConceptLinks(concepts []contractv1.OkfConcept) {
 	}
 }
 
-func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.OkfConcept, string, error) {
+func scanConcept(ctx context.Context, rows *sql.Rows, root string, timeout time.Duration) (contractv1.OkfConcept, error) {
 	var (
 		concept                                            contractv1.OkfConcept
 		title                                              string
@@ -285,12 +288,11 @@ func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.O
 		&mediaType, &metadata, &bodyRaw, &bodyCompressed, &codec, &size, &storedSize,
 		&contentHash, &policy, &provider, &keyID, &providerName, &keyVersion, &origin,
 	); err != nil {
-		return contractv1.OkfConcept{}, "", err
+		return contractv1.OkfConcept{}, err
 	}
 	if origin == "inline" {
 		concept.Origin = "inline"
 	}
-	warning := ""
 	form := ""
 	switch {
 	case bodyRaw.Valid:
@@ -299,25 +301,24 @@ func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.O
 		concept.BodyText = true
 		form = "raw"
 	case codec.Valid:
-		decoded, err := decodeStoredBody(ctx, root, codec.String, bodyCompressed)
+		decoded, err := decodeStoredBody(ctx, root, codec.String, bodyCompressed, timeout)
 		if err != nil {
-			warning = "BODY_DECODE_FAILED"
-		} else {
-			concept.BodyBytes = decoded
-			if kind != "blob" {
-				concept.Body = string(decoded)
-				concept.BodyText = true
-			}
-			form = "compressed"
+			return contractv1.OkfConcept{}, err
 		}
+		concept.BodyBytes = decoded
+		if kind != "blob" {
+			concept.Body = string(decoded)
+			concept.BodyText = true
+		}
+		form = "compressed"
 	default:
-		warning = "BODY_DECODE_FAILED"
+		return contractv1.OkfConcept{}, &codecs.Error{Code: "BODY_DECODE_FAILED", Message: "stored document body is missing"}
 	}
 	concept.ContentKind = kind
 	concept.MediaType = mediaType
 	if kind == "blob" && metadata != "" {
 		if err := json.Unmarshal([]byte(metadata), &concept.ContentMetadata); err != nil {
-			return contractv1.OkfConcept{}, "", err
+			return contractv1.OkfConcept{}, err
 		}
 	}
 	concept.BodyForm = form
@@ -338,20 +339,20 @@ func scanConcept(ctx context.Context, rows *sql.Rows, root string) (contractv1.O
 		}
 	}
 	if err := json.Unmarshal([]byte(keywordsJSON), &concept.Keywords); err != nil {
-		return contractv1.OkfConcept{}, "", err
+		return contractv1.OkfConcept{}, err
 	}
 	if err := json.Unmarshal([]byte(frontmatterJSON), &concept.Frontmatter); err != nil {
-		return contractv1.OkfConcept{}, "", err
+		return contractv1.OkfConcept{}, err
 	}
 	if err := json.Unmarshal([]byte(tagsJSON), &concept.Tags); err != nil {
-		return contractv1.OkfConcept{}, "", err
+		return contractv1.OkfConcept{}, err
 	}
 	if err := json.Unmarshal([]byte(linksJSON), &concept.Links); err != nil {
-		return contractv1.OkfConcept{}, "", err
+		return contractv1.OkfConcept{}, err
 	}
 	if status.Valid && status.String != "" {
 		value := contractv1.ConceptStatus(status.String)
 		concept.Status = &value
 	}
-	return concept, warning, nil
+	return concept, nil
 }

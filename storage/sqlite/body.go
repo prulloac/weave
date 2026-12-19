@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/prulloac/weave/engine/codecs"
 	"github.com/prulloac/weave/engine/compression"
 )
 
-func encodeStoredBody(ctx context.Context, root, codec string, data []byte) ([]byte, string, error) {
+func encodeStoredBody(ctx context.Context, root, codec string, data []byte, timeout time.Duration) ([]byte, string, error) {
 	if codec == "" {
 		codec = string(compression.CodecZstd)
 	}
@@ -20,12 +21,12 @@ func encodeStoredBody(ctx context.Context, root, codec string, data []byte) ([]b
 		encoded, stored, err := compression.EncodeBlob(compression.CodecZstd, data)
 		return encoded, string(stored), err
 	default:
-		encoded, err := codecs.New(root, codecs.DefaultTimeout).Compress(ctx, codec, data)
+		encoded, err := codecs.New(root, timeout).Compress(ctx, codec, data)
 		return encoded, codec, err
 	}
 }
 
-func decodeStoredBody(ctx context.Context, root, codec string, data []byte) ([]byte, error) {
+func decodeStoredBody(ctx context.Context, root, codec string, data []byte, timeout time.Duration) ([]byte, error) {
 	codec = strings.TrimSpace(codec)
 	if codec == "" {
 		codec = string(compression.CodecNone)
@@ -34,13 +35,27 @@ func decodeStoredBody(ctx context.Context, root, codec string, data []byte) ([]b
 	case string(compression.CodecNone):
 		return data, nil
 	case string(compression.CodecZstd):
-		return compression.Decode(compression.CodecZstd, data)
-	default:
-		decoded, err := codecs.New(root, codecs.DefaultTimeout).Decompress(ctx, codec, data)
-		var codecErr *codecs.Error
-		if errors.As(err, &codecErr) && codecErr.Code == "CODEC_NOT_FOUND" {
-			return nil, &codecs.Error{Code: "CODEC_UNAVAILABLE", Message: "stored codec unavailable: " + codec}
+		decoded, err := compression.Decode(compression.CodecZstd, data)
+		if err != nil {
+			return nil, &codecs.Error{Code: "BODY_DECODE_FAILED", Message: err.Error()}
 		}
-		return decoded, err
+		return decoded, nil
+	default:
+		decoded, err := codecs.New(root, timeout).Decompress(ctx, codec, data)
+		if err == nil {
+			return decoded, nil
+		}
+		var codecErr *codecs.Error
+		if errors.As(err, &codecErr) {
+			switch codecErr.Code {
+			case "CODEC_NOT_FOUND", "CODEC_UNAVAILABLE":
+				return nil, &codecs.Error{Code: "CODEC_UNAVAILABLE", Message: "stored codec unavailable: " + codec}
+			case "CODEC_FAILED", "BODY_DECODE_FAILED":
+				return nil, &codecs.Error{Code: "BODY_DECODE_FAILED", Message: codecErr.Message}
+			default:
+				return nil, err
+			}
+		}
+		return nil, &codecs.Error{Code: "BODY_DECODE_FAILED", Message: err.Error()}
 	}
 }

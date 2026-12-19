@@ -109,7 +109,7 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		return runMCP(stripConfigArgs(args[1:]), stdout, stderr, cfg)
 	}
 	jsonMode := contains(args[1:], "--json")
-	flags, err := parseFlags(args[1:])
+	flags, err := parseFlags(args[1:], command)
 	if err != nil {
 		return usageError(stdout, stderr, jsonMode || flags.json, err.Error())
 	}

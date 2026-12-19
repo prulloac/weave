@@ -191,10 +191,111 @@ func TestTypeSchemaAuditParity(t *testing.T) {
 	for _, finding := range report.Findings {
 		if finding.Code == "TYPE_SCHEMA_INVALID" && finding.Concept == "a" {
 			found = true
+			if !strings.Contains(finding.Message, "a.md") {
+				t.Fatalf("audit message does not name the document: %q", finding.Message)
+			}
 		}
 	}
 	if !found {
 		t.Fatalf("TYPE_SCHEMA_INVALID finding missing: %+v", report.Findings)
+	}
+}
+
+func TestTypeSchemaAuditUnsupportedRef(t *testing.T) {
+	root := t.TempDir()
+	writeTypeSchema(t, root, "adr.schema.json", `{"$ref":"https://example.com/schema.json"}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, _, report := runAuditJSON(t, root, "--json")
+	if code != 1 {
+		t.Fatalf("expected audit gate to fail, got %d", code)
+	}
+	found := false
+	for _, finding := range report.Findings {
+		if finding.Code == "TYPE_SCHEMA_UNSUPPORTED" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("TYPE_SCHEMA_UNSUPPORTED finding missing: %+v", report.Findings)
+	}
+}
+
+func TestTypeSchemaPermissiveOneWarningPerDocument(t *testing.T) {
+	root := t.TempDir()
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status","owner"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, _, stderr, _ := typeIngest(t, root, "--permissive")
+	if code != 0 {
+		t.Fatalf("permissive ingest exit=%d stderr=%q", code, stderr)
+	}
+	if count := strings.Count(stderr, "type schema:"); count != 1 {
+		t.Fatalf("permissive warnings = %d, want 1: %q", count, stderr)
+	}
+	if !strings.Contains(stderr, "a.md") {
+		t.Fatalf("warning does not name document: %q", stderr)
+	}
+}
+
+func TestTypeSchemaSyncValidatesFreshDocuments(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(t.TempDir(), "index.db")
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\n")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("sync exit=%d, want 1; stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrTypeSchemaInvalid {
+		t.Fatalf("expected TYPE_SCHEMA_INVALID, got %+v", envelope.Error)
+	}
+	if !strings.Contains(envelope.Error.Message, "a.md") {
+		t.Fatalf("sync schema error does not name document: %s", envelope.Error.Message)
+	}
+	store, err := sqlitestore.OpenExisting(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	stored, err := store.LoadBundle(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, concept := range stored.Concepts {
+		if concept.ID == "a" {
+			found = true
+			if concept.Frontmatter["status"] != "accepted" {
+				t.Fatalf("failed sync changed stored document: %+v", concept.Frontmatter)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("stored valid document disappeared after failed sync")
+	}
+}
+
+func TestTypeSchemaSyncPermissiveWarns(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(t.TempDir(), "index.db")
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\n")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--permissive", "--json")
+	if code != 0 {
+		t.Fatalf("permissive sync exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if !strings.Contains(stderr, "type schema:") || !strings.Contains(stderr, "a.md") {
+		t.Fatalf("missing permissive sync warning: %q", stderr)
 	}
 }
 

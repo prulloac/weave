@@ -23,17 +23,28 @@ func (e *Executor) typeSchemaFailure(root string, bundle *contractv1.Bundle, per
 		return "", "", false
 	}
 	var violations []string
+	warnings := make([]string, 0)
 	for _, concept := range bundle.Concepts {
-		for _, violation := range set.Validate(concept) {
-			violations = append(violations, fmt.Sprintf("%s: %s", violation.Path, violation.Message))
+		conceptViolations := set.Validate(concept)
+		if len(conceptViolations) == 0 {
+			continue
+		}
+		parts := make([]string, 0, len(conceptViolations))
+		for _, violation := range conceptViolations {
+			entry := fmt.Sprintf("%s: %s", violation.Path, violation.Message)
+			violations = append(violations, entry)
+			parts = append(parts, entry)
+		}
+		if permissive {
+			warnings = append(warnings, strings.Join(parts, "; "))
 		}
 	}
 	if len(violations) == 0 {
 		return "", "", false
 	}
 	if permissive {
-		for _, violation := range violations {
-			e.warn("type schema: %s", violation)
+		for _, warning := range warnings {
+			e.warn("type schema: %s", warning)
 		}
 		return "", "", false
 	}
