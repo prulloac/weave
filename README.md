@@ -421,6 +421,32 @@ weave rebuild ~/notes --codec zstd --json
 
 Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md), [Compression](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md).
 
+#### `weave store`
+
+Store a Markdown knowledge document directly in persistent SQLite without creating a source file or
+bundle directory. Supply structured frontmatter fields plus the body; Weave assigns a deterministic
+internal ID unless `--id` is given, preserves inline documents across sync/ingest/rebuild, and exports
+them as ordinary OKF Markdown. Inline documents are updated by reusing their ID.
+
+```sh
+weave store ~/notes --type note --keyword oauth --keyword rotation \
+  --title "OAuth token rotation" --content "Rotate signing keys every 30 days." \
+  --db ~/.weave/index.db --json
+weave store ~/notes --type note --keyword memory --id notes/preference \
+  --content "Prefer staging deploys on Tuesdays." --db ~/.weave/index.db
+weave export ~/notes --out ./exported --format raw --yes --db ~/.weave/index.db --json
+```
+
+- `--type` and at least one `--keyword` are required; `--title`, `--description`, repeatable `--tag`,
+  `--status` and `--frontmatter <json>` are optional.
+- `--no-db`, `--workspace` and `--source` are rejected; inline documents require persistent storage.
+- ID collisions with file-backed, blob or synthetic documents fail with `DOCUMENT_ID_CONFLICT` (exit
+  `1`); source-backed documents are never overwritten.
+- MCP clients can store through `weave_store` only when the server starts with `--allow-write` and
+  persistent `--db`.
+
+Spec: [Stored Knowledge](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md).
+
 #### `weave sync`
 
 Incrementally update one bundle from SHA-256 content hashes: add, update, remove and skip documents,
@@ -710,6 +736,8 @@ weave mcp --workspace ~/weave-workspace --watch --stdio
   sources without restarting the server.
 - Encrypted bodies are redacted by default; `--allow-sensitive` decrypts `weave_show` and concept
   resources without making encrypted documents searchable.
+- `--allow-write` requires persistent `--db` and a single bundle target; it adds the `weave_store`
+  tool while read-only servers keep the default read-only tool list.
 - Without `source`, tools merge sources and reject ambiguous targets.
 
 Specs: [MCP Server](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md), [Watch Mode](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md),
