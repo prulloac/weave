@@ -5,9 +5,19 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
+	"sync"
 
 	"github.com/klauspost/compress/zstd"
+)
+
+type zstdEncoderState struct {
+	encoder *zstd.Encoder
+	buffer  bytes.Buffer
+}
+
+var (
+	zstdEncoderPool sync.Pool
+	zstdDecoderPool sync.Pool
 )
 
 // Codec identifies one stored body encoding.
@@ -80,12 +90,7 @@ func Decode(codec Codec, blob []byte) ([]byte, error) {
 	case CodecNone:
 		return blob, nil
 	case CodecZstd:
-		decoder, err := zstd.NewReader(bytes.NewReader(blob))
-		if err != nil {
-			return nil, fmt.Errorf("%w: %v", ErrDecode, err)
-		}
-		defer decoder.Close()
-		decoded, err := io.ReadAll(decoder)
+		decoded, err := decodeZstd(blob)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrDecode, err)
 		}
@@ -95,22 +100,58 @@ func Decode(codec Codec, blob []byte) ([]byte, error) {
 	}
 }
 
-func encodeZstd(body []byte) ([]byte, error) {
-	var buffer bytes.Buffer
+func acquireZstdEncoder() (*zstdEncoderState, error) {
+	if state, ok := zstdEncoderPool.Get().(*zstdEncoderState); ok && state != nil {
+		state.buffer.Reset()
+		state.encoder.Reset(&state.buffer)
+		return state, nil
+	}
+	state := &zstdEncoderState{}
 	encoder, err := zstd.NewWriter(
-		&buffer,
+		&state.buffer,
 		zstd.WithEncoderLevel(zstd.SpeedDefault),
 		zstd.WithEncoderConcurrency(1),
 	)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := encoder.Write(body); err != nil {
-		encoder.Close()
+	state.encoder = encoder
+	return state, nil
+}
+
+func encodeZstd(body []byte) ([]byte, error) {
+	state, err := acquireZstdEncoder()
+	if err != nil {
 		return nil, err
 	}
-	if err := encoder.Close(); err != nil {
+	if _, err := state.encoder.Write(body); err != nil {
+		_ = state.encoder.Close()
 		return nil, err
 	}
-	return buffer.Bytes(), nil
+	if err := state.encoder.Close(); err != nil {
+		return nil, err
+	}
+	// The pooled buffer is reused, so callers must receive their own copy.
+	encoded := append([]byte(nil), state.buffer.Bytes()...)
+	state.buffer.Reset()
+	zstdEncoderPool.Put(state)
+	return encoded, nil
+}
+
+func acquireZstdDecoder() (*zstd.Decoder, error) {
+	if decoder, ok := zstdDecoderPool.Get().(*zstd.Decoder); ok && decoder != nil {
+		return decoder, nil
+	}
+	return zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
+}
+
+func decodeZstd(blob []byte) ([]byte, error) {
+	decoder, err := acquireZstdDecoder()
+	if err != nil {
+		return nil, err
+	}
+	defer zstdDecoderPool.Put(decoder)
+	// DecodeAll allocates a fresh destination when dst is nil, so the result
+	// is independent of the decoder's internal state.
+	return decoder.DecodeAll(blob, nil)
 }
