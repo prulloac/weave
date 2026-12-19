@@ -172,3 +172,76 @@ func TestSyncWatchJSONEvents(t *testing.T) {
 		}
 	}
 }
+
+func TestSyncWatchPollingFallbackJSONEvents(t *testing.T) {
+	t.Setenv("WEAVE_WATCH_FORCE_POLLING", "1")
+	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	var stdout, stderrBuffer syncBuffer
+	done := make(chan int, 1)
+	go func() {
+		done <- runSyncWatch(ctx, syncWatchOptions{Root: root, DB: db, JSON: true, Events: true}, &stdout, &stderrBuffer)
+	}()
+
+	waitForOutput(t, &stdout, `"ok":true`)
+	waitForOutput(t, &stderrBuffer, "weave sync: watch:")
+	waitForOutput(t, &stderrBuffer, "polling")
+	warningLines := 0
+	for _, line := range strings.Split(strings.TrimSpace(stderrBuffer.String()), "\n") {
+		if strings.Contains(line, "weave sync: watch:") {
+			warningLines++
+		}
+	}
+	if warningLines != 1 {
+		t.Fatalf("expected one fallback warning, got %d:\n%s", warningLines, stderrBuffer.String())
+	}
+
+	content := "---\ntype: Concept\ntitle: \"B Polled\"\nkeywords:\n  - \"pollingkeyword\"\n---\n\n# B Polled\n\nPolling fallback content.\n"
+	if err := os.WriteFile(filepath.Join(root, "b.md"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitForOutput(t, &stdout, `"event":"sync"`)
+	waitForOutput(t, &stdout, `"updated":1`)
+	cancel()
+	if code := <-done; code != 0 {
+		t.Fatalf("watch exit=%d stderr=%q", code, stderrBuffer.String())
+	}
+
+	code, searchOut, searchErr := Invoke(t, "search", root, "pollingkeyword", "--db", db, "--json")
+	if code != 0 || searchErr != "" {
+		t.Fatalf("search exit=%d stderr=%q stdout=%s", code, searchErr, searchOut)
+	}
+	if !strings.Contains(searchOut, `"id":"b"`) {
+		t.Fatalf("database does not reflect polling update: %s", searchOut)
+	}
+
+	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	if len(lines) < 2 {
+		t.Fatalf("expected an initial envelope and one event, got:\n%s", stdout.String())
+	}
+	validateCLIJSON(t, lines[0], "sync.schema.json")
+	for _, line := range lines[1:] {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var doc any
+		if err := json.Unmarshal([]byte(line), &doc); err != nil {
+			t.Fatalf("decode watch event: %v\n%s", err, line)
+		}
+		validateTestSchema(t, "watch-event.schema.json", doc)
+		var event contractv1.WatchEvent
+		if err := json.Unmarshal([]byte(line), &event); err != nil {
+			t.Fatal(err)
+		}
+		if event.Event != "sync" || event.Updated != 1 {
+			t.Fatalf("unexpected watch event: %+v", event)
+		}
+	}
+}

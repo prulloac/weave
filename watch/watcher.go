@@ -1,24 +1,31 @@
-// Package watch keeps a persistent bundle current with polling snapshots.
+// Package watch keeps a persistent bundle current with event-driven sync and
+// polling snapshots as a fallback.
 package watch
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
+	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
+	"github.com/fsnotify/fsnotify"
+
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	"github.com/prulloac/weave/engine/okf"
 	"github.com/prulloac/weave/engine/privacy"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
 const defaultInterval = 500 * time.Millisecond
 
-// Options configures a polling watcher.
+// syncTestHook is an internal test hook invoked before each sync. It is nil in
+// production and never changes the CLI or watch contract.
+var syncTestHook func()
+
+// Options configures a watcher.
 type Options struct {
 	Root     string
 	Store    *sqlitestore.Store
@@ -31,7 +38,7 @@ type Options struct {
 	OnReady  func()
 }
 
-// Watcher polls a bundle and syncs changed snapshots.
+// Watcher watches a bundle and syncs changed snapshots.
 type Watcher struct {
 	root     string
 	store    *sqlitestore.Store
@@ -44,7 +51,7 @@ type Watcher struct {
 	onReady  func()
 }
 
-// New creates a polling watcher.
+// New creates a watcher. New does not choose the event backend; Run does.
 func New(options Options) (*Watcher, error) {
 	if strings.TrimSpace(options.Root) == "" {
 		return nil, fmt.Errorf("root is required")
@@ -52,11 +59,15 @@ func New(options Options) (*Watcher, error) {
 	if options.Store == nil {
 		return nil, fmt.Errorf("store is required")
 	}
+	absolute, err := filepath.Abs(options.Root)
+	if err != nil {
+		return nil, err
+	}
 	if options.Interval <= 0 {
 		options.Interval = defaultInterval
 	}
 	return &Watcher{
-		root:     options.Root,
+		root:     filepath.Clean(absolute),
 		store:    options.Store,
 		mode:     options.Mode,
 		codec:    options.Codec,
@@ -68,46 +79,86 @@ func New(options Options) (*Watcher, error) {
 	}, nil
 }
 
-// Run performs the initial sync and then polls until the context is cancelled.
+// Run installs watches (or falls back to polling), performs the initial sync,
+// and watches until the context is cancelled.
 func (w *Watcher) Run(ctx context.Context) error {
-	// Snapshot before the initial sync. A change that lands during the sync is
-	// then visible on the next tick instead of being folded into the baseline.
-	snapshot, err := snapshotBundle(w.root)
+	assetTypes, err := w.store.AssetTypes(ctx, w.root)
 	if err != nil {
 		return err
 	}
-	if err := w.sync(ctx); err != nil {
+	permissive := w.mode == "permissive"
+	if w.mode == "" {
+		if bundle, loadErr := w.store.LoadBundle(ctx, w.root); loadErr == nil {
+			permissive = bundle.Validation.Permissive
+		}
+	}
+
+	session, backendErr := startEventSession(w.root, assetTypes)
+	if backendErr != nil {
+		w.reportError(fmt.Errorf("event backend unavailable; falling back to polling: %w", backendErr))
+		session = nil
+	}
+
+	// Install watches and take the baseline snapshot before the initial sync.
+	// Changes during startup or the initial sync remain newer than the
+	// baseline and are reconciled by the follow-up snapshot below.
+	baseline, err := snapshotBundle(ctx, w.root, assetTypes)
+	if err != nil {
+		if session != nil {
+			_ = session.close()
+		}
 		return err
 	}
+	if err := w.sync(context.WithoutCancel(ctx)); err != nil {
+		if session != nil {
+			_ = session.close()
+		}
+		return err
+	}
+	if ctx.Err() != nil {
+		if session != nil {
+			_ = session.close()
+		}
+		return nil
+	}
+
+	state := &watchState{
+		w:            w,
+		assetTypes:   assetTypes,
+		permissive:   permissive,
+		lastSnapshot: baseline,
+	}
+
+	followUp := false
+	fresh, snapshotErr := snapshotBundle(ctx, w.root, assetTypes)
+	if snapshotErr != nil {
+		if ctx.Err() != nil {
+			if session != nil {
+				_ = session.close()
+			}
+			return nil
+		}
+		w.reportError(fmt.Errorf("snapshot: %w", snapshotErr))
+		followUp = true
+	} else if !equalSnapshots(baseline, fresh) {
+		followUp = true
+	}
+
 	if w.onReady != nil {
 		w.onReady()
 	}
-
-	ticker := time.NewTicker(w.interval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			next, err := snapshotBundle(w.root)
-			if err != nil {
-				w.reportError(err)
-				continue
-			}
-			if equalSnapshots(snapshot, next) {
-				continue
-			}
-			if err := w.sync(ctx); err != nil {
-				w.reportError(err)
-				continue
-			}
-			snapshot = next
-		}
+	if session != nil {
+		state.runEvents(ctx, session, followUp)
+	} else {
+		state.runPolling(ctx)
 	}
+	return nil
 }
 
 func (w *Watcher) sync(ctx context.Context) error {
+	if syncTestHook != nil {
+		syncTestHook()
+	}
 	report, err := w.store.Sync(ctx, w.root, sqlitestore.SyncOptions{Mode: w.mode, Codec: w.codec, Provider: w.provider})
 	if err != nil {
 		return err
@@ -124,68 +175,246 @@ func (w *Watcher) reportError(err error) {
 	}
 }
 
-func snapshotBundle(root string) (map[string]string, error) {
-	snapshot := make(map[string]string)
-	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
+type watchState struct {
+	w                *Watcher
+	assetTypes       []string
+	permissive       bool
+	lastSnapshot     map[string]string
+	rejectedSnapshot map[string]string
+	overflowCount    int
+}
+
+type reconcileOutcome struct {
+	followUp bool
+	stop     bool
+}
+
+func (s *watchState) reconcile(ctx context.Context, checkAfterSync bool) reconcileOutcome {
+	if ctx.Err() != nil {
+		return reconcileOutcome{stop: true}
+	}
+	snapshot, err := snapshotBundle(ctx, s.w.root, s.assetTypes)
+	if err != nil {
+		if ctx.Err() != nil {
+			return reconcileOutcome{stop: true}
 		}
-		if entry.IsDir() {
-			if path != root && ignoredDir(entry.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
+		s.w.reportError(fmt.Errorf("snapshot: %w", err))
+		return reconcileOutcome{followUp: true}
+	}
+	if equalSnapshots(s.lastSnapshot, snapshot) {
+		return reconcileOutcome{}
+	}
+	if s.rejectedSnapshot != nil && equalSnapshots(s.rejectedSnapshot, snapshot) {
+		return reconcileOutcome{}
+	}
+	parseErrs, err := s.parseErrors(ctx, snapshot)
+	if err != nil {
+		if ctx.Err() != nil {
+			return reconcileOutcome{stop: true}
 		}
-		if ignoredFile(entry.Name()) {
-			return nil
+		s.w.reportError(fmt.Errorf("parse bundle: %w", err))
+		return reconcileOutcome{followUp: true}
+	}
+	if len(parseErrs) > 0 {
+		for _, parseErr := range parseErrs {
+			s.w.reportError(parseErr)
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		s.rejectedSnapshot = snapshot
+		return reconcileOutcome{}
+	}
+	s.rejectedSnapshot = nil
+	if err := s.w.sync(context.WithoutCancel(ctx)); err != nil {
+		s.w.reportError(err)
+		return reconcileOutcome{followUp: true}
+	}
+	s.lastSnapshot = snapshot
+	if ctx.Err() != nil {
+		return reconcileOutcome{stop: true}
+	}
+	if !checkAfterSync {
+		return reconcileOutcome{}
+	}
+	fresh, err := snapshotBundle(ctx, s.w.root, s.assetTypes)
+	if err != nil {
+		if ctx.Err() != nil {
+			return reconcileOutcome{stop: true}
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		s.w.reportError(fmt.Errorf("snapshot: %w", err))
+		return reconcileOutcome{followUp: true}
+	}
+	if equalSnapshots(snapshot, fresh) {
+		return reconcileOutcome{}
+	}
+	return reconcileOutcome{followUp: true}
+}
+
+func (s *watchState) parseErrors(ctx context.Context, snapshot map[string]string) ([]error, error) {
+	changedMarkdown := make(map[string]string)
+	for path, hash := range snapshot {
+		if !strings.HasSuffix(path, ".md") {
+			continue
 		}
-		sum := sha256.Sum256(data)
-		snapshot[filepath.ToSlash(relative)] = hex.EncodeToString(sum[:])
-		return nil
-	})
+		if old, ok := s.lastSnapshot[path]; ok && old == hash {
+			continue
+		}
+		id := path[:len(path)-3]
+		changedMarkdown[id] = path
+	}
+	if len(changedMarkdown) == 0 {
+		return nil, nil
+	}
+	bundle, err := okf.ParseBundle(ctx, s.w.root, okf.Options{})
 	if err != nil {
 		return nil, err
 	}
-	return snapshot, nil
-}
-
-func ignoredDir(name string) bool {
-	switch name {
-	case ".git", "node_modules", ".weave":
-		return true
-	default:
-		return strings.HasPrefix(name, ".") && name != "."
-	}
-}
-
-func ignoredFile(name string) bool {
-	if !strings.HasSuffix(strings.ToLower(name), ".md") {
-		return true
-	}
-	if strings.HasPrefix(name, ".") {
-		return true
-	}
-	return strings.HasSuffix(name, "~") ||
-		strings.HasSuffix(name, ".tmp") ||
-		strings.HasSuffix(name, ".swp")
-}
-
-func equalSnapshots(left, right map[string]string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for path, hash := range left {
-		if right[path] != hash {
-			return false
+	warningsByID := make(map[string][]string)
+	for _, validation := range bundle.Validation.Concepts {
+		for _, warning := range validation.Warnings {
+			if isParseFailureWarning(warning, s.permissive) {
+				warningsByID[validation.ID] = append(warningsByID[validation.ID], warning)
+			}
 		}
 	}
-	return true
+	if len(warningsByID) == 0 {
+		return nil, nil
+	}
+	ids := make([]string, 0, len(changedMarkdown))
+	for id := range changedMarkdown {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var parseErrs []error
+	for _, id := range ids {
+		path := changedMarkdown[id]
+		for _, warning := range warningsByID[id] {
+			message := strings.TrimPrefix(warning, "parse error: ")
+			parseErrs = append(parseErrs, fmt.Errorf("parse error in %s: %s", path, message))
+		}
+	}
+	return parseErrs, nil
+}
+
+func isParseFailureWarning(warning string, permissive bool) bool {
+	if strings.HasPrefix(warning, "parse error:") {
+		return true
+	}
+	return !permissive && warning == "missing frontmatter"
+}
+
+func (s *watchState) handleBackendError(session *eventSession, err error) (fallback bool) {
+	if errors.Is(err, fsnotify.ErrEventOverflow) {
+		s.overflowCount++
+		if s.overflowCount >= 2 {
+			s.w.reportError(fmt.Errorf("event backend overflow repeated; falling back to polling: %w", err))
+			return true
+		}
+		s.w.reportError(fmt.Errorf("event backend overflow; reconciling snapshot: %w", err))
+		return false
+	}
+	var unrecoverable interface{ Unrecoverable() bool }
+	if errors.As(err, &unrecoverable) && unrecoverable.Unrecoverable() {
+		s.w.reportError(fmt.Errorf("event backend failed; falling back to polling: %w", err))
+		return true
+	}
+	if !session.backend.Healthy() {
+		s.w.reportError(fmt.Errorf("event backend failed; falling back to polling: %w", err))
+		return true
+	}
+	s.w.reportError(fmt.Errorf("event backend error; reconciling snapshot: %w", err))
+	return false
+}
+
+func (s *watchState) runEvents(ctx context.Context, session *eventSession, initialFollowUp bool) {
+	defer session.close()
+
+	var (
+		timer  *time.Timer
+		timerC <-chan time.Time
+	)
+	arm := func() {
+		if timerC != nil {
+			return
+		}
+		if timer == nil {
+			timer = time.NewTimer(s.w.interval)
+		} else {
+			timer.Reset(s.w.interval)
+		}
+		timerC = timer.C
+	}
+	stopTimer := func() {
+		if timer != nil {
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		}
+		timerC = nil
+	}
+	defer stopTimer()
+
+	if initialFollowUp {
+		arm()
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-session.dirty:
+			arm()
+		case err := <-session.errors:
+			if ctx.Err() != nil {
+				return
+			}
+			if s.handleBackendError(session, err) {
+				stopTimer()
+				_ = session.close()
+				s.runPolling(ctx)
+				return
+			}
+			arm()
+		case err := <-session.fatal:
+			if ctx.Err() != nil {
+				return
+			}
+			s.w.reportError(fmt.Errorf("event backend failed; falling back to polling: %w", err))
+			stopTimer()
+			_ = session.close()
+			s.runPolling(ctx)
+			return
+		case <-timerC:
+			timerC = nil
+			if ctx.Err() != nil {
+				return
+			}
+			outcome := s.reconcile(ctx, true)
+			if outcome.stop || ctx.Err() != nil {
+				return
+			}
+			if outcome.followUp {
+				arm()
+			}
+		}
+	}
+}
+
+func (s *watchState) runPolling(ctx context.Context) {
+	ticker := time.NewTicker(s.w.interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if ctx.Err() != nil {
+				return
+			}
+			outcome := s.reconcile(ctx, false)
+			if outcome.stop || ctx.Err() != nil {
+				return
+			}
+		}
+	}
 }

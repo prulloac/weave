@@ -3,7 +3,7 @@
 Human-readable behavior cases for event-driven watch delivery and its polling fallback. The contract
 is the [Watch Mode Specification](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md).
 
-These scenarios describe observable behavior only. Executable tests are pending implementation.
+These scenarios describe observable behavior only. Executable tests are listed after each scenario.
 
 ---
 
@@ -15,7 +15,7 @@ These scenarios describe observable behavior only. Executable tests are pending 
 - **And** the stored bundle contains the new concept
 - **And** the sync report includes `added: 1`
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchEventCreateIndexesDocument`.
 
 ## Scenario: A modified document updates the index
 
@@ -25,7 +25,7 @@ Executable coverage: pending implementation.
 - **And** the stored bundle reflects the new body
 - **And** database-backed search for the new keyword finds the document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchEventModifyUpdatesSearch`.
 
 ## Scenario: A deleted document is removed from the index
 
@@ -35,7 +35,7 @@ Executable coverage: pending implementation.
 - **And** the stored bundle no longer contains that concept
 - **And** edges originating from the deleted document are removed
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchEventDeleteRemovesDocumentAndEdges`.
 
 ## Scenario: New subdirectories are watched
 
@@ -45,7 +45,7 @@ Executable coverage: pending implementation.
 - **Then** the watcher syncs the document without a restart
 - **And** a later edit to that document is also synced
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchNewSubdirectoriesWatchedRecursively`.
 
 ## Scenario: Changes outside the bundle root are ignored
 
@@ -54,7 +54,7 @@ Executable coverage: pending implementation.
 - **Then** no sync event is emitted
 - **And** the stored bundle is unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchIgnoresChangesOutsideBundleRoot`.
 
 ## Scenario: Ignored directories never trigger sync
 
@@ -63,7 +63,7 @@ Executable coverage: pending implementation.
 - **Then** no sync event is emitted
 - **And** those files never become concepts
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchIgnoresIgnoredDirectories`.
 
 ## Scenario: Editor temp and swap files never trigger sync
 
@@ -72,7 +72,7 @@ Executable coverage: pending implementation.
 - **Then** no sync event is emitted
 - **And** the stored bundle is unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchIgnoresTempAndSwapFiles`.
 
 ## Scenario: Non-participating files never trigger sync
 
@@ -81,7 +81,7 @@ Executable coverage: pending implementation.
 - **Then** no sync event is emitted
 - **And** the stored bundle is unchanged
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchIgnoresNonParticipatingFiles`.
 
 ## Scenario: Assets matched by the bundle filter trigger sync
 
@@ -90,7 +90,7 @@ Executable coverage: pending implementation.
 - **Then** the watcher syncs the change
 - **And** the stored bundle reflects the asset
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchAssetFilterTriggersSyncForMatchingAssets`.
 
 ## Scenario: An atomic save is treated as a modification
 
@@ -101,7 +101,7 @@ Executable coverage: pending implementation.
 - **And** the document is never reported as removed
 - **And** the temporary file does not trigger a separate sync
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchAtomicSaveUpdatesDestinationOnly`.
 
 ## Scenario: A rename is handled as a delete plus a create
 
@@ -111,7 +111,7 @@ Executable coverage: pending implementation.
 - **And** the old concept ID is gone and the new path is indexed
 - **And** the sync report counts one addition and one removal
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchRenameIsDeletePlusCreate`.
 
 ## Scenario: A burst of edits settles into one sync
 
@@ -121,7 +121,7 @@ Executable coverage: pending implementation.
 - **And** the stored bundle matches a fresh sync of the resulting files
 - **And** search results reflect the final content
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchBurstEditsCoalesceIntoSingleSync`.
 
 ## Scenario: A change during the initial sync is not lost
 
@@ -130,7 +130,7 @@ Executable coverage: pending implementation.
 - **Then** the watcher detects the change after the initial sync without a restart
 - **And** the stored bundle reflects it
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchChangeDuringInitialSyncIsNotLost`.
 
 ## Scenario: Queries remain readable during a sync
 
@@ -140,7 +140,7 @@ Executable coverage: pending implementation.
 - **And** a query never observes a partially applied sync
 - **And** no race is reported
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchQueriesRemainReadableDuringSync`, `TestWatchMCPReload`.
 
 ## Scenario: A parse failure keeps the previous good document and reports an error
 
@@ -151,7 +151,7 @@ Executable coverage: pending implementation.
 - **When** I fix `note.md` with valid content
 - **Then** the next sync updates the document
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchParseFailureRetainsPreviousDocument`.
 
 ## Scenario: An unrecoverable runtime watcher error falls back to polling
 
@@ -161,7 +161,7 @@ Executable coverage: pending implementation.
 - **And** the watcher continues watching through polling snapshots
 - **And** a later document change is still synced without a restart
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchRuntimeBackendErrorFallsBackToPolling`, `TestWatchOverflowReconcilesAndRepeatedOverflowFallsBack`, `TestWatchRecoverableBackendErrorReconcilesSnapshot`.
 
 ## Scenario: Polling fallback is used when the event backend is unavailable
 
@@ -171,7 +171,7 @@ Executable coverage: pending implementation.
 - **And** the watcher uses polling snapshots
 - **And** a document change is detected on a later poll without a restart
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchBackendUnavailableFallsBackToPolling`.
 
 ## Scenario: Polling fallback preserves `weave sync --watch` behavior
 
@@ -183,7 +183,7 @@ Executable coverage: pending implementation.
 - **And** the database reflects the new content
 - **And** SIGINT exits `0`
 
-Executable coverage: pending implementation.
+Executable coverage: `TestSyncWatchPollingFallbackJSONEvents`.
 
 ## Scenario: Shutdown finishes an in-flight sync
 
@@ -194,7 +194,7 @@ Executable coverage: pending implementation.
 - **And** `Run` returns without error
 - **And** the stored bundle reflects the in-flight change
 
-Executable coverage: pending implementation.
+Executable coverage: `TestWatchShutdownFinishesInFlightSync`.
 
 ---
 
