@@ -17,6 +17,7 @@ type flags struct {
 	verbose              bool
 	ascii                bool
 	short                bool
+	role                 string
 	noCache              bool
 	help                 bool
 	limit                *int
@@ -104,6 +105,13 @@ func parseFlags(args []string) (flags, error) {
 			result.ascii = true
 		case "--short":
 			result.short = true
+		case "--role":
+			value, next, err := flagValue(args, index, "--role")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.role = value
 		case "--no-cache":
 			result.noCache = true
 		case "--help", "-h":

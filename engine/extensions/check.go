@@ -285,7 +285,7 @@ func cannedTokenizerRequest() TokenizerRequest {
 	return TokenizerRequest{
 		Text:     "Tokenization normalizes text",
 		Language: "en",
-		Mode:     "index",
+		Mode:     "query",
 	}
 }
 

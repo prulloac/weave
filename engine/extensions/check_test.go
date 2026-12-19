@@ -460,7 +460,7 @@ func TestCheckRoleValidators(t *testing.T) {
 	}{
 		{"scorer missing candidate", "scorer", `{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9}]}`},
 		{"embedder bad vector", "embedder", `{"v":"weave.cli/v1","model":"nomic-embed-text","dim":4,"vector":"AAAA"}`},
-		{"tokenizer index expansions", "tokenizer", `{"v":"weave.cli/v1","type":"tokenizer_response","terms":["token"],"expansions":{"token":["tokenize"]}}`},
+		{"tokenizer empty term", "tokenizer", `{"v":"weave.cli/v1","type":"tokenizer_response","terms":[""]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -478,5 +478,17 @@ func TestCheckRoleValidators(t *testing.T) {
 				t.Fatalf("%s check = %+v", c.role, check)
 			}
 		})
+	}
+}
+
+func TestTokenizerIndexExpansionsRejected(t *testing.T) {
+	root := t.TempDir()
+	installCheckExtension(t, root, "tokenizer",
+		`{"v":"weave.extension/v1","name":"tokenizer","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["tokenizer"]}`,
+		`{"v":"weave.cli/v1","type":"tokenizer_response","terms":["token"],"expansions":{"token":["tokenize"]}}`, "")
+	extension := Extension{Name: "tokenizer", Path: filepath.Join(root, ".weave", "bin", "weave-tokenizer")}
+	_, err := (Runner{Timeout: time.Second}).Tokenize(context.Background(), extension, TokenizerRequest{Text: "token", Mode: "index"})
+	if !errors.Is(err, ErrProtocol) {
+		t.Fatalf("expected ErrProtocol for index-mode expansions, got %v", err)
 	}
 }

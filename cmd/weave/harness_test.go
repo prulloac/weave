@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -114,7 +115,12 @@ var (
 func testSchemas(t *testing.T) *jsonschema.Compiler {
 	t.Helper()
 	testSchemaOnce.Do(func() {
-		dir := filepath.Join("..", "..", "contract", "v1", "schema")
+		_, file, _, ok := runtime.Caller(0)
+		if !ok {
+			testSchemaErr = fmt.Errorf("runtime.Caller failed")
+			return
+		}
+		dir := filepath.Join(filepath.Dir(file), "..", "..", "contract", "v1", "schema")
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			testSchemaErr = err

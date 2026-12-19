@@ -59,6 +59,14 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		!contains(args[1:], "--help") && !contains(args[1:], "-h") {
 		return usageError(stdout, stderr, contains(args[1:], "--json"), "--short is only valid for extensions list")
 	}
+	isExtensionsNew := command == "extensions" && len(args) > 1 && args[1] == "new"
+	if !isExtensionsNew && hasRoleFlag(args[1:]) &&
+		!contains(args[1:], "--help") && !contains(args[1:], "-h") {
+		return usageError(stdout, stderr, contains(args[1:], "--json"), "--role is only valid for extensions new")
+	}
+	if isExtensionsNew {
+		return runExtensionNew(args[1:], stdout, stderr)
+	}
 	if command == "extensions" && len(args) > 1 && args[1] == "data" {
 		return runExtensionData(args[2:], stdout, stderr)
 	}
@@ -608,4 +616,13 @@ func storageOperation(op contractv1.OperationName) bool {
 	default:
 		return false
 	}
+}
+
+func hasRoleFlag(args []string) bool {
+	for _, arg := range args {
+		if arg == "--role" || strings.HasPrefix(arg, "--role=") {
+			return true
+		}
+	}
+	return false
 }

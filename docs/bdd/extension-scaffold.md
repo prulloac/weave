@@ -18,7 +18,7 @@ Canonical request and response fixtures are the
 - And running `weave-keywords --describe --json` returns a valid `weave.extension/v1` manifest
 - And the manifest declares `name: "keywords"`, a semantic `version`, and `roles: ["enrichment"]`
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldEnrichmentManifestAndFixtures`.
 
 ## Scenario: every allowed role scaffolds its declaration and fixtures
 
@@ -35,7 +35,7 @@ Executable coverage: pending implementation.
 - And `embedder` uses the `embedding-*` golden fixtures, `project` uses the
   `project-analysis-*` fixtures, and `source` uses the `source-*` fixtures
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldEveryRole`.
 
 ## Scenario: an invalid or unknown role is a usage error
 
@@ -45,7 +45,7 @@ Executable coverage: pending implementation.
 - And the error code is `INVALID_REQUEST`
 - And no scaffold directory or files are created
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldInvalidRole`.
 
 ## Scenario: omitting the role is a usage error
 
@@ -55,7 +55,7 @@ Executable coverage: pending implementation.
 - And the error code is `INVALID_REQUEST`
 - And no scaffold directory or files are created
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldMissingRole`.
 
 ## Scenario: invalid extension names are refused before writing
 
@@ -66,7 +66,7 @@ Executable coverage: pending implementation.
 - And no scaffold directory or file is created
 - And no file or directory is created outside the target location
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldInvalidName`.
 
 ## Scenario: an existing destination is refused without modification
 
@@ -79,6 +79,8 @@ Executable coverage: pending implementation.
 - And `sentinel.md` still has its original contents
 - And no executable, fixture or other scaffold file is created or overwritten
 
+Executable coverage: `TestExtensionScaffoldExistingDestinationRefused`, `TestExtensionScaffoldExistingFileAndSymlinkRefused`.
+
 ## Scenario: a missing target parent is refused
 
 - Given an empty working directory
@@ -86,6 +88,8 @@ Executable coverage: pending implementation.
 - Then the command exits `2`
 - And the error code is `INVALID_REQUEST`
 - And no `missing` directory is created
+
+Executable coverage: `TestExtensionScaffoldMissingParentRefused`.
 
 ## Scenario: the out flag selects a custom target
 
@@ -96,7 +100,7 @@ Executable coverage: pending implementation.
 - And the envelope result `directory` is the absolute cleaned path of `./custom`
 - And the envelope result `files` lists paths relative to that directory
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldOutFlag`.
 
 ## Scenario: human output reports the generated path and files
 
@@ -107,7 +111,7 @@ Executable coverage: pending implementation.
 - And stdout names the generated executable and fixture files
 - And every reported path exists
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldHumanOutput`.
 
 ## Scenario: JSON output reports the generated path and files in one envelope
 
@@ -119,7 +123,7 @@ Executable coverage: pending implementation.
 - And the envelope result lists the generated file paths, including the executable and fixture files
 - And every reported path exists
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldJSONOutput`.
 
 ## Scenario: scaffolding is local and writes only inside the target
 
@@ -132,7 +136,7 @@ Executable coverage: pending implementation.
 - And no file is created in the working directory outside the target directory
 - And no Weave database, trust store or configuration file is created or modified
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldWritesOnlyTarget`.
 
 ## Scenario: the scaffold passes the extension conformance check
 
@@ -145,4 +149,4 @@ Executable coverage: pending implementation.
 - And the `rerank` check passes
 - And the result `ok` is `true`
 
-Executable coverage: pending implementation.
+Executable coverage: `TestExtensionScaffoldConformanceCheck`, `TestExtensionScaffoldConformanceCheckRerank`.
