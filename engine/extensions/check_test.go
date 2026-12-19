@@ -192,9 +192,9 @@ func TestCheckFailsTimeout(t *testing.T) {
 	installCheckExtension(t, root, "slow",
 		`{"v":"weave.extension/v1","name":"slow","version":"0.11.0"}`,
 		`{"v":"weave.cli/v1","inferred_keywords":["slow"]}`,
-		"sleep 2\n")
+		"sleep 5\n")
 
-	report, err := Check(context.Background(), root, "slow", 100*time.Millisecond)
+	report, err := Check(context.Background(), root, "slow", time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

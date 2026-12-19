@@ -44,7 +44,7 @@ func main() {
 		return
 	}
 	if os.Getenv("CODEC_CHECK_SLEEP") != "" {
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(5 * time.Second)
 	}
 	if os.Getenv("CODEC_CHECK_FAIL") != "" {
 		os.Exit(3)
@@ -181,7 +181,7 @@ func TestCheckFailsCodecTimeout(t *testing.T) {
 	root := t.TempDir()
 	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_SLEEP", "1")
-	registry := codecs.New(root, 50*time.Millisecond)
+	registry := codecs.New(root, time.Second)
 
 	report, err := registry.Check(context.Background(), "upper")
 	if err != nil {

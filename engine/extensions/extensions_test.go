@@ -96,12 +96,12 @@ func TestRunnerFailures(t *testing.T) {
 		"exit":    {"exit 3\n", extensions.ErrFailed},
 		"json":    {"cat >/dev/null\nprintf 'nope'\n", extensions.ErrProtocol},
 		"version": {"cat >/dev/null\nprintf '%s' '{\"v\":\"v2\"}'\n", extensions.ErrProtocol},
-		"timeout": {"cat >/dev/null\nsleep 1\nprintf '%s' '{\"v\":\"weave.cli/v1\"}'\n", extensions.ErrTimeout},
+		"timeout": {"cat >/dev/null\nsleep 5\nprintf '%s' '{\"v\":\"weave.cli/v1\"}'\n", extensions.ErrTimeout},
 	}
 	for name, testCase := range cases {
 		path := filepath.Join(dir, "weave-"+name)
 		writeScript(t, path, testCase.body)
-		runner := extensions.Runner{Timeout: 100 * time.Millisecond}
+		runner := extensions.Runner{Timeout: time.Second}
 		_, err := runner.Enrich(context.Background(), extensions.Extension{Name: name, Path: path}, extensions.EnrichmentRequest{})
 		if !errors.Is(err, testCase.want) {
 			t.Fatalf("%s: expected %v, got %v", name, testCase.want, err)

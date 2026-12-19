@@ -210,7 +210,7 @@ func TestSourceDiffProviderFailures(t *testing.T) {
 			t.Setenv("TEST_DIFF_MODE", c.mode)
 			dir := sourceDiffWorkspace(t, "source-diff-git.sh")
 			code, stdout, _ := Invoke(t, "source", "diff", "docs", "--workspace", dir,
-				"--from", "a", "--to", "b", "--timeout", "100ms", "--json")
+				"--from", "a", "--to", "b", "--timeout", "1s", "--json")
 			if code != 1 {
 				t.Fatalf("expected exit 1, got %d stdout=%s", code, stdout)
 			}
