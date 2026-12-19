@@ -122,6 +122,8 @@ Executable coverage: `TestMissingStoredCodecFailsRead`, `TestCustomCodecDecodeFa
 - **And** the error is `CODEC_FAILED`
 - **And** no document row is written
 
+Executable coverage: `TestCustomCodecNonZeroExitAbortsWrite`.
+
 ### Scenario: Timeout aborts the write
 
 - **Given** a slow codec
@@ -129,12 +131,16 @@ Executable coverage: `TestMissingStoredCodecFailsRead`, `TestCustomCodecDecodeFa
 - **Then** the error is `CODEC_TIMEOUT`
 - **And** no document row is written
 
+Executable coverage: `TestCodecTimeoutAbortsWrite`, `TestCodecTimeoutAbortsSync`, `TestCodecTimeoutAbortsRead`.
+
 ### Scenario: Oversized output is rejected
 
 - **Given** a codec that expands output beyond the configured bound
 - **When** compression or decompression runs
 - **Then** the operation fails with `CODEC_FAILED`
 - **And** no partial data is returned
+
+Executable coverage: `TestCustomCodecOversizedOutputFails`.
 
 ### Scenario: Codec never receives the database path
 

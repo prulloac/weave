@@ -321,15 +321,40 @@ func (r *Registry) execute(ctx context.Context, path string, args []string, inpu
 }
 
 type limitedBuffer struct {
-	bytes.Buffer
+	buffer   bytes.Buffer
 	limit    int
 	overflow bool
 }
 
 func (b *limitedBuffer) Write(data []byte) (int, error) {
-	if b.Buffer.Len()+len(data) > b.limit {
-		b.overflow = true
-		return 0, io.ErrShortWrite
+	if b.overflow {
+		return len(data), nil
 	}
-	return b.Buffer.Write(data)
+	if b.buffer.Len()+len(data) > b.limit {
+		b.overflow = true
+		return len(data), nil
+	}
+	return b.buffer.Write(data)
 }
+
+func (b *limitedBuffer) ReadFrom(r io.Reader) (int64, error) {
+	buf := make([]byte, 32<<10)
+	var total int64
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			total += int64(n)
+			if _, writeErr := b.Write(buf[:n]); writeErr != nil {
+				return total, writeErr
+			}
+		}
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return total, nil
+			}
+			return total, err
+		}
+	}
+}
+
+func (b *limitedBuffer) Bytes() []byte { return b.buffer.Bytes() }

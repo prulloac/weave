@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"os"
@@ -29,6 +30,13 @@ func main() {
 			"v": "weave.extension/v1", "name": name, "kind": "codec",
 			"version": "1.0.0", "directions": []string{"compress", "decompress"},
 		})
+		return
+	}
+	if os.Getenv("CODEC_FAULT") == "fail" {
+		os.Exit(1)
+	}
+	if os.Getenv("CODEC_FAULT") == "oversize" {
+		os.Stdout.Write(make([]byte, 64<<20+1))
 		return
 	}
 	data, _ := io.ReadAll(os.Stdin)
@@ -180,6 +188,58 @@ func TestCustomCodecDecodeFailureFails(t *testing.T) {
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("failed custom codec decode wrote output file: %v", err)
+	}
+}
+
+func TestCustomCodecNonZeroExitAbortsWrite(t *testing.T) {
+	root := blobBundle(t)
+	buildUpperCodec(t, root)
+	t.Setenv("CODEC_FAULT", "fail")
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db,
+		"--assets", "--asset-types", "image/png", "--codec", "upper", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecFailed {
+		t.Fatalf("expected CODEC_FAILED, got %+v", envelope.Error)
+	}
+	assertNoDocumentRows(t, db, root, "photo.png")
+}
+
+func TestCustomCodecOversizedOutputFails(t *testing.T) {
+	root := blobBundle(t)
+	buildUpperCodec(t, root)
+	t.Setenv("CODEC_FAULT", "oversize")
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db,
+		"--assets", "--asset-types", "image/png", "--codec", "upper", "--json")
+	if code != 1 {
+		t.Fatalf("ingest exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecFailed {
+		t.Fatalf("expected CODEC_FAILED, got %+v", envelope.Error)
+	}
+	assertNoDocumentRows(t, db, root, "photo.png")
+}
+
+func assertNoDocumentRows(t *testing.T, db, root, id string) {
+	t.Helper()
+	raw, err := sql.Open("sqlite", db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	var count int
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM documents WHERE bundle_root = ? AND id = ?",
+		compressionRoot(t, root), id).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("failed codec wrote %d document rows", count)
 	}
 }
 

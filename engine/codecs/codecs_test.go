@@ -40,6 +40,13 @@ func main() {
 	if os.Getenv("CODEC_FAKE_SLEEP") != "" {
 		time.Sleep(250 * time.Millisecond)
 	}
+	if os.Getenv("CODEC_FAKE_EXIT") != "" {
+		os.Exit(1)
+	}
+	if os.Getenv("CODEC_FAKE_OVERSIZE") != "" {
+		os.Stdout.Write(make([]byte, 64<<20+1))
+		return
+	}
 	data, _ := io.ReadAll(os.Stdin)
 	switch os.Args[1] {
 	case "compress":
@@ -150,6 +157,30 @@ func TestTimeout(t *testing.T) {
 	_, err := registry.Compress(context.Background(), "slow", []byte("x"))
 	var codecErr *codecs.Error
 	if !errors.As(err, &codecErr) || codecErr.Code != "CODEC_TIMEOUT" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestNonZeroExit(t *testing.T) {
+	root := t.TempDir()
+	buildCodec(t, filepath.Join(root, ".weave", "bin"), "failing")
+	t.Setenv("CODEC_FAKE_EXIT", "1")
+	registry := codecs.New(root, time.Second)
+	_, err := registry.Compress(context.Background(), "failing", []byte("x"))
+	var codecErr *codecs.Error
+	if !errors.As(err, &codecErr) || codecErr.Code != "CODEC_FAILED" {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestOversizedOutput(t *testing.T) {
+	root := t.TempDir()
+	buildCodec(t, filepath.Join(root, ".weave", "bin"), "large")
+	t.Setenv("CODEC_FAKE_OVERSIZE", "1")
+	registry := codecs.New(root, time.Second)
+	_, err := registry.Compress(context.Background(), "large", []byte("x"))
+	var codecErr *codecs.Error
+	if !errors.As(err, &codecErr) || codecErr.Code != "CODEC_FAILED" {
 		t.Fatalf("err = %v", err)
 	}
 }
