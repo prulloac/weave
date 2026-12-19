@@ -79,6 +79,37 @@ func TestValidateWorkspaceAcceptsOpaqueFiles(t *testing.T) {
 	}
 }
 
+func TestValidateWorkspaceAcceptsSymlinkedWorkspaceRoot(t *testing.T) {
+	workspace := dataWorkspace(t)
+	payload := []byte("hello through symlink")
+	writeDataFile(t, workspace, "files/notes/hello.txt", payload)
+	writeDataManifest(t, workspace, `{
+		"v": "weave.extension-data/v1",
+		"items": [{
+			"key": "notes/hello.txt",
+			"path": "files/notes/hello.txt",
+			"sha256": "`+hashHex(payload)+`"
+		}]
+	}`)
+
+	linkParent := t.TempDir()
+	link := filepath.Join(linkParent, "workspace")
+	if err := os.Symlink(workspace, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	files, err := ValidateWorkspace(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 {
+		t.Fatalf("expected one file, got %d", len(files))
+	}
+	if files[0].Key != "notes/hello.txt" || files[0].SHA256 != hashHex(payload) {
+		t.Fatalf("unexpected file: %+v", files[0])
+	}
+}
+
 func TestValidateWorkspaceAcceptsEmptyManifest(t *testing.T) {
 	workspace := dataWorkspace(t)
 	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[]}`)

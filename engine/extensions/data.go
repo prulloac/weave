@@ -68,7 +68,14 @@ func ValidateWorkspace(workspace string) ([]DataFile, error) {
 	if strings.TrimSpace(workspace) == "" {
 		return nil, fmt.Errorf("%w: workspace is required", ErrDataInvalid)
 	}
-	manifestPath := filepath.Join(workspace, "manifest.json")
+	workspaceRoot, err := filepath.EvalSymlinks(workspace)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("%w: %v", ErrDataInvalid, err)
+	}
+	manifestPath := filepath.Join(workspaceRoot, "manifest.json")
 	info, err := os.Lstat(manifestPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -97,7 +104,7 @@ func ValidateWorkspace(workspace string) ([]DataFile, error) {
 		return nil, fmt.Errorf("%w: more than %d items", ErrDataInvalid, MaxItems)
 	}
 
-	filesDir := filepath.Join(workspace, "files")
+	filesDir := filepath.Join(workspaceRoot, "files")
 	realFilesDir, err := filepath.EvalSymlinks(filesDir)
 	if err != nil {
 		if len(manifest.Items) == 0 {
