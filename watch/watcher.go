@@ -32,6 +32,7 @@ type Options struct {
 	Mode     string
 	Codec    string
 	Provider privacy.Provider
+	Timeout  time.Duration
 	Interval time.Duration
 	OnSync   func(contractv1.SyncReport)
 	OnError  func(error)
@@ -45,6 +46,7 @@ type Watcher struct {
 	mode     string
 	codec    string
 	provider privacy.Provider
+	timeout  time.Duration
 	interval time.Duration
 	onSync   func(contractv1.SyncReport)
 	onError  func(error)
@@ -72,6 +74,7 @@ func New(options Options) (*Watcher, error) {
 		mode:     options.Mode,
 		codec:    options.Codec,
 		provider: options.Provider,
+		timeout:  options.Timeout,
 		interval: options.Interval,
 		onSync:   options.OnSync,
 		onError:  options.OnError,
@@ -88,7 +91,7 @@ func (w *Watcher) Run(ctx context.Context) error {
 	}
 	permissive := w.mode == "permissive"
 	if w.mode == "" {
-		if bundle, loadErr := w.store.LoadBundle(ctx, w.root); loadErr == nil {
+		if bundle, loadErr := w.store.LoadBundleWithOptions(ctx, w.root, sqlitestore.LoadOptions{Timeout: w.timeout}); loadErr == nil {
 			permissive = bundle.Validation.Permissive
 		}
 	}
@@ -159,7 +162,7 @@ func (w *Watcher) sync(ctx context.Context) error {
 	if syncTestHook != nil {
 		syncTestHook()
 	}
-	report, err := w.store.Sync(ctx, w.root, sqlitestore.SyncOptions{Mode: w.mode, Codec: w.codec, Provider: w.provider})
+	report, err := w.store.Sync(ctx, w.root, sqlitestore.SyncOptions{Mode: w.mode, Codec: w.codec, Provider: w.provider, Timeout: w.timeout})
 	if err != nil {
 		return err
 	}

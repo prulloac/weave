@@ -34,8 +34,10 @@ func main() {
 	data, _ := io.ReadAll(os.Stdin)
 	if os.Args[1] == "compress" {
 		os.Stdout.Write(append([]byte{'X'}, data...))
-	} else if len(data) > 0 {
+	} else if len(data) > 0 && data[0] == 'X' {
 		os.Stdout.Write(data[1:])
+	} else {
+		os.Exit(1)
 	}
 }
 `
@@ -156,6 +158,71 @@ func TestCustomCodecRoundTrip(t *testing.T) {
 	}
 }
 
+func TestCustomCodecDecodeFailureFails(t *testing.T) {
+	root := blobBundle(t)
+	buildUpperCodec(t, root)
+	db := filepath.Join(t.TempDir(), "index.db")
+	blobIngest(t, root, db, "--assets", "--asset-types", "image/png", "--codec", "upper")
+	raw := compressionRaw(t, db)
+	if _, err := raw.Exec(
+		"UPDATE documents SET body_compressed = x'00' WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "photo.png")
+	code, stdout, stderr := Invoke(t, "show", root, "photo.png", "--db", db, "--out", out, "--json")
+	if code != 1 {
+		t.Fatalf("show exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrBodyDecode {
+		t.Fatalf("expected BODY_DECODE_FAILED, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Fatalf("failed custom codec decode wrote output file: %v", err)
+	}
+}
+
+func TestCodecTimeoutAbortsSync(t *testing.T) {
+	root := blobBundle(t)
+	buildSlowCodec(t, root)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+	code, stdout, stderr := Invoke(t, "sync", root, "--db", db,
+		"--assets", "--asset-types", "image/png", "--codec", "slow", "--timeout", "50ms", "--json")
+	if code != 1 {
+		t.Fatalf("sync exit=%d, want 1; stderr=%q", code, stderr)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecTimeout {
+		t.Fatalf("expected CODEC_TIMEOUT, got %+v", envelope.Error)
+	}
+	raw := compressionRaw(t, db)
+	var count int
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM documents WHERE bundle_root = ? AND id = 'photo.png'",
+		compressionRoot(t, root)).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("timed-out sync wrote %d document rows", count)
+	}
+}
+
+func TestMoveAcceptsTimeout(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.md"), []byte("# A\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := Invoke(t, "mv", root, "a.md", "b.md", "--dry-run", "--timeout", "50ms", "--json")
+	if code != 0 {
+		t.Fatalf("mv exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+}
+
 func TestMissingCodecFailsBeforeWrite(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	root := blobBundle(t)
@@ -168,5 +235,16 @@ func TestMissingCodecFailsBeforeWrite(t *testing.T) {
 	envelope := decodeEnvelope(t, stdout)
 	if envelope.Error == nil || envelope.Error.Code != "CODEC_NOT_FOUND" {
 		t.Fatalf("unexpected error: %+v", envelope.Error)
+	}
+	if _, err := os.Stat(db); err == nil {
+		var count int
+		if err := compressionRaw(t, db).QueryRow("SELECT COUNT(*) FROM documents").Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != 0 {
+			t.Fatalf("missing codec wrote %d document rows", count)
+		}
+	} else if !os.IsNotExist(err) {
+		t.Fatalf("stat db: %v", err)
 	}
 }

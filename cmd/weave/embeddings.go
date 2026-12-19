@@ -76,6 +76,10 @@ func runEmbeddings(args []string, stdout, stderr io.Writer) int {
 		if flags.model == "" {
 			return usageError(stdout, stderr, flags.json, "embeddings "+action+" requires --model")
 		}
+		timeout := flags.timeout
+		if timeout <= 0 {
+			timeout = extensions.DefaultTimeout
+		}
 		dim := flags.dim
 		reembed := action == "rebuild" && flags.withEmbedder != ""
 		if dim == 0 && !reembed {
@@ -87,10 +91,6 @@ func runEmbeddings(args []string, stdout, stderr io.Writer) int {
 		}
 		documents := 0
 		if reembed {
-			timeout := flags.timeout
-			if timeout <= 0 {
-				timeout = extensions.DefaultTimeout
-			}
 			extension, warnings, err := extensions.Require(context.Background(), root, flags.withEmbedder, timeout)
 			for _, warning := range warnings {
 				fmt.Fprintf(stderr, "weave: %s\n", warning)
@@ -109,7 +109,8 @@ func runEmbeddings(args []string, stdout, stderr io.Writer) int {
 				}
 				return sqlitestore.Embedding{Model: reply.Model, Dim: reply.Dim, Vector: reply.Vector}, nil
 			}
-			documents, err = store.ReembedBundle(context.Background(), root, flags.model, embedder)
+			documents, err = store.ReembedBundleWithOptions(context.Background(), root, flags.model, embedder,
+				sqlitestore.LoadOptions{Timeout: timeout})
 			if err == nil && dim == 0 {
 				dim, _ = store.EmbeddingDim(context.Background(), root, flags.model)
 			}

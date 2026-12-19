@@ -83,6 +83,20 @@ func deleteEmbeddingIndexRowsForOrigin(ctx context.Context, tx *sql.Tx, root, or
 	return nil
 }
 
+func deleteEmbeddingIndexRowsForRoot(ctx context.Context, tx *sql.Tx, root string) error {
+	tables, err := embeddingIndexTables(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		if _, err := tx.ExecContext(ctx,
+			"DELETE FROM "+table+" WHERE bundle_root = ?", root); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Embedding is one vector returned by an embedder.
 type Embedding struct {
 	Model  string
@@ -251,11 +265,23 @@ func (s *Store) ReembedBundle(
 	model string,
 	embedder Embedder,
 ) (int, error) {
+	return s.ReembedBundleWithOptions(ctx, root, model, embedder, LoadOptions{})
+}
+
+// ReembedBundleWithOptions re-embeds every concept using decoder options while
+// loading the stored bundle, replacing that bundle's rows for the model.
+func (s *Store) ReembedBundleWithOptions(
+	ctx context.Context,
+	root string,
+	model string,
+	embedder Embedder,
+	options LoadOptions,
+) (int, error) {
 	root, err := normalizeRoot(root)
 	if err != nil {
 		return 0, err
 	}
-	bundle, err := s.LoadBundle(ctx, root)
+	bundle, err := s.LoadBundleWithOptions(ctx, root, options)
 	if err != nil {
 		return 0, err
 	}
@@ -264,6 +290,9 @@ func (s *Store) ReembedBundle(
 		return 0, err
 	}
 	defer tx.Rollback()
+	if err := deleteBundleModelEmbeddings(ctx, tx, root, model); err != nil {
+		return 0, err
+	}
 	now := time.Now().Unix()
 	count := 0
 	for _, concept := range bundle.Concepts {
@@ -291,6 +320,52 @@ func (s *Store) ReembedBundle(
 		return 0, err
 	}
 	return count, nil
+}
+
+// deleteBundleModelEmbeddings removes one bundle's source rows and vec0 rows
+// for a model before a full re-embed, so removed or empty concepts do not
+// leave stale vectors behind.
+func deleteBundleModelEmbeddings(ctx context.Context, tx *sql.Tx, root, model string) error {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT DISTINCT dim FROM document_embeddings
+		WHERE bundle_root = ? AND model = ?`, root, model)
+	if err != nil {
+		return err
+	}
+	dims := make([]int, 0)
+	for rows.Next() {
+		var dim int
+		if err := rows.Scan(&dim); err != nil {
+			rows.Close()
+			return err
+		}
+		dims = append(dims, dim)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	for _, dim := range dims {
+		var table string
+		err := tx.QueryRowContext(ctx, `
+			SELECT table_name FROM embedding_indexes
+			WHERE model = ? AND dim = ? AND metric = 'cosine' AND element_type = 'float32'`,
+			model, dim).Scan(&table)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE bundle_root = ?", root); err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, `
+		DELETE FROM document_embeddings
+		WHERE bundle_root = ? AND model = ?`, root, model)
+	return err
 }
 
 func ensureEmbeddingSpace(ctx context.Context, tx *sql.Tx, model string, dim int, now int64) (string, error) {
@@ -635,6 +710,14 @@ func (s *Store) RebuildEmbeddingSpace(ctx context.Context, root, model string, d
 		return err
 	}
 	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, fmt.Sprintf(`CREATE VIRTUAL TABLE IF NOT EXISTS %s USING vec0(
+		bundle_root TEXT PARTITION KEY,
+		doc_key TEXT PRIMARY KEY,
+		doc_id TEXT,
+		content_hash TEXT,
+		embedding float[%d] distance_metric=cosine)`, table, dim)); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE bundle_root = ?", root); err != nil {
 		return err
 	}
@@ -662,6 +745,9 @@ func (s *Store) RebuildEmbeddingSpace(ctx context.Context, root, model string, d
 		return err
 	}
 	rows.Close()
+	if len(items) == 0 {
+		return fmt.Errorf("embedding source rows not found for model %q; rebuild with --with-embedder to re-embed", model)
+	}
 	for _, item := range items {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO `+table+` (doc_key, bundle_root, doc_id, content_hash, embedding)

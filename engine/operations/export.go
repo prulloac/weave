@@ -401,7 +401,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		cleanup()
 		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
-	if err := os.WriteFile(filepath.Join(target, "weave-export.json"), append(manifestJSON, '\n'), 0o644); err != nil {
+	if err := writeExportManifest(filepath.Join(target, "weave-export.json"), append(manifestJSON, '\n')); err != nil {
 		cleanup()
 		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
@@ -686,6 +686,31 @@ func yamlScalar(value any) string {
 	default:
 		return fmt.Sprintf("%q", fmt.Sprint(typed))
 	}
+}
+
+func writeExportManifest(path string, data []byte) error {
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".weave-export-manifest-*")
+	if err != nil {
+		return err
+	}
+	name := temporary.Name()
+	defer os.Remove(name)
+	if _, err := temporary.Write(data); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err := temporary.Chmod(0o644); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err := temporary.Sync(); err != nil {
+		temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+	return os.Rename(name, path)
 }
 
 func renderExportIndex(entries []contractv1.IndexEntry) string {

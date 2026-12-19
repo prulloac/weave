@@ -42,7 +42,7 @@ Executable coverage: `TestTypeSchemaStrictFailure`, `TestTypeSchemaNoPartialWrit
 - And one warning names the document and violation
 - And the document is indexed
 
-Executable coverage: `TestTypeSchemaPermissive`.
+Executable coverage: `TestTypeSchemaPermissive`, `TestTypeSchemaPermissiveOneWarningPerDocument`.
 
 ## Scenario: a schema only affects its own type
 
@@ -69,7 +69,7 @@ Executable coverage: `TestTypeSchemaAdditionalProperties`.
 - Given a schema with an `https://` `$ref`
 - Then the command exits `1` with `TYPE_SCHEMA_UNSUPPORTED`
 
-Executable coverage: `TestTypeSchemaLocalRef`, `TestTypeSchemaRemoteRef`.
+Executable coverage: `TestTypeSchemaLocalRef`, `TestTypeSchemaRemoteRef`, `TestRemoteRef`.
 
 ## Scenario: an invalid schema fails before indexing
 
@@ -95,8 +95,11 @@ Executable coverage: `TestTypeSchemaBaseProfile`.
 - When I run `weave audit`
 - Then the finding uses `TYPE_SCHEMA_INVALID`
 - And `--fail-on` and exit codes are unchanged
+- Given an unsupported schema reference
+- Then the finding uses `TYPE_SCHEMA_UNSUPPORTED`
 
-Executable coverage: `TestTypeSchemaAuditParity`, `TestTypeSchemaAuditGate`.
+Executable coverage: `TestTypeSchemaAuditParity`, `TestTypeSchemaAuditGate`,
+`TestTypeSchemaAuditUnsupportedRef`.
 
 ## Scenario: sync validates freshly parsed documents
 
@@ -108,3 +111,16 @@ Executable coverage: `TestTypeSchemaAuditParity`, `TestTypeSchemaAuditGate`.
 - Then the invalid update is indexed with one warning naming the document
 
 Executable coverage: `TestTypeSchemaSyncValidatesFreshDocuments`, `TestTypeSchemaSyncPermissiveWarns`.
+
+## Scenario: rebuild and dry-run validate before writing
+
+- Given an indexed valid document and a type schema
+- When the source becomes invalid and I run `weave rebuild --strict`
+- Then the command exits `1` with `TYPE_SCHEMA_INVALID`
+- And the stored valid document is unchanged
+- When I run ingest or sync with `--dry-run --strict`
+- Then the command exits `1` with `TYPE_SCHEMA_INVALID` and writes nothing
+- When I run the same dry-run with `--permissive`
+- Then it exits `0` with one warning naming the document
+
+Executable coverage: `TestTypeSchemaRebuildValidatesFreshDocuments`, `TestTypeSchemaDryRunValidates`.

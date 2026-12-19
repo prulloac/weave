@@ -137,6 +137,10 @@ algorithms come from `weave-codec-<name>` extensions.
 - **When** I ingest with `--codec <name> --timeout 50ms`
 - **Then** the command fails with `CODEC_TIMEOUT`
 - **And** no document row is written
+- **When** I read a stored blob with a shorter `--timeout`
+- **Then** `show --out` fails with `CODEC_TIMEOUT` and writes no output file
+
+Executable coverage: `TestCodecTimeoutAbortsWrite`, `TestCodecTimeoutAbortsSync`, `TestCodecTimeoutAbortsRead`.
 
 ---
 

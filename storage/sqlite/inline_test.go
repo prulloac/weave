@@ -261,6 +261,26 @@ func TestStoreInlineUpsertUpdatesIndexesAndCleansStaleRows(t *testing.T) {
 		VALUES (?, 'target', 'model', 1, ?, 'stalehash', 1)`, root, []byte{0}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := raw.Exec(`
+		CREATE VIRTUAL TABLE vec_inline_probe USING vec0(
+			bundle_root TEXT PARTITION KEY,
+			doc_key TEXT PRIMARY KEY,
+			doc_id TEXT,
+			content_hash TEXT,
+			embedding float[1] distance_metric=cosine)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`
+		INSERT INTO embedding_indexes (model, dim, metric, element_type, table_name, active, created_at)
+		VALUES ('model', 1, 'cosine', 'float32', 'vec_inline_probe', 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`
+		INSERT INTO vec_inline_probe (doc_key, bundle_root, doc_id, content_hash, embedding)
+		VALUES (?, ?, 'target', 'stalehash', vec_f32(?))`,
+		root+"/target", root, []byte{0, 0, 0, 0}); err != nil {
+		t.Fatal(err)
+	}
 
 	updated := inlineConcept("target", "newbody token", []string{"newword"})
 	updated.Links = []contractv1.OkfLink{link("[File](file.md)", "file.md", "file.md")}
@@ -284,6 +304,13 @@ func TestStoreInlineUpsertUpdatesIndexesAndCleansStaleRows(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("stale embeddings = %d, want 0", count)
+	}
+	if err := raw.QueryRow(
+		"SELECT COUNT(*) FROM vec_inline_probe WHERE bundle_root = ? AND doc_id = 'target'", root).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 {
+		t.Fatalf("stale vec0 rows = %d, want 0", count)
 	}
 	if err := raw.QueryRow("SELECT COUNT(*) FROM documents WHERE bundle_root = ?", root).Scan(&count); err != nil {
 		t.Fatal(err)

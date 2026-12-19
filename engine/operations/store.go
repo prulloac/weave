@@ -404,6 +404,9 @@ func conflictFailure(err error, details map[string]any) (any, bool) {
 }
 
 func storeOpenFailure(err error, dbPath, root string) any {
+	if code, ok := codecErrorCode(err); ok {
+		return failure(code, err.Error(), map[string]any{"db": dbPath, "path": root})
+	}
 	switch {
 	case errors.Is(err, os.ErrPermission):
 		return failure(contractv1.ErrPermissionDenied, "permission denied: "+err.Error(), map[string]any{"db": dbPath})
@@ -417,6 +420,9 @@ func storeOpenFailure(err error, dbPath, root string) any {
 func storeFailure(err error, details map[string]any) any {
 	if envelope, ok := conflictFailure(err, details); ok {
 		return envelope
+	}
+	if code, ok := codecErrorCode(err); ok {
+		return failure(code, err.Error(), details)
 	}
 	if errors.Is(err, os.ErrPermission) {
 		return failure(contractv1.ErrPermissionDenied, "permission denied: "+err.Error(), details)

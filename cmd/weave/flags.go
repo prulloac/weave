@@ -593,7 +593,7 @@ func timeoutAllowed(result flags, command string) bool {
 		return true
 	}
 	switch command {
-	case "show", "list", "backlinks", "path", "relate", "graph", "search", "explain", "export", "sync", "audit", "codecs", "parse":
+	case "show", "list", "backlinks", "path", "relate", "graph", "search", "explain", "export", "sync", "audit", "codecs", "parse", "mv":
 		return true
 	}
 	return false

@@ -136,8 +136,12 @@ func walkRefs(value any) bool {
 		for key, child := range typed {
 			if key == "$ref" {
 				ref, _ := child.(string)
-				if strings.HasPrefix(ref, "http://") || strings.HasPrefix(ref, "https://") {
-					return true
+				ref = strings.TrimSpace(ref)
+				if ref != "" && !strings.HasPrefix(ref, "#") {
+					parsed, err := url.Parse(ref)
+					if err != nil || parsed.IsAbs() || parsed.Host != "" || strings.HasPrefix(ref, "//") {
+						return true
+					}
 				}
 			}
 			if walkRefs(child) {

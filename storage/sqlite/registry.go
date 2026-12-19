@@ -159,7 +159,7 @@ func (s *Store) RemoveSource(ctx context.Context, alias string) error {
 	return s.SetSourceStatus(ctx, alias, SourceRemoved)
 }
 
-// PruneSource removes the source and its bundle rows.
+// PruneSource removes the source, its bundle rows and any vec0 index rows.
 func (s *Store) PruneSource(ctx context.Context, alias string) error {
 	record, ok, err := s.SourceByAlias(ctx, alias)
 	if err != nil {
@@ -168,11 +168,21 @@ func (s *Store) PruneSource(ctx context.Context, alias string) error {
 	if !ok {
 		return ErrSourceNotFound
 	}
-	if _, err := s.db.ExecContext(ctx, "DELETE FROM sources WHERE alias = ?", alias); err != nil {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx, "DELETE FROM bundles WHERE bundle_root = ?", record.Path)
-	return err
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, "DELETE FROM sources WHERE alias = ?", alias); err != nil {
+		return err
+	}
+	if err := deleteEmbeddingIndexRowsForRoot(ctx, tx, record.Path); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM bundles WHERE bundle_root = ?", record.Path); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // BackfillSources derives a registry from existing bundle roots.

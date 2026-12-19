@@ -9,6 +9,7 @@ import (
 	"time"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	"github.com/prulloac/weave/engine/codecs"
 	"github.com/prulloac/weave/engine/operations"
 	"github.com/prulloac/weave/engine/privacy"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
@@ -21,6 +22,7 @@ type syncWatchOptions struct {
 	Mode     string
 	Codec    string
 	Provider string
+	Timeout  time.Duration
 	JSON     bool
 	Events   bool
 }
@@ -64,6 +66,7 @@ func runSyncWatch(ctx context.Context, options syncWatchOptions, stdout, stderr 
 		Mode:     options.Mode,
 		Codec:    options.Codec,
 		Provider: provider,
+		Timeout:  options.Timeout,
 		OnSync: func(report contractv1.SyncReport) {
 			if initial {
 				initial = false
@@ -107,10 +110,36 @@ func runSyncWatch(ctx context.Context, options syncWatchOptions, stdout, stderr 
 			return syncWatchFailure(stdout, stderr, options.JSON, contractv1.ErrBundleNotIndexed,
 				"bundle is not indexed; run: weave ingest "+options.Root)
 		default:
+			if code, ok := syncWatchCodecCode(err); ok {
+				return syncWatchFailure(stdout, stderr, options.JSON, code, err.Error())
+			}
 			return syncWatchFailure(stdout, stderr, options.JSON, contractv1.ErrInternal, err.Error())
 		}
 	}
 	return 0
+}
+
+func syncWatchCodecCode(err error) (contractv1.ErrorCode, bool) {
+	var codecErr *codecs.Error
+	if !errors.As(err, &codecErr) {
+		return "", false
+	}
+	switch codecErr.Code {
+	case "CODEC_NOT_FOUND":
+		return contractv1.ErrCodecNotFound, true
+	case "CODEC_UNAVAILABLE":
+		return contractv1.ErrCodecUnavailable, true
+	case "CODEC_TIMEOUT":
+		return contractv1.ErrCodecTimeout, true
+	case "CODEC_PROTOCOL":
+		return contractv1.ErrCodecProtocol, true
+	case "CODEC_FAILED":
+		return contractv1.ErrCodecFailed, true
+	case "BODY_DECODE_FAILED":
+		return contractv1.ErrBodyDecode, true
+	default:
+		return contractv1.ErrCodecFailed, true
+	}
 }
 
 func syncWatchFailure(stdout, stderr io.Writer, jsonMode bool, code contractv1.ErrorCode, message string) int {

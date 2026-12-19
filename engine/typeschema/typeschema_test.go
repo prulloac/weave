@@ -96,10 +96,20 @@ func TestLocalRef(t *testing.T) {
 }
 
 func TestRemoteRef(t *testing.T) {
-	root := t.TempDir()
-	writeSchema(t, root, "adr.schema.json", `{"$ref":"https://example.com/schema.json"}`)
-	if _, err := typeschema.Load(root); !errors.Is(err, typeschema.ErrUnsupported) {
-		t.Fatalf("expected ErrUnsupported, got %v", err)
+	for _, ref := range []string{
+		"https://example.com/schema.json",
+		"http://example.com/schema.json",
+		"ftp://example.com/schema.json",
+		"//example.com/schema.json",
+		"file:///tmp/schema.json",
+	} {
+		t.Run(ref, func(t *testing.T) {
+			root := t.TempDir()
+			writeSchema(t, root, "adr.schema.json", `{"$ref":"`+ref+`"}`)
+			if _, err := typeschema.Load(root); !errors.Is(err, typeschema.ErrUnsupported) {
+				t.Fatalf("expected ErrUnsupported for %s, got %v", ref, err)
+			}
+		})
 	}
 }
 

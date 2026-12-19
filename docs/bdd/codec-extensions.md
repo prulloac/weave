@@ -92,6 +92,16 @@ not `weave.cli/v1` JSON.
 - **Then** the command fails with `CODEC_UNAVAILABLE`
 - **And** no empty or partial bytes are returned
 
+### Scenario: Custom codec decompression failure fails reads
+
+- **Given** a `body_compressed` row whose custom codec rejects the stored bytes
+- **When** I run `weave show --out`
+- **Then** the command fails with `BODY_DECODE_FAILED`
+- **And** no empty or partial bytes are returned
+
+Executable coverage: `TestMissingStoredCodecFailsRead`, `TestCustomCodecDecodeFailureFails`,
+`TestMCPBlobResourceCodecFailures`.
+
 ### Scenario: LZ4 is an extension
 
 - **Given** `weave-codec-lz4` is not installed

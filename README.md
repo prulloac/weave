@@ -504,8 +504,11 @@ weave export ~/notes --out ./export --format encrypted --key-id export-2026 --js
   documents that cannot be reversed. Missing keys abort before writing.
 - `encrypted` re-encrypts every body with `--key-id` and sets `privacy.encoded: true`; the result is a
   re-ingestable OKF bundle that never exposes plaintext.
-- Targets may not overlap the source; non-empty targets require `--force`.
-- `weave-export.json` is written last as the completion marker.
+- Targets may not overlap the source; non-empty targets require `--force`, and a foreign
+  `weave-export.json` marker is refused without `--force`.
+- `weave-export.json` is written last as the completion marker and records per-blob metadata in
+  `blob_documents`.
+- Missing or corrupt stored codecs abort export before writing any target or completion marker.
 
 Spec: [Bundle Export](https://github.com/prulloac/weave-docs/blob/main/specs/bundle-export.md).
 

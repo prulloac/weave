@@ -87,6 +87,10 @@ and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 - **When** I remove its `vec0` table and rebuild
 - **Then** the space is repopulated from `document_embeddings`
 - **And** semantic results match the pre-rebuild results
+- **And** rebuilding without source vectors fails with an actionable error
+
+Executable coverage: `TestRebuildEmbeddingSpaceRecreatesMissingTable`, `TestEmbeddingRebuildRecreatesMissingTableCLI`,
+`TestRebuildEmbeddingSpaceRequiresSources`.
 
 ---
 
@@ -144,6 +148,9 @@ and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 - **When** I run `weave embeddings rebuild --model <new> --with-embedder ai`
 - **Then** each document receives an embedding for the new model
 - **And** the old model remains available until dropped
+- **And** removed or empty documents leave no stale source or `vec0` rows
+
+Executable coverage: `TestRebuildNewModelWithEmbedder`, `TestReembedBundleClearsStaleRows`.
 
 ### Scenario: Stale embeddings are reported
 
@@ -159,10 +166,15 @@ and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 ### Scenario: Delete removes embedding and index rows
 
 - **Given** a document with an embedding
-- **When** the document is deleted through sync
+- **When** the document is deleted through sync, ingest or inline removal
 - **Then** its `document_embeddings` row is gone
 - **And** its `vec0` row is gone
 - **And** semantic search no longer returns it
+- **When** a source is pruned
+- **Then** its bundles, source embeddings and `vec0` rows are gone
+
+Executable coverage: `TestEmbeddingSyncDeleteCleansVec0`, `TestEmbeddingCleanupOnIngestRemoval`,
+`TestStoreInlineUpsertUpdatesIndexesAndCleansStaleRows`, `TestPruneSourceCleansVec0`.
 
 ### Scenario: A failed index write rolls back the document
 

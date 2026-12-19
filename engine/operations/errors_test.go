@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	"github.com/prulloac/weave/engine/codecs"
 	"github.com/prulloac/weave/engine/extensions"
 )
 
@@ -56,6 +57,29 @@ func TestExtensionErrorCode(t *testing.T) {
 	for err, want := range cases {
 		if got := extensionErrorCode(err); got != want {
 			t.Fatalf("extensionErrorCode(%v) = %s, want %s", err, got, want)
+		}
+	}
+}
+
+func TestStoreFailureMapsCodecErrors(t *testing.T) {
+	cases := map[string]contractv1.ErrorCode{
+		"CODEC_NOT_FOUND":     contractv1.ErrCodecNotFound,
+		"CODEC_UNAVAILABLE":   contractv1.ErrCodecUnavailable,
+		"CODEC_TIMEOUT":       contractv1.ErrCodecTimeout,
+		"CODEC_PROTOCOL":      contractv1.ErrCodecProtocol,
+		"CODEC_FAILED":        contractv1.ErrCodecFailed,
+		"BODY_DECODE_FAILED":  contractv1.ErrBodyDecode,
+		"EXTENSION_UNTRUSTED": contractv1.ErrExtensionUntrusted,
+	}
+	for raw, want := range cases {
+		err := &codecs.Error{Code: raw, Message: "boom"}
+		for name, envelope := range map[string]contractv1.FailureEnvelope{
+			"store": storeFailure(err, map[string]any{"db": "x"}).(contractv1.FailureEnvelope),
+			"open":  storeOpenFailure(err, "x", "root").(contractv1.FailureEnvelope),
+		} {
+			if envelope.Error.Code != want {
+				t.Fatalf("%s %s code = %s, want %s", name, raw, envelope.Error.Code, want)
+			}
 		}
 	}
 }

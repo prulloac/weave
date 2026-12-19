@@ -91,6 +91,29 @@ func TestSyncWatchRequiresIndexedBundle(t *testing.T) {
 	}
 }
 
+func TestSyncWatchHonorsTimeout(t *testing.T) {
+	root := blobBundle(t)
+	buildSlowCodec(t, root)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict",
+		"--assets", "--asset-types", "image/png", "--json")
+	if code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+	if err := os.WriteFile(filepath.Join(root, "photo.png"), []byte{0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02, 0x03}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := Invoke(t, "sync", root, "--watch", "--db", db,
+		"--codec", "slow", "--timeout", "50ms", "--json")
+	if code != 1 {
+		t.Fatalf("watch sync exit=%d, want 1; stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrCodecTimeout {
+		t.Fatalf("expected CODEC_TIMEOUT, got %+v", envelope.Error)
+	}
+}
+
 func TestSyncWatchInitialAndUpdates(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
 	db := filepath.Join(t.TempDir(), "index.db")

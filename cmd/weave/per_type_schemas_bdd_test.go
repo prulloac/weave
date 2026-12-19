@@ -283,8 +283,8 @@ func TestTypeSchemaSyncValidatesFreshDocuments(t *testing.T) {
 func TestTypeSchemaSyncPermissiveWarns(t *testing.T) {
 	root := t.TempDir()
 	db := filepath.Join(t.TempDir(), "index.db")
-	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
-	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\n")
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status","owner"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\nowner: team\n")
 	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
@@ -294,8 +294,132 @@ func TestTypeSchemaSyncPermissiveWarns(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("permissive sync exit=%d stderr=%q stdout=%s", code, stderr, stdout)
 	}
-	if !strings.Contains(stderr, "type schema:") || !strings.Contains(stderr, "a.md") {
+	if count := strings.Count(stderr, "type schema:"); count != 1 {
+		t.Fatalf("permissive sync warnings = %d, want 1: %q", count, stderr)
+	}
+	if !strings.Contains(stderr, "a.md") {
 		t.Fatalf("missing permissive sync warning: %q", stderr)
+	}
+	store, err := sqlitestore.OpenExisting(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	stored, err := store.LoadBundle(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, concept := range stored.Concepts {
+		if concept.ID == "a" {
+			found = true
+			if _, exists := concept.Frontmatter["status"]; exists {
+				t.Fatalf("permissive sync did not index the invalid update: %+v", concept.Frontmatter)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("permissive sync did not index the invalid document")
+	}
+}
+
+func TestTypeSchemaRebuildValidatesFreshDocuments(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(t.TempDir(), "index.db")
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\n")
+	code, stdout, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, stdout, stderr = Invoke(t, "rebuild", root, "--db", db, "--strict", "--json")
+	if code != 1 {
+		t.Fatalf("rebuild exit=%d, want 1; stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrTypeSchemaInvalid {
+		t.Fatalf("expected TYPE_SCHEMA_INVALID, got %+v", envelope.Error)
+	}
+	if !strings.Contains(envelope.Error.Message, "a.md") {
+		t.Fatalf("rebuild schema error does not name document: %s", envelope.Error.Message)
+	}
+	store, err := sqlitestore.OpenExisting(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	stored, err := store.LoadBundle(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, concept := range stored.Concepts {
+		if concept.ID == "a" && concept.Frontmatter["status"] != "accepted" {
+			t.Fatalf("failed rebuild changed stored document: %+v", concept.Frontmatter)
+		}
+	}
+}
+
+func TestTypeSchemaDryRunValidates(t *testing.T) {
+	root := t.TempDir()
+	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	db := filepath.Join(t.TempDir(), "index.db")
+
+	code, stdout, _ := Invoke(t, "ingest", root, "--db", db, "--strict", "--dry-run", "--json")
+	if code != 1 {
+		t.Fatalf("strict dry-run ingest exit=%d, want 1", code)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrTypeSchemaInvalid {
+		t.Fatalf("expected TYPE_SCHEMA_INVALID, got %+v", envelope.Error)
+	}
+	if _, err := os.Stat(db); !os.IsNotExist(err) {
+		t.Fatalf("failed dry-run created database: %v", err)
+	}
+
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--dry-run", "--json")
+	if code != 0 {
+		t.Fatalf("default dry-run ingest exit=%d stderr=%q", code, stderr)
+	}
+	if count := strings.Count(stderr, "type schema:"); count != 1 || !strings.Contains(stderr, "a.md") {
+		t.Fatalf("default dry-run warning = %q", stderr)
+	}
+
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\nstatus: accepted\n")
+	code, stdout, stderr = Invoke(t, "ingest", root, "--db", db, "--strict", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
+	code, stdout, _ = Invoke(t, "sync", root, "--db", db, "--strict", "--dry-run", "--json")
+	if code != 1 {
+		t.Fatalf("strict dry-run sync exit=%d, want 1", code)
+	}
+	envelope = decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != contractv1.ErrTypeSchemaInvalid {
+		t.Fatalf("expected TYPE_SCHEMA_INVALID, got %+v", envelope.Error)
+	}
+	code, _, stderr = Invoke(t, "sync", root, "--db", db, "--permissive", "--dry-run", "--json")
+	if code != 0 {
+		t.Fatalf("permissive dry-run sync exit=%d stderr=%q", code, stderr)
+	}
+	if count := strings.Count(stderr, "type schema:"); count != 1 {
+		t.Fatalf("permissive dry-run warnings = %d, want 1: %q", count, stderr)
+	}
+	store, err := sqlitestore.OpenExisting(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	stored, err := store.LoadBundle(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, concept := range stored.Concepts {
+		if concept.ID == "a" && concept.Frontmatter["status"] != "accepted" {
+			t.Fatalf("dry-run sync changed stored document: %+v", concept.Frontmatter)
+		}
 	}
 }
 

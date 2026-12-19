@@ -33,6 +33,14 @@ the same watcher into `weave sync` with JSON events and clean shutdown.
 - **When** I pass `--events` without `--watch`
 - **Then** the command exits `2`
 
+### Scenario: Watch honors --timeout
+
+- **Given** an indexed bundle with a binary blob under its stored asset filter
+- **When** the blob changes and I start watch with a slow codec and `--timeout 50ms`
+- **Then** the initial sync fails with `CODEC_TIMEOUT` before watching
+
+Executable coverage: `TestSyncWatchHonorsTimeout`.
+
 ---
 
 ## Feature: Runtime

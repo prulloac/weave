@@ -223,6 +223,40 @@ func TestEmbeddingMaintenanceCommands(t *testing.T) {
 	}
 }
 
+func TestEmbeddingRebuildRecreatesMissingTableCLI(t *testing.T) {
+	root := embeddingFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--with-embedder", "embed", "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+	raw := extensionRaw(t, db)
+	var table string
+	if err := raw.QueryRow(
+		"SELECT table_name FROM embedding_indexes WHERE model = 'test-model' AND dim = 3").Scan(&table); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec("DROP TABLE " + table); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr = Invoke(t, "embeddings", "rebuild", root, "--model", "test-model", "--db", db, "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("rebuild after table drop exit=%d stderr=%q", code, stderr)
+	}
+	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--mode", "semantic",
+		"--embedder", "embed", "--db", db, "--json")
+	if code != 0 || stderr != "" {
+		t.Fatalf("semantic search exit=%d stderr=%q", code, stderr)
+	}
+	var response contractv1.SearchResponse
+	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Semantic) != 3 {
+		t.Fatalf("semantic hits after rebuild = %d, want 3", len(response.Semantic))
+	}
+}
+
 func TestEmbeddingAuditFindingsCLI(t *testing.T) {
 	root := embeddingFixture(t)
 	db := filepath.Join(t.TempDir(), "index.db")

@@ -36,6 +36,7 @@ func (s *Store) Sync(
 	if mode != "strict" && mode != "permissive" {
 		return contractv1.SyncReport{}, fmt.Errorf("mode must be strict or permissive")
 	}
+	permissive := mode == "permissive"
 
 	existing, err := s.documentHashes(ctx, root)
 	if err != nil {
@@ -97,19 +98,19 @@ func (s *Store) Sync(
 			},
 		}
 	} else {
-		bundle, err = okf.ParseBundle(ctx, root, okf.Options{Permissive: mode == "permissive"})
+		bundle, err = okf.ParseBundle(ctx, root, okf.Options{Permissive: permissive})
 		if err != nil {
+			return contractv1.SyncReport{}, err
+		}
+	}
+	if options.ValidateBundle != nil {
+		if err := options.ValidateBundle(bundle, permissive); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	}
 	bundle.Concepts = append(bundle.Concepts, scannedAssets.Concepts...)
 	bundle.Concepts = append(bundle.Concepts, options.ProjectConcepts...)
 	bundle.Validation.Warnings = append(bundle.Validation.Warnings, scannedAssets.Warnings...)
-	if options.ValidateBundle != nil {
-		if err := options.ValidateBundle(bundle, mode == "permissive"); err != nil {
-			return contractv1.SyncReport{}, err
-		}
-	}
 
 	current := make(map[string]contractv1.OkfConcept, len(bundle.Concepts))
 	for _, concept := range bundle.Concepts {

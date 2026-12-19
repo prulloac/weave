@@ -59,6 +59,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 				bundle, loadErr := loadBundleForRequest(ctx, store, absRoot, request)
 				store.Close()
 				if loadErr == nil {
+					if code, message, failed := e.typeSchemaFailure(request.Path, bundle, mode == "permissive"); failed {
+						return failure(code, message, map[string]any{"path": request.Path})
+					}
 					eng := engine.FromBundle(bundle)
 					defer eng.Close()
 					return success(contractv1.IngestReport{
@@ -82,6 +85,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		}
 		defer eng.Close()
 		bundle := eng.Bundle()
+		if code, message, failed := e.typeSchemaFailure(request.Path, bundle, mode == "permissive"); failed {
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
 		return success(contractv1.IngestReport{
 			DB:        dbPath,
 			Bundle:    bundle.Root,
@@ -140,7 +146,7 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	}
 	defer eng.Close()
 	if !missingRootInline {
-		if code, message, failed := e.typeSchemaFailure(request.Path, eng.Bundle(), request.Permissive); failed {
+		if code, message, failed := e.typeSchemaFailure(request.Path, eng.Bundle(), mode == "permissive"); failed {
 			return failure(code, message, map[string]any{"path": request.Path})
 		}
 	}
@@ -364,6 +370,13 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 				code, message := mapStorageError(err)
 				return failure(code, message, map[string]any{"path": request.Path})
 			}
+			permissive := request.Permissive
+			if !request.Strict && !request.Permissive {
+				permissive = bundle.Validation.Permissive
+			}
+			if code, message, failed := e.typeSchemaFailure(request.Path, bundle, permissive); failed {
+				return failure(code, message, map[string]any{"path": request.Path})
+			}
 			return success(contractv1.SyncReport{
 				DB:        dbPath,
 				Bundle:    bundle.Root,
@@ -373,8 +386,24 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 				DryRun:    true,
 			})
 		}
+		permissive := request.Permissive
+		if !request.Strict && !request.Permissive {
+			has, err := store.HasBundle(ctx, absRoot)
+			if err != nil {
+				code, message := mapStorageError(err)
+				return failure(code, message, map[string]any{"path": request.Path})
+			}
+			if has {
+				stored, err := loadBundleForRequest(ctx, store, absRoot, request)
+				if err != nil {
+					code, message := mapStorageError(err)
+					return failure(code, message, map[string]any{"path": request.Path})
+				}
+				permissive = stored.Validation.Permissive
+			}
+		}
 		options := e.Options
-		options.Permissive = request.Permissive
+		options.Permissive = permissive
 		eng, err := engine.Open(ctx, request.Path, options)
 		if err != nil {
 			code, message := mapOpenError(err)
@@ -382,6 +411,9 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		}
 		defer eng.Close()
 		bundle := eng.Bundle()
+		if code, message, failed := e.typeSchemaFailure(request.Path, bundle, permissive); failed {
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
 		return success(contractv1.SyncReport{
 			DB:        dbPath,
 			Bundle:    bundle.Root,

@@ -428,6 +428,7 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 			Mode:     mode,
 			Codec:    flags.codec,
 			Provider: flags.provider,
+			Timeout:  flags.timeout,
 			JSON:     flags.json,
 			Events:   flags.events,
 		}, stdout, stderr)

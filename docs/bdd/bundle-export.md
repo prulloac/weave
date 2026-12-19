@@ -40,6 +40,23 @@ whose bodies stay sealed.
 - **When** I re-ingest the exported directory
 - **Then** concepts are readable and decryptable
 
+### Scenario: Raw export records each blob in the manifest
+
+- **Given** an indexed binary blob
+- **When** I run raw export
+- **Then** `weave-export.json` includes its path, media type, body form, codec, hash, sizes and content metadata
+
+Executable coverage: `TestExportRawBlobManifestRecordsMetadata`.
+
+### Scenario: Missing or corrupt stored codec fails export before writing
+
+- **Given** a stored blob whose codec is unavailable or whose compressed bytes are corrupt
+- **When** I run raw export
+- **Then** the command fails with `CODEC_UNAVAILABLE` or `BODY_DECODE_FAILED`
+- **And** no target or completion marker is written
+
+Executable coverage: `TestExportStoredCodecFailureFailsBeforeWriting`, `TestExportCorruptBlobFailsBeforeWriting`.
+
 ---
 
 ## Feature: Encrypted Export
@@ -85,6 +102,24 @@ whose bodies stay sealed.
 - **Then** the command exits `2`
 - **When** I add `--force`
 - **Then** the export succeeds
+
+### Scenario: A failed forced export leaves no completion marker
+
+- **Given** an existing target with an old `weave-export.json`
+- **When** I run a forced export that fails after writing files
+- **Then** the old marker is removed and no new marker is written
+
+Executable coverage: `TestExportFailureLeavesNoCompletionMarker`.
+
+### Scenario: A foreign export target requires force
+
+- **Given** a target whose `weave-export.json` names another source
+- **When** I export without `--force`
+- **Then** the command exits `2` with `INVALID_REQUEST`
+- **When** I add `--force`
+- **Then** the export replaces the marker
+
+Executable coverage: `TestExportForeignMarkerRequiresForce`.
 
 ### Scenario: Format is required
 
