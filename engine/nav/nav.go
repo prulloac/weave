@@ -71,6 +71,7 @@ func List(bundle *contractv1.Bundle, filters ListFilters) []contractv1.ListResul
 			Title:       title,
 			Path:        concept.Path,
 			Type:        concept.Type,
+			Origin:      concept.Origin,
 			Keywords:    concept.Keywords,
 			Status:      concept.Status,
 			Tags:        concept.Tags,
@@ -141,15 +142,21 @@ func Show(bundle *contractv1.Bundle, nodeGraph *graph.Graph, target string) (*co
 	if size == 0 && kind == "document" {
 		size = int64(len(concept.Body))
 	}
+	var frontmatter map[string]any
+	if concept.Origin == "inline" {
+		frontmatter = concept.Frontmatter
+	}
 	return &contractv1.ShowResult{
 		ID:              concept.ID,
 		Path:            concept.Path,
 		Type:            concept.Type,
+		Origin:          concept.Origin,
 		Keywords:        concept.Keywords,
 		Title:           concept.Title,
 		Description:     concept.Description,
 		Tags:            concept.Tags,
 		Status:          concept.Status,
+		Frontmatter:     frontmatter,
 		Body:            concept.Body,
 		Links:           links,
 		Backlinks:       backlinks,

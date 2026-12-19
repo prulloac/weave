@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"errors"
+	"os"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine"
@@ -37,6 +38,41 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	}
 	codec := request.Codec
 	if request.DryRun {
+		dbPath, err := resolveDBPath(request.DB)
+		if err != nil {
+			return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
+		}
+		absRoot := absoluteRoot(request.Path)
+		exists, isDir, statErr := statBundleRoot(absRoot)
+		if statErr != nil {
+			if errors.Is(statErr, os.ErrPermission) {
+				return failure(contractv1.ErrPermissionDenied, "permission denied: "+statErr.Error(), map[string]any{"path": request.Path})
+			}
+			return failure(contractv1.ErrInvalidRoot, "cannot open bundle: "+statErr.Error(), map[string]any{"path": request.Path})
+		}
+		if exists && !isDir {
+			return failure(contractv1.ErrInvalidRoot, "bundle root is not a directory: "+absRoot, map[string]any{"path": request.Path})
+		}
+		if !exists && existingBundleHasInline(ctx, request.DB, absRoot) {
+			store, err := sqlitestore.OpenExisting(dbPath)
+			if err == nil {
+				bundle, loadErr := store.LoadBundle(ctx, absRoot)
+				store.Close()
+				if loadErr == nil {
+					eng := engine.FromBundle(bundle)
+					defer eng.Close()
+					return success(contractv1.IngestReport{
+						DB:        dbPath,
+						Bundle:    bundle.Root,
+						Mode:      mode,
+						Documents: len(bundle.Concepts),
+						Edges:     len(graph.SortedEdges(eng.Graph())),
+						Warnings:  len(bundle.Validation.Warnings),
+						DryRun:    true,
+					})
+				}
+			}
+		}
 		options := e.Options
 		options.Permissive = permissive
 		eng, err := engine.Open(ctx, request.Path, options)
@@ -45,10 +81,6 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 			return failure(code, message, map[string]any{"path": request.Path})
 		}
 		defer eng.Close()
-		dbPath, err := resolveDBPath(request.DB)
-		if err != nil {
-			return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
-		}
 		bundle := eng.Bundle()
 		return success(contractv1.IngestReport{
 			DB:        dbPath,
@@ -66,6 +98,25 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 			"extension": request.Enricher,
 		})
 	}
+	absRoot := absoluteRoot(request.Path)
+	exists, isDir, statErr := statBundleRoot(absRoot)
+	if statErr != nil {
+		if errors.Is(statErr, os.ErrPermission) {
+			return failure(contractv1.ErrPermissionDenied, "permission denied: "+statErr.Error(), map[string]any{"path": request.Path})
+		}
+		return failure(contractv1.ErrInvalidRoot, "cannot open bundle: "+statErr.Error(), map[string]any{"path": request.Path})
+	}
+	if exists && !isDir {
+		return failure(contractv1.ErrInvalidRoot, "bundle root is not a directory: "+absRoot, map[string]any{"path": request.Path})
+	}
+	missingRootInline := false
+	if !exists {
+		if existingBundleHasInline(ctx, request.DB, absRoot) {
+			missingRootInline = true
+		} else {
+			return failure(contractv1.ErrInvalidRoot, "path does not exist: "+request.Path, map[string]any{"path": request.Path})
+		}
+	}
 	options := e.Options
 	options.Permissive = permissive
 	if request.Source != nil {
@@ -73,14 +124,25 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		// repository README is represented by the synthetic _repo node.
 		options.Permissive = true
 	}
-	eng, err := engine.Open(ctx, request.Path, options)
-	if err != nil {
-		code, message := mapOpenError(err)
-		return failure(code, message, map[string]any{"path": request.Path})
+	var eng *engine.Engine
+	if missingRootInline {
+		eng = engine.FromBundle(&contractv1.Bundle{
+			Root:       absRoot,
+			Concepts:   []contractv1.OkfConcept{},
+			Validation: contractv1.Validation{Valid: true, Concepts: []contractv1.ConceptValidation{}, Warnings: []string{"empty bundle: no markdown files found"}},
+		})
+	} else {
+		eng, err = engine.Open(ctx, request.Path, options)
+		if err != nil {
+			code, message := mapOpenError(err)
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
 	}
 	defer eng.Close()
-	if code, message, failed := e.typeSchemaFailure(request.Path, eng.Bundle(), request.Permissive); failed {
-		return failure(code, message, map[string]any{"path": request.Path})
+	if !missingRootInline {
+		if code, message, failed := e.typeSchemaFailure(request.Path, eng.Bundle(), request.Permissive); failed {
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
 	}
 
 	dbPath, err := resolveDBPath(request.DB)
@@ -138,7 +200,7 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		})
 	}
 	scannedConcepts := []contractv1.OkfConcept{}
-	if len(assetTypes) > 0 {
+	if len(assetTypes) > 0 && !missingRootInline {
 		scanned, err := assets.Scan(ctx, request.Path, assets.Filter{Types: assetTypes})
 		if err != nil {
 			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
@@ -148,7 +210,7 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		eng.Bundle().Validation.Warnings = append(eng.Bundle().Validation.Warnings, scanned.Warnings...)
 	}
 	projectArtifacts := []extensions.SyntheticArtifact{}
-	if projectMode {
+	if projectMode && !missingRootInline {
 		artifacts, err := e.applyProjectAnalysis(ctx, request, projectExt, eng, scannedConcepts)
 		if err != nil {
 			if request.Permissive {
@@ -189,6 +251,18 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 		report, err = store.Ingest(ctx, eng.Bundle(), sqlitestore.IngestOptions{Mode: mode, Codec: codec, CodecSet: request.CodecSet, AssetTypes: assetTypes, Enricher: enricher, Embedder: embedder, Tokenizer: tokenizer, Provider: provider, Artifacts: artifacts, RelationDefaults: sourceRelationDefaults(request.Source)})
 	}
 	if err != nil {
+		if envelope, ok := conflictFailure(err, map[string]any{
+			"path": request.Path,
+			"db":   dbPath,
+		}); ok {
+			return envelope
+		}
+		if errors.Is(err, os.ErrPermission) {
+			return failure(contractv1.ErrPermissionDenied, "permission denied: "+err.Error(), map[string]any{
+				"path": request.Path,
+				"db":   dbPath,
+			})
+		}
 		if errors.Is(err, privacy.ErrKeyUnavailable) {
 			return failure(contractv1.ErrPrivacyKey, err.Error(), map[string]any{
 				"path": request.Path,
@@ -250,7 +324,55 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		mode = "permissive"
 	}
 
+	absRoot := absoluteRoot(request.Path)
+	rootExists, rootIsDir, statErr := statBundleRoot(absRoot)
+	if statErr != nil {
+		if errors.Is(statErr, os.ErrPermission) {
+			return failure(contractv1.ErrPermissionDenied, "permission denied: "+statErr.Error(), map[string]any{"path": request.Path})
+		}
+		return failure(contractv1.ErrInvalidRoot, "cannot open bundle: "+statErr.Error(), map[string]any{"path": request.Path})
+	}
+	if rootExists && !rootIsDir {
+		return failure(contractv1.ErrInvalidRoot, "bundle root is not a directory: "+absRoot, map[string]any{"path": request.Path})
+	}
+	missingRoot := !rootExists
+	if missingRoot {
+		has, err := store.HasBundle(ctx, absRoot)
+		if err != nil {
+			code, message := mapStorageError(err)
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
+		if !has {
+			return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+				"path": request.Path,
+			})
+		}
+		inlineCount, err := store.InlineDocumentCount(ctx, absRoot)
+		if err != nil {
+			code, message := mapStorageError(err)
+			return failure(code, message, map[string]any{"path": request.Path})
+		}
+		if inlineCount == 0 {
+			return failure(contractv1.ErrInvalidRoot, "path does not exist: "+request.Path, map[string]any{"path": request.Path})
+		}
+	}
+
 	if request.DryRun {
+		if missingRoot {
+			bundle, err := store.LoadBundle(ctx, absRoot)
+			if err != nil {
+				code, message := mapStorageError(err)
+				return failure(code, message, map[string]any{"path": request.Path})
+			}
+			return success(contractv1.SyncReport{
+				DB:        dbPath,
+				Bundle:    bundle.Root,
+				Mode:      mode,
+				Documents: len(bundle.Concepts),
+				Warnings:  len(bundle.Validation.Warnings),
+				DryRun:    true,
+			})
+		}
 		options := e.Options
 		options.Permissive = request.Permissive
 		eng, err := engine.Open(ctx, request.Path, options)
@@ -336,7 +458,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 	}
 	projectConcepts := []contractv1.OkfConcept{}
 	projectArtifacts := []extensions.SyntheticArtifact{}
-	if projectMode && len(assetTypes) > 0 {
+	if projectMode && len(assetTypes) > 0 && !missingRoot {
 		scanned, err := assets.Scan(ctx, request.Path, assets.Filter{Types: assetTypes})
 		if err != nil {
 			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
@@ -412,6 +534,12 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 			return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
 				"path": request.Path,
 			})
+		}
+		if envelope, ok := conflictFailure(err, map[string]any{
+			"path": request.Path,
+			"db":   dbPath,
+		}); ok {
+			return envelope
 		}
 		if errors.Is(err, privacy.ErrKeyUnavailable) {
 			return failure(contractv1.ErrPrivacyKey, err.Error(), map[string]any{

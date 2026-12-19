@@ -32,6 +32,7 @@ var operationDescriptors = []contractv1.OperationDescriptor{
 	{Op: contractv1.OpRebuild, Fields: []string{"path", "db", "strict", "codec"}, Result: "IngestReport"},
 	{Op: contractv1.OpSync, Fields: []string{"path", "db", "strict", "permissive", "codec"}, Result: "SyncReport"},
 	{Op: contractv1.OpMv, Fields: []string{"path", "from", "to", "dry_run"}, Result: "MoveResult"},
+	{Op: contractv1.OpStore, Fields: []string{"path", "db", "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter"}, Result: "StoreResult"},
 	{Op: contractv1.OpExtensions, Fields: []string{"path"}, Result: "ExtensionList"},
 	{Op: contractv1.OpCodecs, Fields: []string{"path"}, Result: "CodecList"},
 	{Op: contractv1.OpExport, Fields: []string{"path", "out", "format", "key_id", "db", "force", "confirmed"}, Result: "ExportReport"},
@@ -43,6 +44,7 @@ var operationErrors = []contractv1.ErrorCode{
 	contractv1.ErrPermissionDenied,
 	contractv1.ErrParseError,
 	contractv1.ErrConceptNotFound,
+	contractv1.ErrDocumentIDConflict,
 	contractv1.ErrDestinationExists,
 	contractv1.ErrMoveFailed,
 	contractv1.ErrPathNotFound,
@@ -112,6 +114,7 @@ var preflightHandlers = map[contractv1.OperationName]operationHandler{
 	contractv1.OpExtensions: (*Executor).extensionList,
 	contractv1.OpCodecs:     (*Executor).codecList,
 	contractv1.OpExport:     (*Executor).export,
+	contractv1.OpStore:      (*Executor).store,
 }
 
 var requestHandlers = map[contractv1.OperationName]operationHandler{

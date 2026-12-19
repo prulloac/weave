@@ -18,6 +18,7 @@ var errorPolicies = map[contractv1.ErrorCode]errorPolicy{
 	contractv1.ErrPermissionDenied:      {3, "check file and directory permissions"},
 	contractv1.ErrParseError:            {1, "run `weave parse <path>` for validation details"},
 	contractv1.ErrConceptNotFound:       {1, "run `weave list <path>` to see available ids"},
+	contractv1.ErrDocumentIDConflict:    {1, "use a different id or remove the conflicting source file"},
 	contractv1.ErrPathNotFound:          {1, "verify both ids and the links between them"},
 	contractv1.ErrBundleNotIndexed:      {1, "run `weave ingest <path>` first"},
 	contractv1.ErrPrivacyDirective:      {1, "run `weave parse <path>` for directive warnings"},

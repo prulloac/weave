@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path"
+	"strings"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine/move"
@@ -13,6 +15,14 @@ import (
 // move implements `weave mv`: plan the file rewrites, apply them, then update the index in one
 // transaction. A failed index update restores every touched file.
 func (e *Executor) move(ctx context.Context, request contractv1.OperationRequest) any {
+	if inlineID, field, ok := e.inlineMoveTarget(ctx, request); ok {
+		return failure(contractv1.ErrInvalidRequest, "cannot move inline document: "+inlineID, map[string]any{
+			"from":   request.From,
+			"to":     request.To,
+			"id":     inlineID,
+			"target": field,
+		})
+	}
 	plan, err := move.Build(request.Path, request.From, request.To)
 	if err != nil {
 		return moveFailure(err, request)
@@ -59,12 +69,72 @@ func (e *Executor) move(ctx context.Context, request contractv1.OperationRequest
 		return err
 	})
 	if applyErr != nil {
+		if envelope, ok := conflictFailure(applyErr, map[string]any{
+			"from": plan.From,
+			"to":   plan.To,
+		}); ok {
+			return envelope
+		}
 		return failure(contractv1.ErrMoveFailed, applyErr.Error(), map[string]any{
 			"from": plan.From,
 			"to":   plan.To,
 		})
 	}
 	return success(result)
+}
+
+func (e *Executor) inlineMoveTarget(ctx context.Context, request contractv1.OperationRequest) (string, string, bool) {
+	dbPath, err := resolveDBPath(request.DB)
+	if err != nil {
+		return "", "", false
+	}
+	if dbPath != ":memory:" {
+		if _, err := os.Stat(dbPath); err != nil {
+			return "", "", false
+		}
+	}
+	store, err := sqlitestore.OpenExisting(dbPath)
+	if err != nil {
+		return "", "", false
+	}
+	defer store.Close()
+	has, err := store.HasBundle(ctx, request.Path)
+	if err != nil || !has {
+		return "", "", false
+	}
+	for _, candidate := range []struct {
+		field string
+		value string
+	}{
+		{"from", request.From},
+		{"to", request.To},
+	} {
+		cleaned := cleanMoveCandidate(candidate.value)
+		if cleaned == "" {
+			continue
+		}
+		if id, ok, err := store.InlineDocumentID(ctx, request.Path, cleaned); err == nil && ok {
+			return id, candidate.field, true
+		}
+	}
+	return "", "", false
+}
+
+func cleanMoveCandidate(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	value = strings.ReplaceAll(value, "\\", "/")
+	value = strings.TrimPrefix(value, "./")
+	if value == "" || strings.HasPrefix(value, "/") {
+		return ""
+	}
+	cleaned := path.Clean(value)
+	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return ""
+	}
+	return cleaned
 }
 
 func moveFailure(err error, request contractv1.OperationRequest) any {

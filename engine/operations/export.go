@@ -290,7 +290,12 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 			cleanup()
 			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"concept": concept.ID})
 		}
-		content := renderExportDocument(frontmatter, body)
+		var content string
+		if concept.Origin == "inline" {
+			content = renderExportDocumentExact(frontmatter, body)
+		} else {
+			content = renderExportDocument(frontmatter, body)
+		}
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			cleanup()
 			return failure(contractv1.ErrInternal, err.Error(), nil)
@@ -502,6 +507,20 @@ func exportPath(target, conceptPath string) (string, error) {
 }
 
 func renderExportDocument(frontmatter map[string]any, body string) string {
+	content := renderExportDocumentExact(frontmatter, "")
+	var builder strings.Builder
+	builder.WriteString(content)
+	if !strings.HasPrefix(body, "\n") {
+		builder.WriteString("\n")
+	}
+	builder.WriteString(body)
+	if !strings.HasSuffix(body, "\n") {
+		builder.WriteString("\n")
+	}
+	return builder.String()
+}
+
+func renderExportDocumentExact(frontmatter map[string]any, body string) string {
 	var builder strings.Builder
 	builder.WriteString("---\n")
 	keys := make([]string, 0, len(frontmatter))
@@ -513,78 +532,110 @@ func renderExportDocument(frontmatter map[string]any, body string) string {
 		writeYAMLValue(&builder, key, frontmatter[key])
 	}
 	builder.WriteString("---\n")
-	if !strings.HasPrefix(body, "\n") {
-		builder.WriteString("\n")
-	}
 	builder.WriteString(body)
-	if !strings.HasSuffix(body, "\n") {
-		builder.WriteString("\n")
-	}
 	return builder.String()
 }
 
 func writeYAMLValue(builder *strings.Builder, key string, value any) {
+	writeYAMLKeyValue(builder, "", key, value)
+}
+
+func writeYAMLKeyValue(builder *strings.Builder, indent, key string, value any) {
 	switch typed := value.(type) {
-	case string:
-		fmt.Fprintf(builder, "%s: %q\n", key, typed)
-	case []string:
-		fmt.Fprintf(builder, "%s:\n", key)
-		for _, entry := range typed {
-			fmt.Fprintf(builder, "  - %q\n", entry)
-		}
-	case []any:
-		fmt.Fprintf(builder, "%s:\n", key)
-		for _, entry := range typed {
-			if text, ok := entry.(string); ok {
-				fmt.Fprintf(builder, "  - %q\n", text)
-			}
-		}
 	case map[string]any:
-		fmt.Fprintf(builder, "%s:\n", key)
-		nested := make([]string, 0, len(typed))
-		for nestedKey := range typed {
-			nested = append(nested, nestedKey)
+		if len(typed) == 0 {
+			fmt.Fprintf(builder, "%s%s: {}\n", indent, key)
+			return
 		}
-		sortStrings(nested)
-		for _, nestedKey := range nested {
-			writeNestedYAML(builder, "  ", nestedKey, typed[nestedKey])
+		fmt.Fprintf(builder, "%s%s:\n", indent, key)
+		writeYAMLMapping(builder, indent+"  ", typed)
+	case []string:
+		items := make([]any, len(typed))
+		for index, item := range typed {
+			items[index] = item
 		}
-	case bool:
-		fmt.Fprintf(builder, "%s: %t\n", key, typed)
-	case float64:
-		fmt.Fprintf(builder, "%s: %v\n", key, typed)
-	case int:
-		fmt.Fprintf(builder, "%s: %d\n", key, typed)
+		writeYAMLSequenceKey(builder, indent, key, items)
+	case []any:
+		writeYAMLSequenceKey(builder, indent, key, typed)
 	default:
-		fmt.Fprintf(builder, "%s: %q\n", key, fmt.Sprint(typed))
+		fmt.Fprintf(builder, "%s%s: %s\n", indent, key, yamlScalar(value))
 	}
 }
 
-func writeNestedYAML(builder *strings.Builder, indent, key string, value any) {
-	switch typed := value.(type) {
-	case string:
-		fmt.Fprintf(builder, "%s%s: %q\n", indent, key, typed)
-	case bool:
-		fmt.Fprintf(builder, "%s%s: %t\n", indent, key, typed)
-	case []any:
-		fmt.Fprintf(builder, "%s%s:\n", indent, key)
-		for _, entry := range typed {
-			if text, ok := entry.(string); ok {
-				fmt.Fprintf(builder, "%s  - %q\n", indent, text)
+func writeYAMLMapping(builder *strings.Builder, indent string, value map[string]any) {
+	keys := make([]string, 0, len(value))
+	for key := range value {
+		keys = append(keys, key)
+	}
+	sortStrings(keys)
+	for _, key := range keys {
+		writeYAMLKeyValue(builder, indent, key, value[key])
+	}
+}
+
+func writeYAMLSequenceKey(builder *strings.Builder, indent, key string, items []any) {
+	if len(items) == 0 {
+		fmt.Fprintf(builder, "%s%s: []\n", indent, key)
+		return
+	}
+	fmt.Fprintf(builder, "%s%s:\n", indent, key)
+	writeYAMLSequence(builder, indent+"  ", items)
+}
+
+func writeYAMLSequence(builder *strings.Builder, indent string, items []any) {
+	for _, item := range items {
+		switch typed := item.(type) {
+		case map[string]any:
+			if len(typed) == 0 {
+				fmt.Fprintf(builder, "%s- {}\n", indent)
+				continue
 			}
+			fmt.Fprintf(builder, "%s-\n", indent)
+			writeYAMLMapping(builder, indent+"  ", typed)
+		case []any:
+			if len(typed) == 0 {
+				fmt.Fprintf(builder, "%s- []\n", indent)
+				continue
+			}
+			fmt.Fprintf(builder, "%s-\n", indent)
+			writeYAMLSequence(builder, indent+"  ", typed)
+		case []string:
+			if len(typed) == 0 {
+				fmt.Fprintf(builder, "%s- []\n", indent)
+				continue
+			}
+			items := make([]any, len(typed))
+			for index, entry := range typed {
+				items[index] = entry
+			}
+			fmt.Fprintf(builder, "%s-\n", indent)
+			writeYAMLSequence(builder, indent+"  ", items)
+		default:
+			fmt.Fprintf(builder, "%s- %s\n", indent, yamlScalar(item))
 		}
-	case map[string]any:
-		fmt.Fprintf(builder, "%s%s:\n", indent, key)
-		nested := make([]string, 0, len(typed))
-		for nestedKey := range typed {
-			nested = append(nested, nestedKey)
-		}
-		sortStrings(nested)
-		for _, nestedKey := range nested {
-			writeNestedYAML(builder, indent+"  ", nestedKey, typed[nestedKey])
-		}
+	}
+}
+
+func yamlScalar(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return "null"
+	case string:
+		return fmt.Sprintf("%q", typed)
+	case bool:
+		return fmt.Sprintf("%t", typed)
+	case float64:
+		return fmt.Sprintf("%v", typed)
+	case float32:
+		return fmt.Sprintf("%v", typed)
+	case int:
+		return fmt.Sprintf("%d", typed)
+	case int64:
+		return fmt.Sprintf("%d", typed)
+	case json.Number:
+		return string(typed)
 	default:
-		fmt.Fprintf(builder, "%s%s: %q\n", indent, key, fmt.Sprint(typed))
+		return fmt.Sprintf("%q", fmt.Sprint(typed))
 	}
 }
 

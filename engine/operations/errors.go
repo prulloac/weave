@@ -7,6 +7,7 @@ import (
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine/codecs"
 	"github.com/prulloac/weave/engine/extensions"
+	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
 type errorDomain int
@@ -30,6 +31,7 @@ type errorMapping struct {
 var operationErrorMappings = []errorMapping{
 	{domainStorage, os.ErrPermission, contractv1.ErrPermissionDenied, "permission denied: "},
 	{domainStorage, os.ErrNotExist, contractv1.ErrInvalidRequest, "database does not exist: "},
+	{domainStorage, sqlitestore.ErrDocumentIDConflict, contractv1.ErrDocumentIDConflict, ""},
 	{domainOpen, os.ErrPermission, contractv1.ErrPermissionDenied, "permission denied: "},
 	{domainOpen, os.ErrNotExist, contractv1.ErrInvalidRoot, "path does not exist: "},
 	{domainExtension, extensions.ErrNotFound, contractv1.ErrExtensionMissing, ""},
