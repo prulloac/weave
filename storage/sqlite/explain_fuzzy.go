@@ -23,55 +23,55 @@ func (s *Store) ExplainFuzzy(
 	if len(queryTokens) == 0 {
 		return contractv1.ExplainFuzzy{}, search.ErrEmptyQuery
 	}
-	documentIDs, err := s.searchDocumentIDs(ctx, root)
+	data, err := s.loadFuzzyQuery(ctx, root, queryTokens)
 	if err != nil {
 		return contractv1.ExplainFuzzy{}, err
 	}
-	documentIndex := sort.SearchStrings(documentIDs, target)
-	if documentIndex >= len(documentIDs) || documentIDs[documentIndex] != target {
+	documentIndex := sort.SearchStrings(data.ids, target)
+	if documentIndex >= len(data.ids) || data.ids[documentIndex] != target {
 		return contractv1.ExplainFuzzy{}, search.ErrConceptNotFound
 	}
-	vocabulary, err := s.searchVocabulary(ctx, root)
-	if err != nil {
-		return contractv1.ExplainFuzzy{}, err
-	}
-	if len(vocabulary) == 0 {
+	if !data.hasVocabulary {
 		return contractv1.ExplainFuzzy{}, ErrSearchIndexUnavailable
 	}
+	return s.explainFuzzyFromData(ctx, root, data, target, documentIndex)
+}
 
+func (s *Store) explainFuzzyFromData(
+	ctx context.Context,
+	root string,
+	data *fuzzyQueryData,
+	target string,
+	documentIndex int,
+) (contractv1.ExplainFuzzy, error) {
 	fields := []contractv1.SearchField{
 		contractv1.FieldTitle,
 		contractv1.FieldDescription,
 		contractv1.FieldBody,
 	}
-	candidates := fuzzyCandidateScores(vocabulary, queryTokens, fields)
-	postings, err := s.searchPostingsFor(ctx, root, candidates)
-	if err != nil {
-		return contractv1.ExplainFuzzy{}, err
-	}
+	targetIndex := int32(documentIndex)
 	fieldScores := make([]float64, len(fields))
 	fieldTokens := make([][]string, len(fields))
 	evidence := make([]contractv1.ExplainFuzzyToken, 0)
-	targetIndex := int32(documentIndex)
-
 	for fieldIndex, field := range fields {
-		values := make([]float64, len(queryTokens))
-		tokens := make([]string, len(queryTokens))
-		for queryPosition, queryToken := range queryTokens {
+		values := make([]float64, len(data.queryTokens))
+		tokens := make([]string, len(data.queryTokens))
+		for position, queryToken := range data.queryTokens {
 			bestSimilarity := 0.0
 			bestToken := ""
-			for token, similarities := range candidates[string(field)] {
-				similarity := similarities[queryPosition]
-				if similarity == 0 || !containsPosting(postings[string(field)][token], targetIndex) {
+			for token, similarities := range data.sims[string(field)] {
+				similarity := similarities[position]
+				if similarity == 0 || similarity <= bestSimilarity {
 					continue
 				}
-				if similarity > bestSimilarity {
-					bestSimilarity = similarity
-					bestToken = token
+				if !containsPosting(data.postings[string(field)][token], targetIndex) {
+					continue
 				}
+				bestSimilarity = similarity
+				bestToken = token
 			}
-			values[queryPosition] = bestSimilarity
-			tokens[queryPosition] = bestToken
+			values[position] = bestSimilarity
+			tokens[position] = bestToken
 			if bestSimilarity > 0 {
 				evidence = append(evidence, contractv1.ExplainFuzzyToken{
 					QueryToken:   queryToken,
@@ -86,7 +86,7 @@ func (s *Store) ExplainFuzzy(
 		for _, value := range values {
 			score += value
 		}
-		fieldScores[fieldIndex] = score / float64(len(queryTokens))
+		fieldScores[fieldIndex] = score / float64(len(data.queryTokens))
 	}
 
 	explainFields := make([]contractv1.ExplainFuzzyField, 0, len(fields))

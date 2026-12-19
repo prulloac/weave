@@ -1,0 +1,419 @@
+package mcp
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+
+	contractv1 "github.com/prulloac/weave/contract/v1"
+)
+
+// Call dispatches one tool invocation.
+func (s *Server) Call(ctx context.Context, name string, arguments map[string]any) (any, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if arguments == nil {
+		arguments = map[string]any{}
+	}
+
+	var request contractv1.OperationRequest
+	switch name {
+	case "weave_sources":
+		return s.sourceList(ctx), nil
+	case "weave_store":
+		if !s.allowWrite {
+			return nil, &Error{
+				Code:    contractv1.ErrInvalidRequest,
+				Message: "unknown tool: " + name,
+			}
+		}
+		return s.callStore(ctx, arguments)
+	case "weave_contract":
+		request = contractv1.OperationRequest{Op: contractv1.OpContract}
+	case "weave_search":
+		query, err := requiredString(arguments, "query")
+		if err != nil {
+			return nil, err
+		}
+		mode, err := optionalString(arguments, "mode")
+		if err != nil {
+			return nil, err
+		}
+		topK, err := s.topKArgument(arguments)
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{
+			Op:    contractv1.OpSearch,
+			Query: query,
+			Mode:  contractv1.SearchMode(mode),
+			TopK:  topK,
+		}
+	case "weave_explain":
+		query, err := requiredString(arguments, "query")
+		if err != nil {
+			return nil, err
+		}
+		id, err := optionalString(arguments, "id")
+		if err != nil {
+			return nil, err
+		}
+		mode, err := optionalString(arguments, "mode")
+		if err != nil {
+			return nil, err
+		}
+		topK, err := s.topKArgument(arguments)
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{
+			Op:     contractv1.OpExplain,
+			Query:  query,
+			Target: id,
+			Mode:   contractv1.SearchMode(mode),
+			TopK:   topK,
+		}
+	case "weave_relate":
+		id, err := requiredString(arguments, "id")
+		if err != nil {
+			return nil, err
+		}
+		depth, err := optionalInt(arguments, "depth")
+		if err != nil {
+			return nil, err
+		}
+		direction, err := optionalString(arguments, "direction")
+		if err != nil {
+			return nil, err
+		}
+		relations, err := optionalRelations(arguments, "relations")
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{
+			Op:        contractv1.OpRelate,
+			Target:    id,
+			Depth:     depth,
+			Direction: contractv1.RelateDirection(direction),
+			Relations: relations,
+		}
+	case "weave_audit":
+		failOn, err := optionalString(arguments, "fail_on")
+		if err != nil {
+			return nil, err
+		}
+		verifyKeys, err := optionalBool(arguments, "verify_keys")
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{
+			Op:         contractv1.OpAudit,
+			FailOn:     contractv1.AuditFailOn(failOn),
+			VerifyKeys: verifyKeys,
+		}
+	case "weave_list":
+		types, err := optionalStringSlice(arguments, "types")
+		if err != nil {
+			return nil, err
+		}
+		tags, err := optionalStringSlice(arguments, "tags")
+		if err != nil {
+			return nil, err
+		}
+		status, err := optionalString(arguments, "status")
+		if err != nil {
+			return nil, err
+		}
+		limit, err := optionalInt(arguments, "limit")
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{
+			Op:     contractv1.OpList,
+			Types:  types,
+			Tags:   tags,
+			Status: status,
+			Limit:  limit,
+		}
+	case "weave_show", "weave_backlinks":
+		id, err := requiredString(arguments, "id")
+		if err != nil {
+			return nil, err
+		}
+		op := contractv1.OpShow
+		decrypt := false
+		if name == "weave_backlinks" {
+			op = contractv1.OpBacklinks
+		} else {
+			decrypt = s.allowSensitive
+		}
+		request = contractv1.OperationRequest{Op: op, Target: id, Decrypt: decrypt}
+	case "weave_path":
+		from, err := requiredString(arguments, "from")
+		if err != nil {
+			return nil, err
+		}
+		to, err := requiredString(arguments, "to")
+		if err != nil {
+			return nil, err
+		}
+		relations, err := optionalRelations(arguments, "relations")
+		if err != nil {
+			return nil, err
+		}
+		request = contractv1.OperationRequest{Op: contractv1.OpPath, From: from, To: to, Relations: relations}
+	default:
+		return nil, &Error{
+			Code:    contractv1.ErrInvalidRequest,
+			Message: "unknown tool: " + name,
+		}
+	}
+
+	request.Path = s.bundle
+	request.DB = s.db
+	request.NoDB = s.db == ""
+
+	if name != "weave_contract" {
+		sourceName, err := optionalString(arguments, "source")
+		if err != nil {
+			return nil, err
+		}
+		if sourceName != "" {
+			path, ok := s.servedSourcePath(sourceName)
+			if !ok {
+				message := "unknown source: " + sourceName
+				if _, exists := s.sourcePaths[sourceName]; exists {
+					message = "source is not active: " + sourceName
+				}
+				return nil, &Error{
+					Code:    contractv1.ErrInvalidRequest,
+					Message: message,
+				}
+			}
+			request.Path = path
+			request.Sources = nil
+			request.Target = stripSourcePrefix(request.Target, sourceName)
+			request.From = stripSourcePrefix(request.From, sourceName)
+			request.To = stripSourcePrefix(request.To, sourceName)
+			value, err := s.execute(ctx, request)
+			if err != nil {
+				return nil, err
+			}
+			return annotateResult(value, sourceName), nil
+		}
+		if s.workspace || len(s.sources) > 1 {
+			served := s.servedSources()
+			if len(served) == 0 {
+				return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "no active sources"}
+			}
+			request.Path = served[0].Path
+			request.Sources = served
+		}
+	}
+
+	return s.execute(ctx, request)
+}
+func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, error) {
+	for name := range arguments {
+		switch name {
+		case "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter":
+		default:
+			return nil, invalid("unknown argument for weave_store: " + name)
+		}
+	}
+	content, err := requiredString(arguments, "content")
+	if err != nil {
+		return nil, err
+	}
+	storeType, err := requiredString(arguments, "type")
+	if err != nil {
+		return nil, err
+	}
+	keywords, err := requiredStringSlice(arguments, "keywords")
+	if err != nil {
+		return nil, err
+	}
+	id, err := optionalString(arguments, "id")
+	if err != nil {
+		return nil, err
+	}
+	if raw, ok := arguments["id"]; ok && raw != nil && id == "" {
+		return nil, invalid("id must not be empty")
+	}
+	title, err := optionalStringPointer(arguments, "title")
+	if err != nil {
+		return nil, err
+	}
+	description, err := optionalStringPointer(arguments, "description")
+	if err != nil {
+		return nil, err
+	}
+	tags, err := optionalStringSlice(arguments, "tags")
+	if err != nil {
+		return nil, err
+	}
+	status, err := optionalString(arguments, "status")
+	if err != nil {
+		return nil, err
+	}
+	if raw, ok := arguments["status"]; ok && raw != nil && status == "" {
+		return nil, invalid("status must be draft, stable or deprecated")
+	}
+	var frontmatter json.RawMessage
+	if raw, ok := arguments["frontmatter"]; ok {
+		object, ok := raw.(map[string]any)
+		if !ok {
+			return nil, invalid("frontmatter must be an object")
+		}
+		data, err := json.Marshal(object)
+		if err != nil {
+			return nil, invalid("frontmatter must be a JSON object")
+		}
+		frontmatter = data
+	}
+	request := contractv1.OperationRequest{
+		Op:          contractv1.OpStore,
+		Path:        s.bundle,
+		DB:          s.db,
+		NoDB:        false,
+		ID:          id,
+		Type:        storeType,
+		Keywords:    keywords,
+		Content:     &content,
+		Title:       title,
+		Description: description,
+		Tags:        tags,
+		Status:      status,
+		Frontmatter: frontmatter,
+	}
+	return s.execute(ctx, request)
+}
+func optionalStringPointer(arguments map[string]any, name string) (*string, error) {
+	value, ok := arguments[name]
+	if !ok || value == nil {
+		return nil, nil
+	}
+	text, ok := value.(string)
+	if !ok {
+		return nil, invalid(name + " must be a string")
+	}
+	return &text, nil
+}
+func requiredStringSlice(arguments map[string]any, name string) ([]string, error) {
+	value, ok := arguments[name]
+	if !ok || value == nil {
+		return nil, invalid(name + " is required")
+	}
+	switch typed := value.(type) {
+	case []string:
+		result := make([]string, len(typed))
+		copy(result, typed)
+		return result, nil
+	case []any:
+		values := make([]string, 0, len(typed))
+		for _, entry := range typed {
+			text, ok := entry.(string)
+			if !ok {
+				return nil, invalid(name + " must be an array of strings")
+			}
+			values = append(values, text)
+		}
+		return values, nil
+	default:
+		return nil, invalid(name + " must be an array of strings")
+	}
+}
+func stripSourcePrefix(target, alias string) string {
+	prefix := alias + ":"
+	if strings.HasPrefix(target, prefix) {
+		return strings.TrimPrefix(target, prefix)
+	}
+	return target
+}
+func annotateResult(value any, alias string) any {
+	switch typed := value.(type) {
+	case *contractv1.ShowResult:
+		typed.Source = alias
+		if typed.ContentKind == "blob" {
+			typed.BlobURI = "weave://source/" + alias + "/blob/" + typed.ID
+		}
+	case *contractv1.PathResult:
+		typed.Source = alias
+	case contractv1.RelateResult:
+		typed.Source = alias
+		for index := range typed.Nodes {
+			typed.Nodes[index].Source = alias
+		}
+		return typed
+	case contractv1.ExplainResult:
+		typed.Source = alias
+		return typed
+	case contractv1.SearchResponse:
+		for index := range typed.Keyword {
+			typed.Keyword[index].Source = alias
+		}
+		for index := range typed.Fuzzy {
+			typed.Fuzzy[index].Source = alias
+		}
+		for index := range typed.Hybrid {
+			typed.Hybrid[index].Source = alias
+		}
+		for index := range typed.Lexical {
+			typed.Lexical[index].Source = alias
+		}
+		return typed
+	case []contractv1.ListResult:
+		for index := range typed {
+			typed[index].Source = alias
+		}
+		return typed
+	case contractv1.AuditReport:
+		for index := range typed.Findings {
+			typed.Findings[index].Source = alias
+		}
+		return typed
+	}
+	return value
+}
+func (s *Server) execute(ctx context.Context, request contractv1.OperationRequest) (any, error) {
+	if request.Path == "" {
+		request.Path = s.bundle
+	}
+	if request.Op == contractv1.OpStore {
+		if !s.allowWrite || s.db == "" {
+			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "weave_store is not enabled"}
+		}
+		request.DB = s.db
+		request.NoDB = false
+	} else {
+		request.DB = s.db
+		request.NoDB = s.db == ""
+	}
+	value := s.executor.Execute(ctx, request)
+	switch envelope := value.(type) {
+	case contractv1.SuccessEnvelope:
+		return s.sanitize(envelope.Result), nil
+	case contractv1.FailureEnvelope:
+		return nil, &Error{Code: envelope.Error.Code, Message: envelope.Error.Message}
+	default:
+		return nil, &Error{Code: contractv1.ErrInternal, Message: "internal tool error"}
+	}
+}
+
+// sanitize redacts untransformed tokenized/hashed bodies in in-memory mode,
+// where privacy directives are not applied by storage.
+func (s *Server) sanitize(value any) any {
+	if s.db != "" {
+		return value
+	}
+	view, ok := value.(*contractv1.ShowResult)
+	if !ok || view.Privacy == nil {
+		return value
+	}
+	switch view.Privacy.Policy {
+	case contractv1.PrivacyTokenize, contractv1.PrivacyHash, contractv1.PrivacyMixed:
+		view.Body = ""
+		view.Privacy.Redacted = true
+	}
+	return view
+}

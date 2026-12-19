@@ -22,6 +22,16 @@ type searchDocument struct {
 	Type  string
 }
 
+// fuzzyQueryData holds the persistent vocabulary, candidate similarities and
+// candidate postings needed by fuzzy search and explanation.
+type fuzzyQueryData struct {
+	queryTokens   []string
+	ids           []string
+	sims          map[string]map[string][]float64
+	postings      map[string]map[string][]int32
+	hasVocabulary bool
+}
+
 // FuzzyHits answers a fuzzy query from persistent token postings.
 func (s *Store) FuzzyHits(
 	ctx context.Context,
@@ -58,155 +68,241 @@ func (s *Store) FuzzyHitsWithFilters(
 	if len(queryTokens) == 0 {
 		return []contractv1.FuzzyHit{}, nil
 	}
-
-	documentIDs, err := s.searchDocumentIDs(ctx, root)
+	data, err := s.loadFuzzyQuery(ctx, root, queryTokens)
 	if err != nil {
 		return nil, err
 	}
-	metadata := make(map[string]search.FilterMeta, len(documentIDs))
-	if !filterSet.Empty() {
-		metadata, err = s.searchMetadata(ctx, root)
-		if err != nil {
-			return nil, err
-		}
+	if !data.hasVocabulary {
+		return nil, ErrSearchIndexUnavailable
+	}
+	return s.fuzzyHitsFromData(ctx, root, data, topK, filterSet)
+}
+
+func (s *Store) loadFuzzyQuery(
+	ctx context.Context,
+	root string,
+	queryTokens []string,
+) (*fuzzyQueryData, error) {
+	ids, err := s.searchDocumentIDs(ctx, root)
+	if err != nil {
+		return nil, err
 	}
 	vocabulary, err := s.searchVocabulary(ctx, root)
 	if err != nil {
 		return nil, err
 	}
-	if len(vocabulary) == 0 {
-		return nil, ErrSearchIndexUnavailable
+	data := &fuzzyQueryData{
+		queryTokens:   queryTokens,
+		ids:           ids,
+		sims:          make(map[string]map[string][]float64),
+		postings:      make(map[string]map[string][]int32),
+		hasVocabulary: len(vocabulary) > 0,
+	}
+	if !data.hasVocabulary {
+		return data, nil
 	}
 
+	profiles := make([]search.TokenProfile, len(queryTokens))
+	for position, token := range queryTokens {
+		profiles[position] = search.NewTokenProfile(token)
+	}
+	// The same token text scores identically in every field, so share the
+	// vector across fields instead of re-running similarity per column.
+	similarityCache := make(map[string][]float64)
 	fields := []contractv1.SearchField{
 		contractv1.FieldTitle,
 		contractv1.FieldDescription,
 		contractv1.FieldBody,
 	}
-	candidates := fuzzyCandidateScores(vocabulary, queryTokens, fields)
-	postings, err := s.searchPostingsFor(ctx, root, candidates)
+	for _, field := range fields {
+		candidates := make(map[string][]float64)
+		for _, token := range vocabulary[string(field)] {
+			values, cached := similarityCache[token]
+			if !cached {
+				values = fuzzyTokenSimilarities(profiles, token)
+				similarityCache[token] = values
+			}
+			if values != nil {
+				candidates[token] = values
+			}
+		}
+		data.sims[string(field)] = candidates
+	}
+	data.postings, err = s.searchPostingsFor(ctx, root, data.sims)
 	if err != nil {
 		return nil, err
 	}
+	return data, nil
+}
 
-	fieldScores := make([]map[int32][]float64, len(fields))
-	for index := range fieldScores {
-		fieldScores[index] = make(map[int32][]float64)
-	}
-	bodyTokens := make(map[int32][]string)
-	for fieldIndex, field := range fields {
-		for token, values := range candidates[string(field)] {
-			posting := postings[string(field)][token]
-			for queryPosition, similarity := range values {
-				if similarity == 0 {
-					continue
-				}
-				for _, documentIndex := range posting {
-					current := fieldScores[fieldIndex][documentIndex]
-					if len(current) == 0 {
-						current = make([]float64, len(queryTokens))
-					}
-					if similarity > current[queryPosition] {
-						current[queryPosition] = similarity
-						if field == contractv1.FieldBody {
-							bodyValues := bodyTokens[documentIndex]
-							if len(bodyValues) == 0 {
-								bodyValues = make([]string, len(queryTokens))
-							}
-							bodyValues[queryPosition] = token
-							bodyTokens[documentIndex] = bodyValues
-						}
-					}
-					fieldScores[fieldIndex][documentIndex] = current
-				}
-			}
-		}
-	}
-
-	seen := make(map[int32]bool)
-	for fieldIndex := range fields {
-		for documentIndex := range fieldScores[fieldIndex] {
-			seen[documentIndex] = true
-		}
-	}
-	results := make([]contractv1.FuzzyHit, 0, len(seen))
-	bodyTerms := make(map[string][]string)
-	for documentIndex := range seen {
-		if int(documentIndex) >= len(documentIDs) {
+func fuzzyTokenSimilarities(profiles []search.TokenProfile, token string) []float64 {
+	var values []float64
+	for position := range profiles {
+		similarity := profiles[position].Similarity(token)
+		if similarity < search.FuzzyThreshold {
 			continue
 		}
-		id := documentIDs[documentIndex]
-		if !filterSet.Match(metadata[id]) {
-			continue
+		if values == nil {
+			values = make([]float64, len(profiles))
 		}
+		if similarity > values[position] {
+			values[position] = similarity
+		}
+	}
+	return values
+}
+
+type scoredFuzzyHit struct {
+	hit         contractv1.FuzzyHit
+	documentIdx int
+	bodyMatch   bool
+}
+
+func (s *Store) fuzzyHitsFromData(
+	ctx context.Context,
+	root string,
+	data *fuzzyQueryData,
+	topK int,
+	filterSet search.FilterSet,
+) ([]contractv1.FuzzyHit, error) {
+	fields := []contractv1.SearchField{
+		contractv1.FieldTitle,
+		contractv1.FieldDescription,
+		contractv1.FieldBody,
+	}
+	fieldValues, bodyTokens := scoreFuzzyFields(data, fields)
+	var metadata map[string]search.FilterMeta
+	if !filterSet.Empty() {
+		var err error
+		metadata, err = s.searchMetadata(ctx, root)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	scored := make([]scoredFuzzyHit, 0, len(data.ids))
+	for documentIndex := range data.ids {
 		weighted := 0.0
-		fieldValues := make([]float64, len(fields))
+		values := make([]float64, len(fields))
 		for fieldIndex, field := range fields {
-			values := fieldScores[fieldIndex][documentIndex]
-			fieldScore := 0.0
-			if len(values) > 0 {
-				for _, value := range values {
-					fieldScore += value
-				}
-				fieldScore /= float64(len(queryTokens))
-			}
-			fieldValues[fieldIndex] = fieldScore
-			weighted += fieldScore * search.FuzzyFieldWeight(field)
+			value := fieldValues[fieldIndex][documentIndex]
+			values[fieldIndex] = value
+			weighted += value * search.FuzzyFieldWeight(field)
 		}
 		weighted /= search.FuzzyFieldWeightSum
 		if weighted <= 0 {
 			continue
 		}
-
+		id := data.ids[documentIndex]
+		if !filterSet.Empty() && !filterSet.Match(metadata[id]) {
+			continue
+		}
 		matchedFields := make([]contractv1.SearchField, 0, len(fields))
 		for fieldIndex, field := range fields {
-			if fieldValues[fieldIndex]*search.FuzzyFieldWeight(field)/search.FuzzyFieldWeightSum > search.FuzzyFieldThreshold {
+			if values[fieldIndex]*search.FuzzyFieldWeight(field)/search.FuzzyFieldWeightSum > search.FuzzyFieldThreshold {
 				matchedFields = append(matchedFields, field)
 			}
 		}
 		sort.Slice(matchedFields, func(i, j int) bool {
 			return matchedFields[i] < matchedFields[j]
 		})
-
-		hit := contractv1.FuzzyHit{
-			ID:            id,
-			Score:         search.RoundScore(weighted),
-			MatchedFields: matchedFields,
+		scored = append(scored, scoredFuzzyHit{
+			hit: contractv1.FuzzyHit{
+				ID:            id,
+				Score:         search.RoundScore(weighted),
+				MatchedFields: matchedFields,
+			},
+			documentIdx: documentIndex,
+			bodyMatch:   values[2] > 0,
+		})
+	}
+	sort.Slice(scored, func(i, j int) bool {
+		if scored[i].hit.Score != scored[j].hit.Score {
+			return scored[i].hit.Score > scored[j].hit.Score
 		}
-		if fieldValues[2] > 0 {
-			bodyTerms[id] = bodyTokens[documentIndex]
+		return scored[i].hit.ID < scored[j].hit.ID
+	})
+	if len(scored) > topK {
+		scored = scored[:topK]
+	}
+	results := make([]contractv1.FuzzyHit, 0, len(scored))
+	for _, item := range scored {
+		hit := item.hit
+		document, err := s.searchDocument(ctx, root, hit.ID)
+		if err != nil {
+			return nil, err
+		}
+		hit.Title = document.Title
+		hit.Path = document.Path
+		hit.Type = document.Type
+		if item.bodyMatch && len(bodyTokens) > 0 {
+			terms := make([]string, len(data.queryTokens))
+			for position := range terms {
+				if position < len(bodyTokens) && bodyTokens[position] != nil {
+					terms[position] = bodyTokens[position][item.documentIdx]
+				}
+			}
+			body, err := s.searchBodyText(ctx, root, hit.ID)
+			if err != nil {
+				return nil, err
+			}
+			hit.Snippet = search.Snippet(body, terms)
 		}
 		results = append(results, hit)
 	}
-
-	sort.Slice(results, func(i, j int) bool {
-		if results[i].Score != results[j].Score {
-			return results[i].Score > results[j].Score
-		}
-		return results[i].ID < results[j].ID
-	})
-	if len(results) > topK {
-		results = results[:topK]
-	}
-	for index := range results {
-		document, err := s.searchDocument(ctx, root, results[index].ID)
-		if err != nil {
-			return nil, err
-		}
-		results[index].Title = document.Title
-		results[index].Path = document.Path
-		results[index].Type = document.Type
-		terms, ok := bodyTerms[results[index].ID]
-		if !ok {
-			continue
-		}
-		body, err := s.searchBodyText(ctx, root, results[index].ID)
-		if err != nil {
-			return nil, err
-		}
-		results[index].Snippet = search.Snippet(body, terms)
-	}
 	return results, nil
+}
+
+func scoreFuzzyFields(
+	data *fuzzyQueryData,
+	fields []contractv1.SearchField,
+) ([3][]float64, [][]string) {
+	documentCount := len(data.ids)
+	queryCount := len(data.queryTokens)
+	var fieldValues [3][]float64
+	bodyTokens := make([][]string, queryCount)
+	for fieldIndex, field := range fields {
+		totals := make([]float64, documentCount)
+		fieldCandidates := data.sims[string(field)]
+		fieldPostings := data.postings[string(field)]
+		for position := 0; position < queryCount; position++ {
+			best := make([]float64, documentCount)
+			var tokensAtPosition []string
+			if field == contractv1.FieldBody {
+				tokensAtPosition = make([]string, documentCount)
+				bodyTokens[position] = tokensAtPosition
+			}
+			for token, values := range fieldCandidates {
+				similarity := values[position]
+				if similarity == 0 {
+					continue
+				}
+				for _, rawIndex := range fieldPostings[token] {
+					documentIndex := int(rawIndex)
+					if documentIndex >= documentCount || similarity <= best[documentIndex] {
+						continue
+					}
+					best[documentIndex] = similarity
+					if tokensAtPosition != nil {
+						tokensAtPosition[documentIndex] = token
+					}
+				}
+			}
+			for documentIndex, value := range best {
+				if value > 0 {
+					totals[documentIndex] += value
+				}
+			}
+		}
+		if queryCount > 0 {
+			scale := 1 / float64(queryCount)
+			for documentIndex := range totals {
+				totals[documentIndex] *= scale
+			}
+		}
+		fieldValues[fieldIndex] = totals
+	}
+	return fieldValues, bodyTokens
 }
 
 func (s *Store) searchDocumentIDs(ctx context.Context, root string) ([]string, error) {
@@ -278,38 +374,9 @@ func (s *Store) searchDocument(ctx context.Context, root, id string) (searchDocu
 	return document, nil
 }
 
-func fuzzyCandidateScores(
-	vocabulary map[string][]string,
-	queryTokens []string,
-	fields []contractv1.SearchField,
-) map[string]map[string][]float64 {
-	candidates := make(map[string]map[string][]float64, len(fields))
-	for _, field := range fields {
-		candidates[string(field)] = make(map[string][]float64)
-		for queryPosition, queryToken := range queryTokens {
-			profile := search.NewTokenProfile(queryToken)
-			for _, token := range vocabulary[string(field)] {
-				similarity := profile.Similarity(token)
-				if similarity < search.FuzzyThreshold {
-					continue
-				}
-				values := candidates[string(field)][token]
-				if values == nil {
-					values = make([]float64, len(queryTokens))
-				}
-				if similarity > values[queryPosition] {
-					values[queryPosition] = similarity
-				}
-				candidates[string(field)][token] = values
-			}
-		}
-	}
-	return candidates
-}
-
 func (s *Store) searchVocabulary(ctx context.Context, root string) (map[string][]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT field, token FROM search_vocabulary WHERE bundle_root = ?`, root)
+		SELECT field, token FROM search_tokens WHERE bundle_root = ?`, root)
 	if err != nil {
 		return nil, err
 	}
@@ -330,45 +397,48 @@ func (s *Store) searchPostingsFor(
 	root string,
 	candidates map[string]map[string][]float64,
 ) (map[string]map[string][]int32, error) {
-	postings := make(map[string]map[string][]int32)
+	const chunkSize = 900
+	postings := make(map[string]map[string][]int32, len(candidates))
 	for field, tokens := range candidates {
 		if len(tokens) == 0 {
 			continue
 		}
 		names := make([]string, 0, len(tokens))
-		args := make([]any, 0, len(tokens)+2)
-		args = append(args, root, field)
 		for token := range tokens {
 			names = append(names, token)
-			args = append(args, token)
 		}
-		query := "SELECT token, postings FROM search_tokens WHERE bundle_root = ? AND field = ? AND token IN (" +
-			strings.TrimSuffix(strings.Repeat("?,", len(names)), ",") + ")"
-		if len(names) > 400 {
-			query = "SELECT token, postings FROM search_tokens WHERE bundle_root = ? AND field = ?"
-			args = []any{root, field}
-		}
-		rows, err := s.db.QueryContext(ctx, query, args...)
-		if err != nil {
-			return nil, err
-		}
-		if postings[field] == nil {
-			postings[field] = make(map[string][]int32)
-		}
-		for rows.Next() {
-			var token string
-			var blob []byte
-			if err := rows.Scan(&token, &blob); err != nil {
+		sort.Strings(names)
+		fieldPostings := make(map[string][]int32, len(names))
+		for start := 0; start < len(names); start += chunkSize {
+			end := min(start+chunkSize, len(names))
+			placeholders := strings.TrimSuffix(strings.Repeat("?,", end-start), ",")
+			args := make([]any, 0, end-start+2)
+			args = append(args, root, field)
+			for _, name := range names[start:end] {
+				args = append(args, name)
+			}
+			rows, err := s.db.QueryContext(ctx, `
+				SELECT token, postings FROM search_tokens
+				WHERE bundle_root = ? AND field = ? AND token IN (`+placeholders+`)`, args...)
+			if err != nil {
+				return nil, err
+			}
+			for rows.Next() {
+				var token string
+				var blob []byte
+				if err := rows.Scan(&token, &blob); err != nil {
+					rows.Close()
+					return nil, err
+				}
+				fieldPostings[token] = decodePostings(blob)
+			}
+			if err := rows.Err(); err != nil {
 				rows.Close()
 				return nil, err
 			}
-			postings[field][token] = decodePostings(blob)
-		}
-		if err := rows.Err(); err != nil {
 			rows.Close()
-			return nil, err
 		}
-		rows.Close()
+		postings[field] = fieldPostings
 	}
 	return postings, nil
 }

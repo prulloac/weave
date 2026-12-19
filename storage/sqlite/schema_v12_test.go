@@ -23,8 +23,8 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 12 {
-		t.Fatalf("user_version = %d, want 12", version)
+	if version != 13 {
+		t.Fatalf("user_version = %d, want 13", version)
 	}
 	var column, columnType, notNull string
 	var defaultValue sql.NullString
@@ -90,8 +90,8 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 12 {
-		t.Fatalf("user_version = %d, want 12", version)
+	if version != 13 {
+		t.Fatalf("user_version = %d, want 13", version)
 	}
 	originRows, err := db.Query("SELECT origin FROM documents")
 	if err != nil {
@@ -126,7 +126,7 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 		}
 	}
 
-	if _, err := db.Exec("PRAGMA user_version = 13"); err != nil {
+	if _, err := db.Exec("PRAGMA user_version = 14"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sqlitestore.Open(path); err == nil || !strings.Contains(err.Error(), "unsupported database schema version") {

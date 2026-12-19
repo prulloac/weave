@@ -12,158 +12,6 @@ import (
 	"github.com/prulloac/weave/engine/search"
 )
 
-func populateFTS(ctx context.Context, tx *sql.Tx, root string) error {
-	return populateFTSWithTokenizer(ctx, tx, root, nil)
-}
-
-func populateFTSWithTokenizer(ctx context.Context, tx *sql.Tx, root string, tokenizer *Tokenizer) error {
-	if _, err := tx.ExecContext(ctx, "DELETE FROM fts_documents WHERE bundle_root = ?", root); err != nil {
-		return err
-	}
-	rows, err := tx.QueryContext(ctx, `
-		SELECT rowid, id, title, keywords_json, description, body_raw,
-		       content_metadata, privacy_policy
-		FROM documents WHERE bundle_root = ? ORDER BY id`, root)
-	if err != nil {
-		return err
-	}
-	type ftsRow struct {
-		rowid                             int64
-		id, title, keywords, body, policy string
-		description                       sql.NullString
-	}
-	entries := make([]ftsRow, 0)
-	for rows.Next() {
-		var (
-			entry    ftsRow
-			bodyRaw  sql.NullString
-			metadata string
-		)
-		if err := rows.Scan(&entry.rowid, &entry.id, &entry.title, &entry.keywords, &entry.description,
-			&bodyRaw, &metadata, &entry.policy); err != nil {
-			rows.Close()
-			return err
-		}
-		entry.body = bodyRaw.String
-		if !bodyRaw.Valid {
-			entry.body = metadataText(metadata)
-		}
-		entries = append(entries, entry)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return err
-	}
-	rows.Close()
-
-	for _, entry := range entries {
-		if contractv1.PrivacyPolicy(entry.policy) == contractv1.PrivacyEncrypt {
-			continue
-		}
-		var keywords []string
-		if err := json.Unmarshal([]byte(entry.keywords), &keywords); err != nil {
-			return err
-		}
-		title, err := tokenizedField(ctx, tokenizer, entry.title)
-		if err != nil {
-			return err
-		}
-		keywordText, err := tokenizedField(ctx, tokenizer, strings.Join(keywords, " "))
-		if err != nil {
-			return err
-		}
-		description, err := tokenizedField(ctx, tokenizer, entry.description.String)
-		if err != nil {
-			return err
-		}
-		body, err := tokenizedField(ctx, tokenizer, search.StripMarkdown(entry.body))
-		if err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `
-			INSERT INTO fts_documents (rowid, bundle_root, id, title, keywords, description, body)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			entry.rowid, root, entry.id, title, keywordText, description, body)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func metadataText(value string) string {
-	var metadata struct {
-		Text string `json:"text"`
-	}
-	if err := json.Unmarshal([]byte(value), &metadata); err != nil {
-		return ""
-	}
-	return metadata.Text
-}
-
-func deleteFTSByPath(ctx context.Context, tx *sql.Tx, root, path string) error {
-	var rowid int64
-	err := tx.QueryRowContext(ctx,
-		"SELECT rowid FROM documents WHERE bundle_root = ? AND file_path = ?", root, path).Scan(&rowid)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, "DELETE FROM fts_documents WHERE rowid = ?", rowid)
-	return err
-}
-
-func insertFTSDoc(ctx context.Context, tx *sql.Tx, root, id string, tokenizer *Tokenizer) error {
-	var rowid int64
-	var title, keywordsJSON, metadata, policy string
-	var bodyRaw sql.NullString
-	var description sql.NullString
-	err := tx.QueryRowContext(ctx, `
-		SELECT rowid, title, keywords_json, description, body_raw, content_metadata, privacy_policy
-		FROM documents WHERE bundle_root = ? AND id = ?`, root, id).Scan(
-		&rowid, &title, &keywordsJSON, &description, &bodyRaw, &metadata, &policy)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if contractv1.PrivacyPolicy(policy) == contractv1.PrivacyEncrypt {
-		return nil
-	}
-	body := bodyRaw.String
-	if !bodyRaw.Valid {
-		body = metadataText(metadata)
-	}
-	var keywords []string
-	if err := json.Unmarshal([]byte(keywordsJSON), &keywords); err != nil {
-		return err
-	}
-	title, err = tokenizedField(ctx, tokenizer, title)
-	if err != nil {
-		return err
-	}
-	keywordText, err := tokenizedField(ctx, tokenizer, strings.Join(keywords, " "))
-	if err != nil {
-		return err
-	}
-	descriptionText, err := tokenizedField(ctx, tokenizer, description.String)
-	if err != nil {
-		return err
-	}
-	bodyText, err := tokenizedField(ctx, tokenizer, search.StripMarkdown(body))
-	if err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO fts_documents (rowid, bundle_root, id, title, keywords, description, body)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		rowid, root, id, title, keywordText, descriptionText, bodyText)
-	return err
-}
-
 // SearchBM25 returns lexical hits for a bundle.
 func (s *Store) SearchBM25(
 	ctx context.Context,
@@ -222,6 +70,9 @@ func (s *Store) SearchBM25WithFilters(
 		return []contractv1.LexicalHit{}, nil
 	}
 
+	if len(filters) == 0 {
+		return s.searchBM25NoFilters(ctx, root, match, topK)
+	}
 	args := make([]any, 0, 3+len(filterArgs))
 	args = append(args, root, match)
 	args = append(args, filterArgs...)
@@ -243,7 +94,6 @@ func (s *Store) SearchBM25WithFilters(
 	defer rows.Close()
 
 	hits := make([]contractv1.LexicalHit, 0)
-	maxScore := 0.0
 	for rows.Next() {
 		var hit contractv1.LexicalHit
 		var docType sql.NullString
@@ -251,20 +101,118 @@ func (s *Store) SearchBM25WithFilters(
 			return nil, err
 		}
 		hit.Type = docType.String
-		if hit.RawScore > maxScore {
-			maxScore = hit.RawScore
-		}
 		hits = append(hits, hit)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	if maxScore > 0 {
-		for index := range hits {
-			hits[index].Score = search.RoundScore(hits[index].RawScore / maxScore)
+	normalizeLexicalHits(hits)
+	return hits, nil
+}
+
+func (s *Store) searchBM25NoFilters(
+	ctx context.Context,
+	root string,
+	match string,
+	topK int,
+) ([]contractv1.LexicalHit, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT rowid, id, -bm25(fts_documents, 0.0, 0.0, 10.0, 8.0, 4.0, 1.0) AS raw
+		FROM fts_documents
+		WHERE bundle_root = ? AND fts_documents MATCH ?
+		ORDER BY raw DESC, id ASC
+		LIMIT ?`, root, match, topK)
+	if err != nil {
+		return nil, err
+	}
+	type ranked struct {
+		rowid int64
+		id    string
+		raw   float64
+	}
+	rankedRows := make([]ranked, 0, topK)
+	for rows.Next() {
+		var item ranked
+		if err := rows.Scan(&item.rowid, &item.id, &item.raw); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		rankedRows = append(rankedRows, item)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	if len(rankedRows) == 0 {
+		return []contractv1.LexicalHit{}, nil
+	}
+
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(rankedRows)), ",")
+	args := make([]any, 0, len(rankedRows)+1)
+	args = append(args, root)
+	for _, item := range rankedRows {
+		args = append(args, item.rowid)
+	}
+	metaRows, err := s.db.QueryContext(ctx, `
+		SELECT rowid, id, title, file_path, doc_type
+		FROM documents
+		WHERE bundle_root = ? AND rowid IN (`+placeholders+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	type rankMeta struct {
+		id, title, path, docType string
+	}
+	metadata := make(map[int64]rankMeta, len(rankedRows))
+	for metaRows.Next() {
+		var rowid int64
+		var meta rankMeta
+		var docType sql.NullString
+		if err := metaRows.Scan(&rowid, &meta.id, &meta.title, &meta.path, &docType); err != nil {
+			metaRows.Close()
+			return nil, err
+		}
+		meta.docType = docType.String
+		metadata[rowid] = meta
+	}
+	if err := metaRows.Err(); err != nil {
+		metaRows.Close()
+		return nil, err
+	}
+	metaRows.Close()
+
+	hits := make([]contractv1.LexicalHit, 0, len(rankedRows))
+	for _, item := range rankedRows {
+		meta, ok := metadata[item.rowid]
+		if !ok {
+			continue
+		}
+		hits = append(hits, contractv1.LexicalHit{
+			ID:       meta.id,
+			Title:    meta.title,
+			Path:     meta.path,
+			Type:     meta.docType,
+			RawScore: item.raw,
+		})
+	}
+	normalizeLexicalHits(hits)
+	return hits, nil
+}
+
+func normalizeLexicalHits(hits []contractv1.LexicalHit) {
+	maxScore := 0.0
+	for _, hit := range hits {
+		if hit.RawScore > maxScore {
+			maxScore = hit.RawScore
 		}
 	}
-	return hits, nil
+	if maxScore <= 0 {
+		return
+	}
+	for index := range hits {
+		hits[index].Score = search.RoundScore(hits[index].RawScore / maxScore)
+	}
 }
 
 // BM25Explanation is one document's lexical evidence.
@@ -286,6 +234,18 @@ func (s *Store) ExplainBM25(
 	if err != nil {
 		return BM25Explanation{}, err
 	}
+	return s.explainBM25WithHits(ctx, root, query, topK, target, nil, false)
+}
+
+func (s *Store) explainBM25WithHits(
+	ctx context.Context,
+	root string,
+	query string,
+	topK int,
+	target string,
+	precomputed []contractv1.LexicalHit,
+	haveHits bool,
+) (BM25Explanation, error) {
 	positives, negatives := splitFTSQuery(query)
 	aliases := privacy.ExpandQuery(query, s.privacyRefs(ctx, root), func(id string) ([]byte, error) {
 		return privacy.ResolveKey(root, id)
@@ -303,9 +263,13 @@ func (s *Store) ExplainBM25(
 	if len(negatives) > 0 {
 		match += " NOT (" + strings.Join(negatives, " OR ") + ")"
 	}
-	hits, err := s.SearchBM25(ctx, root, query, topK)
-	if err != nil {
-		return BM25Explanation{}, err
+	hits := precomputed
+	if !haveHits {
+		var err error
+		hits, err = s.SearchBM25(ctx, root, query, topK)
+		if err != nil {
+			return BM25Explanation{}, err
+		}
 	}
 	rank := 0
 	if target == "" {
@@ -330,6 +294,10 @@ func (s *Store) ExplainBM25(
 		}
 	}
 
+	rowid, err := s.documentRowid(ctx, root, target)
+	if err != nil {
+		return BM25Explanation{}, err
+	}
 	maxRaw := 0.0
 	raw := 0.0
 	for _, hit := range hits {
@@ -340,8 +308,8 @@ func (s *Store) ExplainBM25(
 			raw = hit.RawScore
 		}
 	}
-	if raw == 0 {
-		raw, err = s.bm25Raw(ctx, root, match, target)
+	if raw == 0 && rowid != 0 {
+		raw, err = s.bm25RawRowid(ctx, rowid, match)
 		if err != nil {
 			return BM25Explanation{}, err
 		}
@@ -362,9 +330,12 @@ func (s *Store) ExplainBM25(
 		if len(negatives) > 0 {
 			expression += " NOT (" + strings.Join(negatives, " OR ") + ")"
 		}
-		matched, err := s.ftsMatches(ctx, root, expression, target)
-		if err != nil {
-			return BM25Explanation{}, err
+		matched := false
+		if rowid != 0 {
+			matched, err = s.ftsMatchesRowid(ctx, rowid, expression)
+			if err != nil {
+				return BM25Explanation{}, err
+			}
 		}
 		if matched {
 			matchedFields = append(matchedFields, field)
@@ -372,10 +343,15 @@ func (s *Store) ExplainBM25(
 	}
 
 	tokens := make([]contractv1.ExplainLexicalToken, 0, len(positives))
+	rawCache := make(map[string]float64, len(positives))
 	for _, term := range positives {
-		contribution, err := s.bm25Raw(ctx, root, term, target)
-		if err != nil {
-			return BM25Explanation{}, err
+		contribution, cached := rawCache[term]
+		if !cached && rowid != 0 {
+			contribution, err = s.bm25RawRowid(ctx, rowid, term)
+			if err != nil {
+				return BM25Explanation{}, err
+			}
+			rawCache[term] = contribution
 		}
 		tokens = append(tokens, contractv1.ExplainLexicalToken{
 			QueryToken:   strings.Trim(term, "\""),
@@ -394,6 +370,49 @@ func (s *Store) ExplainBM25(
 			Tokens:        tokens,
 		},
 	}, nil
+}
+
+func (s *Store) documentRowid(ctx context.Context, root, id string) (int64, error) {
+	var rowid int64
+	err := s.db.QueryRowContext(ctx,
+		"SELECT rowid FROM documents WHERE bundle_root = ? AND id = ?", root, id).Scan(&rowid)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return rowid, nil
+}
+
+func (s *Store) bm25RawRowid(ctx context.Context, rowid int64, match string) (float64, error) {
+	var raw float64
+	err := s.db.QueryRowContext(ctx, `
+		SELECT -bm25(fts_documents, 0.0, 0.0, 10.0, 8.0, 4.0, 1.0)
+		FROM fts_documents
+		WHERE rowid = ? AND fts_documents MATCH ?`, rowid, match).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return raw, nil
+}
+
+func (s *Store) ftsMatchesRowid(ctx context.Context, rowid int64, match string) (bool, error) {
+	var found int
+	err := s.db.QueryRowContext(ctx, `
+		SELECT 1 FROM fts_documents
+		WHERE rowid = ? AND fts_documents MATCH ?
+		LIMIT 1`, rowid, match).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (s *Store) privacyRefs(ctx context.Context, root string) []privacy.KeyRef {
@@ -450,128 +469,4 @@ func (s *Store) HasConcept(ctx context.Context, root, id string) (bool, error) {
 		return false, err
 	}
 	return true, nil
-}
-
-func (s *Store) bm25Raw(ctx context.Context, root, match, id string) (float64, error) {
-	var raw float64
-	err := s.db.QueryRowContext(ctx, `
-		SELECT -bm25(fts_documents, 0.0, 0.0, 10.0, 8.0, 4.0, 1.0)
-		FROM fts_documents
-		JOIN documents d
-		  ON d.bundle_root = fts_documents.bundle_root
-		 AND d.id = fts_documents.id
-		WHERE fts_documents.bundle_root = ?
-		  AND fts_documents MATCH ?
-		  AND d.id = ?`, root, match, id).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return raw, nil
-}
-
-func (s *Store) ftsMatches(ctx context.Context, root, match, id string) (bool, error) {
-	var found int
-	err := s.db.QueryRowContext(ctx, `
-		SELECT 1
-		FROM fts_documents
-		JOIN documents d
-		  ON d.bundle_root = fts_documents.bundle_root
-		 AND d.id = fts_documents.id
-		WHERE fts_documents.bundle_root = ?
-		  AND fts_documents MATCH ?
-		  AND d.id = ?
-		LIMIT 1`, root, match, id).Scan(&found)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func buildFTSQuery(query string) string {
-	positives, negatives := splitFTSQuery(query)
-	if len(positives) == 0 {
-		return ""
-	}
-	expression := strings.Join(positives, " OR ")
-	if len(positives) > 1 {
-		expression = "(" + expression + ")"
-	}
-	if len(negatives) > 0 {
-		expression += " NOT (" + strings.Join(negatives, " OR ") + ")"
-	}
-	return expression
-}
-
-func splitFTSQuery(query string) ([]string, []string) {
-	query = strings.TrimSpace(query)
-	positives := make([]string, 0)
-	negatives := make([]string, 0)
-	index := 0
-	for index < len(query) {
-		for index < len(query) && (query[index] == ' ' || query[index] == '\t') {
-			index++
-		}
-		if index >= len(query) {
-			break
-		}
-		negative := false
-		if query[index] == '-' {
-			negative = true
-			index++
-			if index >= len(query) {
-				break
-			}
-		}
-		start := index
-		if query[index] == '"' {
-			index++
-			for index < len(query) && query[index] != '"' {
-				index++
-			}
-			if index < len(query) {
-				index++
-			}
-		} else {
-			for index < len(query) && query[index] != ' ' && query[index] != '\t' {
-				index++
-			}
-		}
-		term := strings.TrimSpace(query[start:index])
-		if term == "" || term == "-\"\"" {
-			continue
-		}
-		term = quoteFTSTerm(term)
-		if negative {
-			negatives = append(negatives, term)
-		} else {
-			positives = append(positives, term)
-		}
-	}
-	return positives, negatives
-}
-
-func quoteFTSTerm(term string) string {
-	if strings.HasPrefix(term, "\"") {
-		return term
-	}
-	// FTS5 treats punctuation such as "-" as an operator; quote literal terms
-	// so hyphenated identifiers match as phrases.
-	return `"` + strings.ReplaceAll(term, `"`, `""`) + `"`
-}
-
-func tokenizedField(ctx context.Context, tokenizer *Tokenizer, text string) (string, error) {
-	if tokenizer == nil || strings.TrimSpace(text) == "" {
-		return text, nil
-	}
-	terms, _, err := tokenizer.Terms(ctx, text, "index")
-	if err != nil {
-		return "", err
-	}
-	return strings.Join(terms, " "), nil
 }

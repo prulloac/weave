@@ -218,7 +218,7 @@ func explainFuzzy(
 			bestSimilarity := 0.0
 			bestToken := ""
 			for token := range candidates {
-				if !index.TokenPostings[field][token][documentIndex] {
+				if !containsInt32(index.TokenPostings[field][token], int32(documentIndex)) {
 					continue
 				}
 				similarity := tokenSimilarity(queryToken, token)
@@ -278,8 +278,15 @@ func explainFuzzy(
 
 	var snippetText *string
 	if fieldScores[contractv1.FieldBody] > 0 {
-		snippetText = snippet(index.Documents[documentIndex].BodyText, fieldTokens[contractv1.FieldBody])
+		snippetText = snippet(StripMarkdown(index.Documents[documentIndex].body), fieldTokens[contractv1.FieldBody])
 	}
 
 	return RoundScore(weighted), matchedFields, fields, evidence, snippetText
+}
+
+func containsInt32(values []int32, target int32) bool {
+	index := sort.Search(len(values), func(i int) bool {
+		return values[i] >= target
+	})
+	return index < len(values) && values[index] == target
 }

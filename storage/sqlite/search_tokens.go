@@ -82,11 +82,6 @@ func populateSearchTokens(
 				root, field, token, encodePostings(postings[field][token])); err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, `
-				INSERT OR IGNORE INTO search_vocabulary (bundle_root, field, token)
-				VALUES (?, ?, ?)`, root, field, token); err != nil {
-				return err
-			}
 		}
 	}
 	return nil
@@ -227,22 +222,12 @@ func updateSearchTokens(
 					root, field, token); err != nil {
 					return err
 				}
-				if _, err := tx.ExecContext(ctx,
-					"DELETE FROM search_vocabulary WHERE bundle_root = ? AND field = ? AND token = ?",
-					root, field, token); err != nil {
-					return err
-				}
 				continue
 			}
 			if _, err := tx.ExecContext(ctx, `
 				INSERT OR REPLACE INTO search_tokens (bundle_root, field, token, postings)
 				VALUES (?, ?, ?, ?)`,
 				root, field, token, encodePostings(posting)); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `
-				INSERT OR IGNORE INTO search_vocabulary (bundle_root, field, token)
-				VALUES (?, ?, ?)`, root, field, token); err != nil {
 				return err
 			}
 		}
@@ -281,17 +266,26 @@ func uniqueTokens(tokens []string) []string {
 }
 
 func encodePostings(values []int32) []byte {
-	data := make([]byte, 4*len(values))
-	for index, value := range values {
-		binary.LittleEndian.PutUint32(data[index*4:], uint32(value))
+	data := make([]byte, 0, len(values))
+	var previous int32
+	for _, value := range values {
+		data = binary.AppendUvarint(data, uint64(uint32(value-previous)))
+		previous = value
 	}
 	return data
 }
 
 func decodePostings(data []byte) []int32 {
-	values := make([]int32, len(data)/4)
-	for index := range values {
-		values[index] = int32(binary.LittleEndian.Uint32(data[index*4:]))
+	values := make([]int32, 0, len(data))
+	var previous int32
+	for len(data) > 0 {
+		delta, read := binary.Uvarint(data)
+		if read <= 0 {
+			break
+		}
+		previous += int32(delta)
+		values = append(values, previous)
+		data = data[read:]
 	}
 	return values
 }

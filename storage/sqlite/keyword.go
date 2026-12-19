@@ -4,11 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"regexp"
 	"sort"
+	"strings"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine/search"
 )
+
+var safeKeywordToken = regexp.MustCompile(`^[A-Za-z0-9]+$`)
 
 // KeywordHits answers a keyword query from metadata only.
 func (s *Store) KeywordHits(
@@ -49,11 +53,27 @@ func (s *Store) KeywordHitsWithFilters(
 	if len(queryGroups) == 0 {
 		return []contractv1.KeywordHit{}, nil
 	}
+	matchers := make([][]search.KeywordMatcher, len(queryGroups))
+	for groupIndex, group := range queryGroups {
+		matchers[groupIndex] = make([]search.KeywordMatcher, len(group))
+		for tokenIndex, token := range group {
+			matchers[groupIndex][tokenIndex] = search.NewKeywordMatcher(token)
+		}
+	}
 
+	where := "WHERE bundle_root = ? AND privacy_policy != 'encrypt'"
+	args := []any{root}
+	if prefilter, prefilterArgs := keywordPrefilter(queryGroups); prefilter != "" {
+		where += prefilter
+		args = append(args, prefilterArgs...)
+	}
+	columns := "id, title, file_path, doc_type, keywords_json, search_keywords_json"
+	if !filterSet.Empty() {
+		columns += ", status, tags_json"
+	}
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, title, file_path, doc_type, keywords_json, search_keywords_json, status, tags_json
-		FROM documents
-		WHERE bundle_root = ? AND privacy_policy != 'encrypt'`, root)
+		SELECT `+columns+`
+		FROM documents `+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -61,25 +81,34 @@ func (s *Store) KeywordHitsWithFilters(
 
 	hits := make([]contractv1.KeywordHit, 0)
 	for rows.Next() {
-		var id, title, path, keywordsJSON, searchKeywordsJSON, tagsJSON string
-		var docType, status sql.NullString
-		if err := rows.Scan(&id, &title, &path, &docType, &keywordsJSON, &searchKeywordsJSON, &status, &tagsJSON); err != nil {
+		var id, title, path, keywordsJSON, searchKeywordsJSON string
+		var docType sql.NullString
+		var status, tagsJSON sql.NullString
+		scanTargets := []any{&id, &title, &path, &docType, &keywordsJSON, &searchKeywordsJSON}
+		if !filterSet.Empty() {
+			scanTargets = append(scanTargets, &status, &tagsJSON)
+		}
+		if err := rows.Scan(scanTargets...); err != nil {
 			return nil, err
 		}
 		var keywords, searchKeywords, tags []string
+		if !filterSet.Empty() {
+			if err := json.Unmarshal([]byte(tagsJSON.String), &tags); err != nil {
+				return nil, err
+			}
+		}
 		if err := json.Unmarshal([]byte(keywordsJSON), &keywords); err != nil {
 			return nil, err
 		}
-		if err := json.Unmarshal([]byte(searchKeywordsJSON), &searchKeywords); err != nil {
+		if searchKeywordsJSON == keywordsJSON {
+			searchKeywords = keywords
+		} else if err := json.Unmarshal([]byte(searchKeywordsJSON), &searchKeywords); err != nil {
 			return nil, err
 		}
 		if len(searchKeywords) == 0 {
 			searchKeywords = keywords
 		}
-		if err := json.Unmarshal([]byte(tagsJSON), &tags); err != nil {
-			return nil, err
-		}
-		if !filterSet.Match(search.FilterMeta{
+		if !filterSet.Empty() && !filterSet.Match(search.FilterMeta{
 			Type:     docType.String,
 			Status:   status.String,
 			Tags:     tags,
@@ -87,11 +116,10 @@ func (s *Store) KeywordHitsWithFilters(
 		}) {
 			continue
 		}
-		hit, ok := keywordHit(queryGroups, id, title, path, docType.String, searchKeywords)
+		hit, ok := keywordHit(matchers, id, title, path, docType.String, keywords, searchKeywords)
 		if !ok {
 			continue
 		}
-		hit.Keywords = keywords
 		hits = append(hits, hit)
 	}
 	if err := rows.Err(); err != nil {
@@ -109,24 +137,55 @@ func (s *Store) KeywordHitsWithFilters(
 	return hits, nil
 }
 
+func keywordPrefilter(queryGroups [][]string) (string, []any) {
+	var where strings.Builder
+	args := make([]any, 0, len(queryGroups)*4)
+	patterns := 0
+	escaped := regexp.MustCompile(`[\\%_]`).ReplaceAllStringFunc
+	for _, group := range queryGroups {
+		if len(group) == 0 {
+			continue
+		}
+		clauses := make([]string, 0, len(group))
+		for _, token := range group {
+			if !safeKeywordToken.MatchString(token) {
+				return "", nil
+			}
+			pattern := "%" + escaped(token, func(value string) string { return `\` + value }) + "%"
+			clauses = append(clauses, `(keywords_json LIKE ? ESCAPE '\' OR search_keywords_json LIKE ? ESCAPE '\')`)
+			args = append(args, pattern, pattern)
+			patterns += 2
+			if patterns > 400 {
+				return "", nil
+			}
+		}
+		if where.Len() > 0 {
+			where.WriteString(" AND ")
+		}
+		where.WriteString("(" + strings.Join(clauses, " OR ") + ")")
+	}
+	if where.Len() == 0 {
+		return "", nil
+	}
+	return " AND (" + where.String() + ")", args
+}
+
 func keywordHit(
-	queryGroups [][]string,
+	matchers [][]search.KeywordMatcher,
 	id, title, path, docType string,
-	keywords []string,
+	keywords, searchKeywords []string,
 ) (contractv1.KeywordHit, bool) {
 	matched := make(map[string]bool)
 	total := 0.0
-	for _, group := range queryGroups {
+	for _, group := range matchers {
 		best := 0.0
 		bestKeyword := ""
-		for _, queryToken := range group {
-			for _, keyword := range keywords {
-				for _, token := range search.Tokenize(keyword) {
-					score := search.KeywordTokenScore(queryToken, token)
-					if score > best {
-						best = score
-						bestKeyword = keyword
-					}
+		for _, matcher := range group {
+			for _, keyword := range searchKeywords {
+				score, _ := matcher.ScoreText(keyword)
+				if score > best {
+					best = score
+					bestKeyword = keyword
 				}
 			}
 		}
@@ -150,6 +209,6 @@ func keywordHit(
 		Type:            docType,
 		Keywords:        keywords,
 		MatchedKeywords: matchedKeywords,
-		Score:           search.RoundScore(total / float64(len(queryGroups))),
+		Score:           search.RoundScore(total / float64(len(matchers))),
 	}, true
 }

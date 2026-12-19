@@ -20,20 +20,22 @@ type Document struct {
 	ID            string
 	Title         string
 	Description   string
-	BodyText      string
 	Type          string
 	Status        string
 	Tags          []string
 	Path          string
 	Keywords      []string
 	KeywordOrigin map[string]string
+
+	// body keeps the original markdown; stripped text is materialized only for snippets.
+	body string
 }
 
 // Index is the in-memory keyword and fuzzy index.
 type Index struct {
 	Documents       []Document
 	KeywordPostings map[string]map[int]bool
-	TokenPostings   map[contractv1.SearchField]map[string]map[int]bool
+	TokenPostings   map[contractv1.SearchField]map[string][]int32
 	TrigramIndex    map[contractv1.SearchField]map[string]map[string]bool
 }
 
@@ -83,10 +85,10 @@ func buildWithOptions(
 		KeywordPostings: make(map[string]map[int]bool),
 	}
 	if !options.KeywordOnly {
-		index.TokenPostings = make(map[contractv1.SearchField]map[string]map[int]bool)
+		index.TokenPostings = make(map[contractv1.SearchField]map[string][]int32)
 		index.TrigramIndex = make(map[contractv1.SearchField]map[string]map[string]bool)
 		for _, field := range Fields {
-			index.TokenPostings[field] = make(map[string]map[int]bool)
+			index.TokenPostings[field] = make(map[string][]int32)
 			index.TrigramIndex[field] = make(map[string]map[string]bool)
 		}
 	}
@@ -114,33 +116,27 @@ func buildWithOptions(
 		}
 
 		document := Document{
-			ID:            concept.ID,
-			Title:         title,
-			Description:   description,
-			Type:          concept.Type,
-			Status:        conceptStatus(concept.Status),
-			Tags:          concept.Tags,
-			Path:          concept.Path,
-			Keywords:      concept.Keywords,
-			KeywordOrigin: make(map[string]string),
+			ID:          concept.ID,
+			Title:       title,
+			Description: description,
+			Type:        concept.Type,
+			Status:      conceptStatus(concept.Status),
+			Tags:        concept.Tags,
+			Path:        concept.Path,
+			Keywords:    concept.Keywords,
+			body:        concept.Body,
 		}
 
 		if !options.KeywordOnly {
-			document.BodyText = StripMarkdown(concept.Body)
-			fieldText := map[contractv1.SearchField]string{
-				contractv1.FieldTitle:       title,
-				contractv1.FieldDescription: description,
-				contractv1.FieldBody:        document.BodyText,
+			fieldText := [3]string{
+				title,
+				description,
+				StripMarkdown(concept.Body),
 			}
-			for _, field := range Fields {
-				tokens := uniqueTokens(Tokenize(fieldText[field]))
+			for fieldIndex, field := range Fields {
+				tokens := uniqueTokens(Tokenize(fieldText[fieldIndex]))
 				for _, token := range tokens {
-					posting := index.TokenPostings[field][token]
-					if posting == nil {
-						posting = make(map[int]bool)
-						index.TokenPostings[field][token] = posting
-					}
-					posting[position] = true
+					index.TokenPostings[field][token] = append(index.TokenPostings[field][token], int32(position))
 					if !options.Trigrams {
 						continue
 					}
@@ -169,6 +165,9 @@ func buildWithOptions(
 					return nil, err
 				}
 				tokens = uniqueTokens(transformed)
+			}
+			if len(tokens) > 0 && document.KeywordOrigin == nil {
+				document.KeywordOrigin = make(map[string]string)
 			}
 			for _, token := range tokens {
 				posting := index.KeywordPostings[token]

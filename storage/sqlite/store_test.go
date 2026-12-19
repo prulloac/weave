@@ -47,15 +47,15 @@ func TestMigrateV3AddsSearchTokens(t *testing.T) {
 	if err := storeTestDB(t, dbPath).QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 12 {
-		t.Fatalf("user_version = %d, want 12", version)
+	if version != 13 {
+		t.Fatalf("user_version = %d, want 13", version)
 	}
 	var count int
 	if err := storeTestDB(t, dbPath).QueryRow("SELECT COUNT(*) FROM search_tokens").Scan(&count); err != nil {
 		t.Fatalf("search_tokens missing: %v", err)
 	}
-	if err := storeTestDB(t, dbPath).QueryRow("SELECT COUNT(*) FROM search_vocabulary").Scan(&count); err != nil {
-		t.Fatalf("search_vocabulary missing: %v", err)
+	if _, err := storeTestDB(t, dbPath).Exec("SELECT COUNT(*) FROM search_vocabulary"); err == nil {
+		t.Fatal("search_vocabulary should be removed by v13 migration")
 	}
 	if err := storeTestDB(t, dbPath).QueryRow("SELECT COUNT(*) FROM extension_data").Scan(&count); err != nil {
 		t.Fatalf("extension_data missing: %v", err)

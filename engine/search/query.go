@@ -222,7 +222,8 @@ func fuzzySearch(index *Index, queryTokens []string, topK int, filters FilterSet
 				if similarity < fuzzyThreshold {
 					continue
 				}
-				for documentIndex := range index.TokenPostings[field][token] {
+				for _, rawIndex := range index.TokenPostings[field][token] {
+					documentIndex := int(rawIndex)
 					values := fieldScores[fieldPosition][documentIndex]
 					if len(values) == 0 {
 						values = make([]float64, len(queryTokens))
@@ -244,7 +245,6 @@ func fuzzySearch(index *Index, queryTokens []string, topK int, filters FilterSet
 		}
 	}
 
-	results := make([]contractv1.FuzzyHit, 0)
 	seen := make(map[int]bool)
 	for fieldPosition := range Fields {
 		for documentIndex := range fieldScores[fieldPosition] {
@@ -252,6 +252,12 @@ func fuzzySearch(index *Index, queryTokens []string, topK int, filters FilterSet
 		}
 	}
 
+	type scoredFuzzy struct {
+		hit      contractv1.FuzzyHit
+		document int
+		body     bool
+	}
+	scored := make([]scoredFuzzy, 0, len(seen))
 	for documentIndex := range seen {
 		weighted := 0.0
 		fieldValues := make(map[contractv1.SearchField]float64, len(Fields))
@@ -299,20 +305,29 @@ func fuzzySearch(index *Index, queryTokens []string, topK int, filters FilterSet
 			Score:         RoundScore(weighted),
 			MatchedFields: matchedFields,
 		}
-		if fieldValues[contractv1.FieldBody] > 0 {
-			hit.Snippet = snippet(document.BodyText, bodyTokens[documentIndex])
-		}
-		results = append(results, hit)
+		scored = append(scored, scoredFuzzy{
+			hit:      hit,
+			document: documentIndex,
+			body:     fieldValues[contractv1.FieldBody] > 0,
+		})
 	}
 
-	sort.Slice(results, func(i, j int) bool {
-		if results[i].Score != results[j].Score {
-			return results[i].Score > results[j].Score
+	sort.Slice(scored, func(i, j int) bool {
+		if scored[i].hit.Score != scored[j].hit.Score {
+			return scored[i].hit.Score > scored[j].hit.Score
 		}
-		return results[i].ID < results[j].ID
+		return scored[i].hit.ID < scored[j].hit.ID
 	})
-	if len(results) > topK {
-		results = results[:topK]
+	if len(scored) > topK {
+		scored = scored[:topK]
+	}
+	results := make([]contractv1.FuzzyHit, 0, len(scored))
+	for _, item := range scored {
+		hit := item.hit
+		if item.body {
+			hit.Snippet = snippet(StripMarkdown(index.Documents[item.document].body), bodyTokens[item.document])
+		}
+		results = append(results, hit)
 	}
 	return results
 }
