@@ -80,10 +80,14 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
    keyword + fuzzy; default K=10, max 100. `search` replaced `find`. BM25 requires the database.
 6. **Calibration:** ranking changes must pass the labeled corpus and must not lower the committed
    baseline without explicit review. See `engine/search/testdata/calibration.json`.
-7. **Commits:** atomic conventional commits (`feat:`, `fix:`, `docs(spec):`, `test:`, `perf:`),
-   delivered as stacked PRs via `gh stack`.
+7. **Commits:** atomic conventional commits (`feat:`, `fix:`, `docs(spec):`, `test:`, `perf:`).
+   PRs are optional; stacked PRs via `gh stack` may be used when review is requested.
 8. **Backlog:** update `../weave-docs/backlog.md` as phases advance (`backlog` → `in-progress` →
-   `red` → `green` → `review` → `done`). Never set `done`; only the user closes merged work.
+   `red` → `green` → `review` → `done`). A `review` row may be closed to `done` when at least 5
+   different end-to-end tests have been run against real services and connections with no mocked
+   services or connections (test data may be mocked); the cases must differ meaningfully and be
+   designed to catch bugs; and no bugs are detected while the feature expectation and use case are
+   met. A PR is not required.
 9. **Installers:** `scripts/install.sh` and `scripts/install.ps1` default to a user-writable
    directory and must never require `sudo` or administrator rights. `--bin-dir`/`-BinDir` and
    `--no-modify-path`/`-NoPath` support managed machines.
@@ -93,8 +97,8 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
 - This repo owns end-user docs (`README.md`, `docs/`) and BDD behavior scenarios (`docs/bdd/`).
   Project docs — roadmap, backlog, specifications, architecture, ADRs, knowledge, style and release
   checklist — live in `../weave-docs/`.
-- Commit project docs in `../weave-docs/`, not here. A cross-repo change needs a commit and PR in
-  each repo; link the spec from the BDD/implementation PR.
+- Commit project docs in `../weave-docs/`, not here. A cross-repo change needs a commit in each
+  repo; PRs are optional, and when used the code PR links its spec.
 - `go run ./cmd/docs-lint` checks links, anchors and the remaining docs here. It no longer checks
   specs, ADRs or the roadmap; run the `weave-docs` checks (`python3 scripts/check-links.py`,
   `npx --yes markdownlint-cli2 "**/*.md"`) from that repo.

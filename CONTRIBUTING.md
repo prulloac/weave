@@ -7,8 +7,9 @@ UI.
 ## Prerequisites
 
 - Go 1.27+
-- [GitHub CLI](https://cli.github.com/) with the [`gh stack`](https://github.com/dolmen/gh-stack)
-  extension for stacked PRs
+- Optional: [GitHub CLI](https://cli.github.com/) with the
+  [`gh stack`](https://github.com/dolmen/gh-stack) extension when using stacked PRs; PRs are not
+  required.
 
 ## Getting Started
 
@@ -47,10 +48,10 @@ stay in this repository.
 
 ### Working across the two repositories
 
-- Spec, ADR, architecture, roadmap and backlog changes go in `weave-docs`; open that PR first.
-- BDD scenarios, implementation and unit tests go in this repository; open the code PR after the spec
-  is approved.
-- A feature may need two PRs. Link the spec from the code PR and link the code PR from the docs PR.
+- Spec, ADR, architecture, roadmap and backlog changes go in `weave-docs`.
+- BDD scenarios, implementation and unit tests go in this repository after the spec is approved.
+- A feature may span commits in both repositories. PRs are optional; when used, link the spec from
+  the code PR and link the code PR from the docs PR.
 - In `weave-docs`, run `python3 scripts/check-links.py` and
   `npx --yes markdownlint-cli2 "**/*.md"`.
 - In this repository, run `go run ./cmd/docs-lint` and `./scripts/verify.sh`.
@@ -116,7 +117,9 @@ pass without an explicit review.
 
 ## Pull Requests
 
+Pull requests are optional; direct commits to `main` are acceptable. When using PRs:
+
 - Keep changes atomic.
 - Update the relevant docs and the `weave-docs` backlog (`weave-docs/backlog.md`).
 - Run `./scripts/verify.sh` before pushing.
-- Use stacked PRs for multi-phase work.
+- Stacked PRs are available for multi-phase work but not required.

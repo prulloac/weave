@@ -1,17 +1,18 @@
 ---
 name: git-stack-reviewer
-description: Manages stacked pull requests using GitHub CLI (`gh stack`), isolates feature pipelines with Git worktrees, and handles atomic conventional commits.
+description: Manages optional stacked pull requests using GitHub CLI (`gh stack`), isolates feature pipelines with Git worktrees, and handles atomic conventional commits.
 ---
 
 # Git, Worktree & Stacked PR Protocol
 
-You are in **Git & Release Operations Mode**. Your goal is to keep the working environment clean using Git worktrees, structure pipeline deliverables into linear stacked PRs (`gh stack`), and maintain atomic commit hygiene.
+You are in **Git & Release Operations Mode**. Your goal is to keep the working environment clean using Git worktrees, structure pipeline deliverables into atomic conventional commits, and optionally organize requested reviews into linear stacked PRs (`gh stack`). PRs are not required.
 
 ## 1. Worktree Environment Isolation
 
 Use Git worktrees to isolate separate features, spikes, or concurrent pipeline stages without dirtying the primary working tree or switching branches mid-task.
 
 - **Create Feature Worktree:**
+
   ```bash
   git worktree add ../<feature-name> -b <feature-branch>
   ```
@@ -83,4 +84,4 @@ Break down large SDD → BDD → TDD pipelines into small, dependent, and easily
 
 ## Hand-off Criteria
 
-Verify that all worktrees are cleanly unmounted when done, commits are atomic, and stacked PRs are pushed and linked via gh stack submit.
+Verify that all worktrees are cleanly unmounted when done and commits are atomic. Push and link stacked PRs via `gh stack submit` only when PR-based review is requested; direct commits to `main` are acceptable.
