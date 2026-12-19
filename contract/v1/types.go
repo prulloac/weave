@@ -3,7 +3,10 @@
 // authoritative; these structs are validated against them in CI.
 package contractv1
 
-import "regexp"
+import (
+	"encoding/json"
+	"regexp"
+)
 
 var relationKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 
@@ -98,6 +101,7 @@ const (
 	ErrPermissionDenied      ErrorCode = "PERMISSION_DENIED"
 	ErrParseError            ErrorCode = "PARSE_ERROR"
 	ErrConceptNotFound       ErrorCode = "CONCEPT_NOT_FOUND"
+	ErrDocumentIDConflict    ErrorCode = "DOCUMENT_ID_CONFLICT"
 	ErrDestinationExists     ErrorCode = "DESTINATION_EXISTS"
 	ErrMoveFailed            ErrorCode = "MOVE_FAILED"
 	ErrPathNotFound          ErrorCode = "PATH_NOT_FOUND"
@@ -155,6 +159,7 @@ const (
 	OpRebuild    OperationName = "rebuild"
 	OpSync       OperationName = "sync"
 	OpMv         OperationName = "mv"
+	OpStore      OperationName = "store"
 	OpExtensions OperationName = "extensions"
 	OpExport     OperationName = "export"
 	OpCodecs     OperationName = "codecs"
@@ -196,6 +201,7 @@ type ConceptRelation struct {
 type OkfConcept struct {
 	ID              string            `json:"id"`
 	Path            string            `json:"path"`
+	Origin          string            `json:"origin,omitempty"`
 	Frontmatter     map[string]any    `json:"frontmatter"`
 	Type            string            `json:"type"`
 	Keywords        []string          `json:"keywords"`
@@ -419,6 +425,7 @@ type ListResult struct {
 	Path        string         `json:"path"`
 	Type        string         `json:"type"`
 	Source      string         `json:"source,omitempty"`
+	Origin      string         `json:"origin,omitempty"`
 	Keywords    []string       `json:"keywords"`
 	Status      *ConceptStatus `json:"status,omitempty"`
 	Tags        []string       `json:"tags,omitempty"`
@@ -441,11 +448,13 @@ type ShowResult struct {
 	Path            string             `json:"path"`
 	Type            string             `json:"type"`
 	Source          string             `json:"source,omitempty"`
+	Origin          string             `json:"origin,omitempty"`
 	Keywords        []string           `json:"keywords"`
 	Title           *string            `json:"title,omitempty"`
 	Description     *string            `json:"description,omitempty"`
 	Tags            []string           `json:"tags,omitempty"`
 	Status          *ConceptStatus     `json:"status,omitempty"`
+	Frontmatter     map[string]any     `json:"frontmatter,omitempty"`
 	Body            string             `json:"body"`
 	Links           []ShowLink         `json:"links"`
 	Backlinks       []string           `json:"backlinks"`
@@ -936,6 +945,18 @@ type ExportReport struct {
 	Confirmation         bool   `json:"confirmation_required,omitempty"`
 }
 
+// StoreResult is the result of `weave store` and the MCP `weave_store` tool.
+type StoreResult struct {
+	Bundle      string `json:"bundle"`
+	DB          string `json:"db"`
+	ID          string `json:"id"`
+	Path        string `json:"path"`
+	Origin      string `json:"origin"`
+	Created     bool   `json:"created"`
+	Updated     bool   `json:"updated"`
+	ContentHash string `json:"content_hash"`
+}
+
 // CodecInfo describes one available body codec.
 type CodecInfo struct {
 	Name          string `json:"name"`
@@ -955,6 +976,12 @@ type OperationRequest struct {
 	ID            string          `json:"id,omitempty"`
 	Op            OperationName   `json:"op"`
 	Path          string          `json:"path,omitempty"`
+	Content       *string         `json:"content,omitempty"`
+	Type          string          `json:"type,omitempty"`
+	Keywords      []string        `json:"keywords,omitempty"`
+	Title         *string         `json:"title,omitempty"`
+	Description   *string         `json:"description,omitempty"`
+	Frontmatter   json.RawMessage `json:"frontmatter,omitempty"`
 	Query         string          `json:"query,omitempty"`
 	Mode          SearchMode      `json:"mode,omitempty"`
 	TopK          *int            `json:"top_k,omitempty"`

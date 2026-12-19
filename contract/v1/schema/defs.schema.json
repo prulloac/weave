@@ -187,6 +187,7 @@
 				"PERMISSION_DENIED",
 				"PARSE_ERROR",
 				"CONCEPT_NOT_FOUND",
+				"DOCUMENT_ID_CONFLICT",
 				"DESTINATION_EXISTS",
 				"MOVE_FAILED",
 				"PATH_NOT_FOUND",
@@ -244,6 +245,7 @@
 				"rebuild",
 				"sync",
 				"mv",
+				"store",
 				"extensions",
 				"export",
 				"codecs"
@@ -290,6 +292,13 @@
 				},
 				"path": {
 					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
 				},
 				"frontmatter": {
 					"type": "object",
@@ -1005,6 +1014,13 @@
 				"source": {
 					"type": "string"
 				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
+				},
 				"content_kind": {
 					"type": "string",
 					"enum": ["document", "blob", "symbol"]
@@ -1109,6 +1125,17 @@
 				},
 				"source": {
 					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
+				},
+				"frontmatter": {
+					"type": "object",
+					"additionalProperties": true
 				},
 				"content_kind": {
 					"type": "string",
@@ -2155,6 +2182,29 @@
 				"path": {
 					"type": "string"
 				},
+				"content": {
+					"type": "string",
+					"maxLength": 1048576
+				},
+				"type": {
+					"type": "string"
+				},
+				"keywords": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"title": {
+					"type": "string"
+				},
+				"description": {
+					"type": "string"
+				},
+				"frontmatter": {
+					"type": "object",
+					"additionalProperties": true
+				},
 				"query": {
 					"type": "string"
 				},
@@ -2503,6 +2553,49 @@
 					"items": {
 						"$ref": "#/$defs/SourceGraph"
 					}
+				}
+			}
+		},
+		"StoreResult": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"bundle",
+				"db",
+				"id",
+				"path",
+				"origin",
+				"created",
+				"updated",
+				"content_hash"
+			],
+			"properties": {
+				"bundle": {
+					"type": "string"
+				},
+				"db": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"inline"
+					]
+				},
+				"created": {
+					"type": "boolean"
+				},
+				"updated": {
+					"type": "boolean"
+				},
+				"content_hash": {
+					"type": "string"
 				}
 			}
 		},

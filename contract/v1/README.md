@@ -22,6 +22,7 @@ contract/v1/
 │   ├── relate.schema.json
 │   ├── explain.schema.json
 │   ├── ingest.schema.json
+│   ├── store.schema.json
 │   ├── sync.schema.json
 │   ├── export.schema.json
 │   ├── extensions.schema.json

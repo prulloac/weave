@@ -532,6 +532,8 @@
 				"CODEC_UNAVAILABLE",
 				"CONCEPT_NOT_FOUND",
 				"CONFIRMATION_REQUIRED",
+				"DESTINATION_EXISTS",
+				"DOCUMENT_ID_CONFLICT",
 				"EXTENSION_DATA_INVALID",
 				"EXTENSION_DATA_NOT_FOUND",
 				"EXTENSION_DATA_QUOTA",
@@ -545,6 +547,7 @@
 				"INTERNAL",
 				"INVALID_REQUEST",
 				"INVALID_ROOT",
+				"MOVE_FAILED",
 				"PARSE_ERROR",
 				"PATH_NOT_FOUND",
 				"PERMISSION_DENIED",
@@ -554,6 +557,10 @@
 				"PRIVACY_PROVIDER_UNSUPPORTED",
 				"SOURCE_NOT_FOUND",
 				"SOURCE_UNSUPPORTED",
+				"TOKENIZER_CHANGED",
+				"TOKENIZER_NOT_FOUND",
+				"TOKENIZER_PROTOCOL",
+				"TOKENIZER_TIMEOUT",
 				"TYPE_SCHEMA_INVALID",
 				"TYPE_SCHEMA_UNSUPPORTED"
 			]
@@ -2575,6 +2582,13 @@
 				"media_type": {
 					"type": "string"
 				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
+				},
 				"path": {
 					"type": "string"
 				},
@@ -2600,6 +2614,50 @@
 		},
 		"ListResults": {
 			"type": "array"
+		},
+		"MoveResult": {
+			"type": "object",
+			"required": [
+				"dry_run",
+				"from",
+				"rewritten",
+				"to"
+			],
+			"additional_properties": false,
+			"properties": {
+				"dry_run": {
+					"type": "boolean"
+				},
+				"from": {
+					"type": "string"
+				},
+				"rewritten": {
+					"type": "array",
+					"items": {
+						"ref": "#/$defs/MoveRewrite"
+					}
+				},
+				"to": {
+					"type": "string"
+				}
+			}
+		},
+		"MoveRewrite": {
+			"type": "object",
+			"required": [
+				"path",
+				"references"
+			],
+			"additional_properties": false,
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"references": {
+					"type": "integer",
+					"minimum": 0
+				}
+			}
 		},
 		"OkfConcept": {
 			"type": "object",
@@ -2651,6 +2709,13 @@
 				},
 				"media_type": {
 					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
 				},
 				"path": {
 					"type": "string"
@@ -2765,12 +2830,14 @@
 				"graph",
 				"ingest",
 				"list",
+				"mv",
 				"parse",
 				"path",
 				"rebuild",
 				"relate",
 				"search",
 				"show",
+				"store",
 				"sync",
 				"version"
 			]
@@ -2805,6 +2872,9 @@
 				"confirmed": {
 					"type": "boolean"
 				},
+				"content": {
+					"type": "string"
+				},
 				"db": {
 					"type": "string"
 				},
@@ -2815,6 +2885,9 @@
 					"type": "integer",
 					"minimum": 0,
 					"maximum": 5
+				},
+				"description": {
+					"type": "string"
 				},
 				"direction": {
 					"ref": "#/$defs/RelateDirection"
@@ -2850,11 +2923,20 @@
 				"from": {
 					"type": "string"
 				},
+				"frontmatter": {
+					"type": "object"
+				},
 				"id": {
 					"type": "string"
 				},
 				"key_id": {
 					"type": "string"
+				},
+				"keywords": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
 				},
 				"limit": {
 					"type": "integer",
@@ -2934,13 +3016,22 @@
 					"type": "integer",
 					"minimum": 0
 				},
+				"title": {
+					"type": "string"
+				},
 				"to": {
+					"type": "string"
+				},
+				"tokenizer": {
 					"type": "string"
 				},
 				"top_k": {
 					"type": "integer",
 					"minimum": 1,
 					"maximum": 100
+				},
+				"type": {
+					"type": "string"
 				},
 				"types": {
 					"type": "array",
@@ -3380,6 +3471,9 @@
 						"ref": "#/$defs/ExtensionDataRef"
 					}
 				},
+				"frontmatter": {
+					"type": "object"
+				},
 				"id": {
 					"type": "string"
 				},
@@ -3397,6 +3491,13 @@
 				},
 				"media_type": {
 					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"file",
+						"inline"
+					]
 				},
 				"path": {
 					"type": "string"
@@ -3625,6 +3726,49 @@
 					"type": "boolean"
 				},
 				"worktree": {
+					"type": "boolean"
+				}
+			}
+		},
+		"StoreResult": {
+			"type": "object",
+			"required": [
+				"bundle",
+				"content_hash",
+				"created",
+				"db",
+				"id",
+				"origin",
+				"path",
+				"updated"
+			],
+			"additional_properties": false,
+			"properties": {
+				"bundle": {
+					"type": "string"
+				},
+				"content_hash": {
+					"type": "string"
+				},
+				"created": {
+					"type": "boolean"
+				},
+				"db": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"origin": {
+					"type": "string",
+					"enum": [
+						"inline"
+					]
+				},
+				"path": {
+					"type": "string"
+				},
+				"updated": {
 					"type": "boolean"
 				}
 			}
@@ -3923,6 +4067,9 @@
 		},
 		"source-diff.schema.json": {
 			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/SourceDiffResult"
+		},
+		"store.schema.json": {
+			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/StoreResult"
 		},
 		"sync.schema.json": {
 			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/SyncReport"

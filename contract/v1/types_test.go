@@ -613,6 +613,61 @@ func TestMachineOutputTypesValidate(t *testing.T) {
 	marshalValidate(t, compiler, "cli.schema.json", request)
 }
 
+func TestStoreContractTypesValidate(t *testing.T) {
+	compiler := newCompiler(t)
+
+	title := "OAuth token rotation"
+	description := "Rotate signing keys"
+	content := "# OAuth"
+	store := StoreResult{
+		Bundle:      "/home/user/notes",
+		DB:          "/home/user/.weave/index.db",
+		ID:          "knowledge-oauth-token-rotation-ca25c2e0d6a0",
+		Path:        "knowledge-oauth-token-rotation-ca25c2e0d6a0.md",
+		Origin:      "inline",
+		Created:     true,
+		Updated:     false,
+		ContentHash: "6868c7c63d4a8ed35efa4d07a5d66a22b28cb2748098ae90cff60eba16b2271e",
+	}
+	marshalValidate(t, compiler, "store.schema.json", store)
+
+	request := OperationRequest{
+		Op:          OpStore,
+		Path:        "/home/user/notes",
+		DB:          "/home/user/.weave/index.db",
+		ID:          "stored-alpha",
+		Content:     &content,
+		Type:        "note",
+		Keywords:    []string{"oauth", "rotation"},
+		Title:       &title,
+		Description: &description,
+		Tags:        []string{"topic"},
+		Status:      "draft",
+		Frontmatter: json.RawMessage(`{"owner":"team"}`),
+	}
+	marshalValidate(t, compiler, "cli.schema.json", request)
+
+	inline := OkfConcept{
+		ID: "stored-alpha", Path: "stored-alpha.md", Origin: "inline",
+		Frontmatter: map[string]any{"type": "note", "keywords": []any{"oauth"}},
+		Type:        "note", Keywords: []string{"oauth"}, Body: "body",
+		Links: []OkfLink{},
+	}
+	marshalValidate(t, compiler, "bundle.schema.json", Bundle{
+		Root: "/bundle", Concepts: []OkfConcept{inline},
+		Validation: Validation{Valid: true, Concepts: []ConceptValidation{}, Warnings: []string{}},
+	})
+	marshalValidate(t, compiler, "list-results.schema.json", ListResults{{
+		ID: "stored-alpha", Title: "Stored", Path: "stored-alpha.md", Type: "note",
+		Origin: "inline", Keywords: []string{"oauth"},
+	}})
+	marshalValidate(t, compiler, "show.schema.json", ShowResult{
+		ID: "stored-alpha", Path: "stored-alpha.md", Type: "note", Origin: "inline",
+		Keywords: []string{"oauth"}, Frontmatter: map[string]any{"owner": "team"},
+		Body: "body", Links: []ShowLink{}, Backlinks: []string{},
+	})
+}
+
 func marshalValidate(t *testing.T, compiler *jsonschema.Compiler, schemaName string, value any) {
 	t.Helper()
 
