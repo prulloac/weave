@@ -483,6 +483,22 @@ type ExtensionDataRef struct {
 	Metadata  map[string]any `json:"metadata,omitempty"`
 }
 
+// ExtensionDataItem is one CLI extension-data result with its document binding.
+type ExtensionDataItem struct {
+	Extension string          `json:"extension"`
+	DocID     string          `json:"doc_id"`
+	Key       string          `json:"key"`
+	MediaType string          `json:"media_type,omitempty"`
+	Size      int64           `json:"size"`
+	SHA256    string          `json:"sha256"`
+	Metadata  json.RawMessage `json:"metadata,omitempty"`
+}
+
+// ExtensionDataListResult is the result of `weave extensions data list --json`.
+type ExtensionDataListResult struct {
+	Data []ExtensionDataItem `json:"data"`
+}
+
 // Backlink is a concept that references another concept.
 type Backlink struct {
 	From  string `json:"from"`

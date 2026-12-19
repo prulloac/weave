@@ -169,8 +169,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	defer store.Close()
 
 	var enricher sqlitestore.Enricher
+	var enricherManifest extensions.Manifest
 	if !projectMode {
-		enricher, err = e.newEnricher(ctx, store, request, eng.Bundle().Concepts)
+		enricher, enricherManifest, err = e.newEnricher(ctx, store, request, eng.Bundle().Concepts)
 		if err != nil {
 			return failure(extensionErrorCode(err), err.Error(), map[string]any{
 				"extension": request.Enricher,
@@ -194,6 +195,9 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 	assetTypes := request.AssetTypes
 	if projectMode && len(assetTypes) == 0 {
 		assetTypes = projectAssetTypes(projectManifest)
+	}
+	if len(assetTypes) == 0 && !request.NoAssets && !projectMode && len(enricherManifest.AssetTypes) > 0 {
+		assetTypes = enricherManifest.AssetTypes
 	}
 	if len(assetTypes) == 0 && !request.NoAssets && !projectMode {
 		stored, err := store.AssetTypes(ctx, request.Path)
@@ -463,13 +467,14 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 		}
 	}
 	var enricher sqlitestore.Enricher
+	var enricherManifest extensions.Manifest
 	if !projectMode && request.Enricher != "" {
 		bundleForEnrichment, err := loadBundleForRequest(ctx, store, request.Path, request)
 		if err != nil {
 			code, message := mapStorageError(err)
 			return failure(code, message, map[string]any{"path": request.Path})
 		}
-		enricher, err = e.newEnricher(ctx, nil, request, bundleForEnrichment.Concepts)
+		enricher, enricherManifest, err = e.newEnricher(ctx, nil, request, bundleForEnrichment.Concepts)
 		if err != nil {
 			return failure(extensionErrorCode(err), err.Error(), map[string]any{
 				"extension": request.Enricher,
@@ -492,6 +497,9 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 	assetTypes := request.AssetTypes
 	if projectMode && len(assetTypes) == 0 {
 		assetTypes = projectAssetTypes(projectManifest)
+	}
+	if len(assetTypes) == 0 && !request.NoAssets && !projectMode && len(enricherManifest.AssetTypes) > 0 {
+		assetTypes = enricherManifest.AssetTypes
 	}
 	if len(assetTypes) == 0 && !request.NoAssets {
 		stored, err := store.AssetTypes(ctx, request.Path)

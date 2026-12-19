@@ -223,9 +223,14 @@ func enrichmentRequest(concept contractv1.OkfConcept, bundleRoot, workspace stri
 	if absolute, err := filepath.Abs(bundleRoot); err == nil {
 		bundleRoot = absolute
 	}
+	mediaType := strings.TrimSpace(concept.MediaType)
+	if mediaType == "" {
+		mediaType = "text/markdown"
+	}
 	return extensions.EnrichmentRequest{
 		DocID:       concept.ID,
 		DocPath:     concept.Path,
+		MediaType:   mediaType,
 		BundleRoot:  bundleRoot,
 		Workspace:   workspace,
 		Title:       title,

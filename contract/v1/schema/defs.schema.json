@@ -350,7 +350,11 @@
 				},
 				"content_kind": {
 					"type": "string",
-					"enum": ["document", "blob", "symbol"]
+					"enum": [
+						"document",
+						"blob",
+						"symbol"
+					]
 				},
 				"media_type": {
 					"type": "string"
@@ -1024,7 +1028,11 @@
 				},
 				"content_kind": {
 					"type": "string",
-					"enum": ["document", "blob", "symbol"]
+					"enum": [
+						"document",
+						"blob",
+						"symbol"
+					]
 				},
 				"media_type": {
 					"type": "string"
@@ -1140,7 +1148,11 @@
 				},
 				"content_kind": {
 					"type": "string",
-					"enum": ["document", "blob", "symbol"]
+					"enum": [
+						"document",
+						"blob",
+						"symbol"
+					]
 				},
 				"media_type": {
 					"type": "string"
@@ -1151,7 +1163,10 @@
 				},
 				"body_form": {
 					"type": "string",
-					"enum": ["raw", "compressed"]
+					"enum": [
+						"raw",
+						"compressed"
+					]
 				},
 				"body_codec": {
 					"type": "string"
@@ -1200,6 +1215,56 @@
 				},
 				"metadata": {
 					"type": "object"
+				}
+			}
+		},
+		"ExtensionDataItem": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"extension",
+				"doc_id",
+				"key",
+				"size",
+				"sha256"
+			],
+			"properties": {
+				"extension": {
+					"type": "string"
+				},
+				"doc_id": {
+					"type": "string"
+				},
+				"key": {
+					"type": "string"
+				},
+				"media_type": {
+					"type": "string"
+				},
+				"size": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"sha256": {
+					"type": "string"
+				},
+				"metadata": {
+					"type": "object"
+				}
+			}
+		},
+		"ExtensionDataListResult": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"data"
+			],
+			"properties": {
+				"data": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/ExtensionDataItem"
+					}
 				}
 			}
 		},
@@ -2982,6 +3047,9 @@
 					"minLength": 1
 				},
 				"doc_path": {
+					"type": "string"
+				},
+				"media_type": {
 					"type": "string"
 				},
 				"bundle_root": {

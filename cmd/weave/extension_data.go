@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,20 +12,6 @@ import (
 	"github.com/prulloac/weave/engine/extensions"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
-
-type extensionDataResult struct {
-	Extension string          `json:"extension"`
-	DocID     string          `json:"doc_id"`
-	Key       string          `json:"key"`
-	MediaType string          `json:"media_type,omitempty"`
-	Size      int64           `json:"size"`
-	SHA256    string          `json:"sha256"`
-	Metadata  json.RawMessage `json:"metadata,omitempty"`
-}
-
-type extensionDataListResult struct {
-	Data []extensionDataResult `json:"data"`
-}
 
 type extensionDataGCResult struct {
 	Removed int  `json:"removed"`
@@ -90,9 +75,9 @@ func runExtensionData(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return extensionDataError(stdout, stderr, flags.json, err)
 		}
-		result := extensionDataListResult{Data: make([]extensionDataResult, 0, len(records))}
+		result := contractv1.ExtensionDataListResult{Data: make([]contractv1.ExtensionDataItem, 0, len(records))}
 		for _, record := range records {
-			result.Data = append(result.Data, extensionDataResult{
+			result.Data = append(result.Data, contractv1.ExtensionDataItem{
 				Extension: record.Extension,
 				DocID:     record.DocID,
 				Key:       record.Key,
@@ -150,7 +135,7 @@ func runExtensionData(args []string, stdout, stderr io.Writer) int {
 		if err := os.WriteFile(flags.out, data, 0o600); err != nil {
 			return extensionDataError(stdout, stderr, flags.json, err)
 		}
-		result := extensionDataResult{
+		result := contractv1.ExtensionDataItem{
 			Extension: record.Extension,
 			DocID:     record.DocID,
 			Key:       record.Key,

@@ -275,11 +275,35 @@ func (s *Server) bundleStats(ctx context.Context, path string) (map[string]any, 
 	}, nil
 }
 
+// sourceServed reports whether an alias is active or degraded and may be served.
+func (s *Server) sourceServed(alias string) bool {
+	status := s.statuses[alias]
+	return status == "" || status == "active" || status == "degraded"
+}
+
+func (s *Server) servedSources() []contractv1.SourceSpec {
+	result := make([]contractv1.SourceSpec, 0, len(s.sources))
+	for _, source := range s.sources {
+		if s.sourceServed(source.Alias) {
+			result = append(result, source)
+		}
+	}
+	return result
+}
+
+func (s *Server) servedSourcePath(alias string) (string, bool) {
+	path, ok := s.sourcePaths[alias]
+	if !ok || !s.sourceServed(alias) {
+		return "", false
+	}
+	return path, true
+}
+
 func (s *Server) workspaceConcepts(ctx context.Context) ([]contractv1.ListResult, error) {
 	combined := make([]contractv1.ListResult, 0)
 	limit := 10000
 	for _, source := range s.sources {
-		if status := s.statuses[source.Alias]; status == "removed" || status == "indexing" {
+		if !s.sourceServed(source.Alias) {
 			continue
 		}
 		value, err := s.execute(ctx, contractv1.OperationRequest{
@@ -308,11 +332,14 @@ func (s *Server) workspaceConcepts(ctx context.Context) ([]contractv1.ListResult
 
 func (s *Server) workspaceStats(ctx context.Context) map[string]any {
 	aggregate := map[string]any{
-		"sources": len(s.sources), "concepts": 0, "edges": 0,
+		"sources": 0, "concepts": 0, "edges": 0,
 		"index_entries": 0, "valid": true,
 	}
 	perSource := make([]map[string]any, 0, len(s.sources))
 	for _, source := range s.sources {
+		if !s.sourceServed(source.Alias) {
+			continue
+		}
 		stats, err := s.bundleStats(ctx, source.Path)
 		if err != nil {
 			continue
@@ -329,6 +356,7 @@ func (s *Server) workspaceStats(ctx context.Context) map[string]any {
 			aggregate["valid"] = false
 		}
 	}
+	aggregate["sources"] = len(perSource)
 	aggregate["per_source"] = perSource
 	return aggregate
 }
@@ -509,11 +537,15 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			return nil, err
 		}
 		if sourceName != "" {
-			path, ok := s.sourcePaths[sourceName]
+			path, ok := s.servedSourcePath(sourceName)
 			if !ok {
+				message := "unknown source: " + sourceName
+				if _, exists := s.sourcePaths[sourceName]; exists {
+					message = "source is not active: " + sourceName
+				}
 				return nil, &Error{
 					Code:    contractv1.ErrInvalidRequest,
-					Message: "unknown source: " + sourceName,
+					Message: message,
 				}
 			}
 			request.Path = path
@@ -527,9 +559,13 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			}
 			return annotateResult(value, sourceName), nil
 		}
-		if len(s.sources) > 1 {
-			request.Path = s.bundle
-			request.Sources = s.sources
+		if s.workspace || len(s.sources) > 1 {
+			served := s.servedSources()
+			if len(served) == 0 {
+				return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "no active sources"}
+			}
+			request.Path = served[0].Path
+			request.Sources = served
 		}
 	}
 
@@ -987,7 +1023,7 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "resource not found: " + uri}
 		}
 		alias := tail[:slash]
-		resolved, exists := s.sourcePaths[alias]
+		resolved, exists := s.servedSourcePath(alias)
 		if !exists {
 			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "resource not found: " + uri}
 		}
@@ -1028,7 +1064,12 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 		}
 		request := contractv1.OperationRequest{Path: path, Target: id, Decrypt: s.allowSensitive}
 		if s.workspace && sourceAlias == "" {
-			request.Sources = s.sources
+			served := s.servedSources()
+			if len(served) == 0 {
+				return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "no active sources"}
+			}
+			request.Path = served[0].Path
+			request.Sources = served
 		}
 		if prefix == "weave://concept/" || prefix == "weave://blob/" {
 			request.Op = contractv1.OpShow

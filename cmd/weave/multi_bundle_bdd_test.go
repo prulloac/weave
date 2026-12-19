@@ -233,6 +233,9 @@ func TestMultiBundleAliasValidation(t *testing.T) {
 		{"list", rootA, "--source", "team-a=" + rootB, "--no-db", "--json"},
 		{"list", rootA, "--source", "b=" + rootA, "--no-db", "--json"},
 		{"list", rootA, "--source", "Bad=" + rootB, "--no-db", "--json"},
+		{"list", rootA, "--source", "contract=" + rootB, "--no-db", "--json"},
+		{"list", rootA, "--source", "weave=" + rootB, "--no-db", "--json"},
+		{"list", rootA, "--source", "workspace=" + rootB, "--no-db", "--json"},
 	}
 	for _, args := range cases {
 		code, _, _ := Invoke(t, args...)
@@ -250,5 +253,93 @@ func TestMultiBundleSingleSourceUnchanged(t *testing.T) {
 	}
 	if strings.Contains(stdout, `"source"`) {
 		t.Fatalf("single-source output must not add source fields: %s", stdout)
+	}
+}
+
+func TestMultiBundleDerivedAliasCollisionSuffixes(t *testing.T) {
+	base := t.TempDir()
+	roots := make([]string, 3)
+	for index := range roots {
+		roots[index] = filepath.Join(base, "case-"+string(rune('a'+index)), "notes")
+		if err := os.MkdirAll(roots[index], 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeMultiDoc(t, roots[index], "doc-"+string(rune('a'+index)), "doc-"+string(rune('a'+index)), "shared", "body")
+	}
+	code, stdout, stderr := Invoke(t, "list", roots[0], "--source", roots[1], "--source", roots[2], "--no-db", "--json")
+	if code != 0 {
+		t.Fatalf("list exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	var listed contractv1.ListResults
+	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &listed); err != nil {
+		t.Fatal(err)
+	}
+	sources := map[string]bool{}
+	for _, item := range listed {
+		sources[item.Source] = true
+	}
+	for _, want := range []string{"notes", "notes-2", "notes-3"} {
+		if !sources[want] {
+			t.Fatalf("missing derived alias %q in %+v", want, listed)
+		}
+	}
+}
+
+func TestMultiBundleWriteFailureIsSequential(t *testing.T) {
+	rootA, rootB := multiBundleFixture(t)
+	missing := filepath.Join(t.TempDir(), "missing")
+	db := filepath.Join(t.TempDir(), "index.db")
+
+	code, stdout, stderr := Invoke(t, "ingest", rootA, "--source", "b="+missing, "--db", db, "--json")
+	if code != 2 {
+		t.Fatalf("ingest exit=%d want 2 stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	var envelope struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if envelope.OK || envelope.Error.Code != "INVALID_ROOT" {
+		t.Fatalf("unexpected failure envelope: %s", stdout)
+	}
+
+	// The earlier source committed; the failing source did not abort it.
+	code, stdout, stderr = Invoke(t, "list", rootA, "--db", db, "--json")
+	if code != 0 {
+		t.Fatalf("list exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	var listed contractv1.ListResults
+	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &listed); err != nil {
+		t.Fatal(err)
+	}
+	if len(listed) != 4 {
+		t.Fatalf("committed source entries = %d, want 4", len(listed))
+	}
+
+	// A failure in the first source prevents later sources from being attempted.
+	otherDB := filepath.Join(t.TempDir(), "index.db")
+	if code, _, _ := Invoke(t, "ingest", missing, "--source", "b="+rootB, "--db", otherDB, "--json"); code != 2 {
+		t.Fatalf("ingest exit=%d want 2", code)
+	}
+	if _, err := os.Stat(otherDB); !os.IsNotExist(err) {
+		t.Fatalf("later source was written after earlier failure: %v", err)
+	}
+}
+
+func TestMultiBundleExportRejectsSource(t *testing.T) {
+	rootA, rootB := multiBundleFixture(t)
+	code, stdout, _ := Invoke(t, "export", rootA, "--source", "b="+rootB,
+		"--out", filepath.Join(t.TempDir(), "export"), "--format", "raw", "--yes",
+		"--db", filepath.Join(t.TempDir(), "index.db"), "--json")
+	if code != 2 {
+		t.Fatalf("export --source exit=%d, want 2", code)
+	}
+	envelope := decodeEnvelope(t, stdout)
+	if envelope.Error == nil || envelope.Error.Code != "INVALID_REQUEST" {
+		t.Fatalf("expected INVALID_REQUEST, got %+v", envelope.Error)
 	}
 }

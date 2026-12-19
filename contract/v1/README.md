@@ -26,6 +26,8 @@ contract/v1/
 │   ├── sync.schema.json
 │   ├── export.schema.json
 │   ├── extensions.schema.json
+│   ├── extension-data-list.schema.json
+│   ├── extension-data-get.schema.json
 │   ├── extension-ipc.schema.json  # weave.cli/v1 subprocess envelopes
 │   ├── config.schema.json
 │   ├── watch-event.schema.json

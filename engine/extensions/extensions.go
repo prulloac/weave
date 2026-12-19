@@ -145,6 +145,7 @@ type EnrichmentRequest struct {
 	Type        string         `json:"type"`
 	DocID       string         `json:"doc_id"`
 	DocPath     string         `json:"doc_path,omitempty"`
+	MediaType   string         `json:"media_type,omitempty"`
 	BundleRoot  string         `json:"bundle_root,omitempty"`
 	Workspace   string         `json:"workspace,omitempty"`
 	Title       string         `json:"title"`

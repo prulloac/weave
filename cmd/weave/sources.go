@@ -28,12 +28,18 @@ func buildSourceSpecs(primary string, extras []string) ([]contractv1.SourceSpec,
 			return nil, fmt.Errorf("--source requires a path")
 		}
 		if alias == "" {
-			alias, err = deriveSourceAlias(path)
+			base, err := deriveSourceAlias(path)
 			if err != nil {
 				return nil, err
 			}
-		} else if !validSourceAlias(alias) {
-			return nil, fmt.Errorf("invalid source alias %q", alias)
+			alias = uniqueSourceAlias(base, aliases)
+		} else {
+			if !validSourceAlias(alias) {
+				return nil, fmt.Errorf("invalid source alias %q", alias)
+			}
+			if isReservedSourceAlias(alias) {
+				return nil, fmt.Errorf("invalid source alias %q: reserved", alias)
+			}
 		}
 		if aliases[alias] {
 			return nil, fmt.Errorf("duplicate source alias %q", alias)
@@ -69,10 +75,23 @@ func deriveSourceAlias(path string) (string, error) {
 	if alias == "" {
 		alias = "bundle"
 	}
-	if alias == "contract" || alias == "weave" {
+	if alias == "contract" || alias == "weave" || alias == "workspace" {
 		alias = "bundle"
 	}
 	return alias, nil
+}
+
+// uniqueSourceAlias appends -2, -3, ... in argument order until the alias is unused.
+func uniqueSourceAlias(base string, used map[string]bool) string {
+	if !used[base] {
+		return base
+	}
+	for suffix := 2; ; suffix++ {
+		candidate := base + "-" + fmt.Sprintf("%d", suffix)
+		if !used[candidate] {
+			return candidate
+		}
+	}
 }
 
 func validSourceAlias(alias string) bool {

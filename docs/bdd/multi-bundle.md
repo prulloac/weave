@@ -18,11 +18,20 @@ stay bundle-scoped; search, list and audit merge deterministically.
 - **When** I run a multi-source command
 - **Then** results use `team-a` and `b` as sources
 
+### Scenario: Derived alias collisions get numbered suffixes
+
+- **Given** three roots whose base directory is `notes`
+- **When** I pass them without explicit aliases in order
+- **Then** the sources are `notes`, `notes-2` and `notes-3`
+- **And** results carry those aliases
+
 ### Scenario: Duplicate or invalid aliases are rejected
 
-- **When** I reuse the primary alias for another source
+- **When** I reuse an explicit alias for another source
 - **Then** the command exits `2`
 - **When** I pass an alias with uppercase or symbols
+- **Then** the command exits `2`
+- **When** I pass `contract`, `weave` or `workspace` as an alias
 - **Then** the command exits `2`
 - **When** I pass the same root twice
 - **Then** the command exits `2`
@@ -105,3 +114,18 @@ stay bundle-scoped; search, list and audit merge deterministically.
 
 - **When** I search with `--mode bm25`
 - **Then** lexical hits from both sources are merged
+
+### Scenario: Write failures are sequential
+
+- **Given** two sources and a missing second root
+- **When** I ingest both with `--json`
+- **Then** the command fails with `INVALID_ROOT` (exit `2`)
+- **And** the first source's committed documents remain indexed
+- **And** when the failure is in the first source, later sources are not written
+
+### Scenario: Multi-source sync preflights indexed roots
+
+- **Given** two sources where only the first is indexed
+- **When** I run multi-source `sync`
+- **Then** the command exits `1` with `BUNDLE_NOT_INDEXED` naming the missing alias
+- **And** no source is synced

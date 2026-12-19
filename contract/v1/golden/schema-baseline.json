@@ -1094,6 +1094,56 @@
 				"pass"
 			]
 		},
+		"ExtensionDataItem": {
+			"type": "object",
+			"required": [
+				"doc_id",
+				"extension",
+				"key",
+				"sha256",
+				"size"
+			],
+			"additional_properties": false,
+			"properties": {
+				"doc_id": {
+					"type": "string"
+				},
+				"extension": {
+					"type": "string"
+				},
+				"key": {
+					"type": "string"
+				},
+				"media_type": {
+					"type": "string"
+				},
+				"metadata": {
+					"type": "object"
+				},
+				"sha256": {
+					"type": "string"
+				},
+				"size": {
+					"type": "integer",
+					"minimum": 0
+				}
+			}
+		},
+		"ExtensionDataListResult": {
+			"type": "object",
+			"required": [
+				"data"
+			],
+			"additional_properties": false,
+			"properties": {
+				"data": {
+					"type": "array",
+					"items": {
+						"ref": "#/$defs/ExtensionDataItem"
+					}
+				}
+			}
+		},
 		"ExtensionDataRef": {
 			"type": "object",
 			"required": [
@@ -1205,6 +1255,9 @@
 				},
 				"frontmatter": {
 					"type": "object"
+				},
+				"media_type": {
+					"type": "string"
 				},
 				"title": {
 					"type": "string"
@@ -4003,6 +4056,12 @@
 		},
 		"extension-check.schema.json": {
 			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionCheckReport"
+		},
+		"extension-data-get.schema.json": {
+			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataItem"
+		},
+		"extension-data-list.schema.json": {
+			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataListResult"
 		},
 		"extension-ipc.schema.json": {
 			"refs": [

@@ -362,3 +362,24 @@ func TestMoveProtectedDocument(t *testing.T) {
 		t.Fatal("files changed after privacy refusal")
 	}
 }
+
+func TestMoveProtectsFrontmatterLinksAndQuotedRelated(t *testing.T) {
+	root := t.TempDir()
+	moveWrite(t, root, "notes/old.md", "---\ntype: Concept\ntitle: \"Old\"\nkeywords:\n  - \"old\"\n---\n\n# Old\n")
+	moveWrite(t, root, "notes/home.md", "---\ntype: Concept\ntitle: \"Index\"\nkeywords:\n  - \"index\"\nsource_link: \"[old](old.md)\"\nrelated:\n  - \"old\"\n  - './notes/old'\n---\n\nSee [old](old.md).\n")
+	code, _, stderr := moveInvoke(t, root, "notes/old.md", "notes/archive/old.md")
+	if code != 0 {
+		t.Fatalf("mv exit=%d stderr=%q", code, stderr)
+	}
+	content := moveRead(t, root, "notes/home.md")
+	for _, want := range []string{
+		"source_link: \"[old](old.md)\"",
+		"  - \"notes/archive/old\"\n",
+		"  - './notes/archive/old'\n",
+		"See [old](archive/old.md).",
+	} {
+		if !strings.Contains(content, want) {
+			t.Fatalf("missing %q in:\n%s", want, content)
+		}
+	}
+}

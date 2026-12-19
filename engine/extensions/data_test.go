@@ -268,6 +268,21 @@ func TestValidateWorkspaceRejectsSymlink(t *testing.T) {
 	}
 }
 
+func TestValidateWorkspaceRejectsHardlink(t *testing.T) {
+	workspace := dataWorkspace(t)
+	source := filepath.Join(t.TempDir(), "shared.txt")
+	if err := os.WriteFile(source, []byte("shared"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(source, filepath.Join(workspace, "files", "hard.txt")); err != nil {
+		t.Skipf("hardlinks unavailable: %v", err)
+	}
+	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[{"key":"hard","path":"files/hard.txt"}]}`)
+	if _, err := ValidateWorkspace(workspace); !errors.Is(err, ErrDataInvalid) {
+		t.Fatalf("error = %v, want %v", err, ErrDataInvalid)
+	}
+}
+
 func TestValidateWorkspaceRejectsOversizedManifest(t *testing.T) {
 	workspace := dataWorkspace(t)
 	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[],"padding":"`+strings.Repeat("x", MaxManifestSize)+`"}`)

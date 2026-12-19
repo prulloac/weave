@@ -475,8 +475,9 @@ Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/s
 Move or rename one Markdown document inside a bundle and rewrite the relative links, images and
 `related` ids that name its old path. Link fragments, link titles, root-relative targets and
 reference definitions are preserved. Fenced code, inline code, HTML comments, external URLs and
-links that already point at the destination are untouched, as are prose, other frontmatter, asset
-bytes and encrypted bodies.
+links that already point at the destination are untouched, as are prose, other frontmatter
+(including Markdown-looking links inside frontmatter), asset bytes and encrypted bodies. Quoted
+`related` entries keep their quoting style.
 
 ```sh
 weave mv ~/notes notes/old.md notes/archive/old.md --json
@@ -574,7 +575,8 @@ weave source remove work --workspace ~/weave-workspace --prune
 
 - Aliases must match `[a-z0-9][a-z0-9-]*`; `contract`, `weave` and `workspace` are reserved.
 - `add` writes the manifest and indexes the source; `--prune` deletes index rows on remove.
-- Source status is `active`, `indexing` or `degraded`.
+- Source status is `active`, `indexing`, `degraded` or `removed`; only `active` and `degraded`
+  sources are served.
 - `diff` compares two provider-resolved refs. Providers declare the `diff` capability; a provider
   without it is `SOURCE_UNSUPPORTED`. `--format patch` writes unified hunks, `--path` filters
   changed paths, and `--out` writes the patch atomically. Binary changes carry no hunks.
@@ -736,8 +738,12 @@ weave mcp --workspace ~/weave-workspace --watch --stdio
 
 - `--source` adds bundle sources; tools accept an optional `source` alias and resources expose
   `weave://source/<alias>/...`.
-- `--workspace` serves a workspace manifest read-only; `--watch` reconciles added and removed
-  sources without restarting the server.
+- `--workspace` serves a workspace manifest read-only; `--watch` acquires the writer lock, watches
+  the manifest and every active source root, reconciles added and removed sources without restarting
+  the server and keeps serving the previous healthy set on failure.
+- `--watch` with a held writer lock reports `INDEX_LOCKED` and exits `1`; non-watch readers are
+  unaffected. Manifest-removed aliases are marked `removed`; sources whose first index fails stay
+  `indexing` and are not served.
 - Encrypted bodies are redacted by default; `--allow-sensitive` decrypts `weave_show` and concept
   and source resources without making encrypted documents searchable.
 - `--allow-write` requires persistent `--db` and a single bundle target; it adds the `weave_store`

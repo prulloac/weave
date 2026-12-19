@@ -101,6 +101,7 @@ func TestExtensionDataCLIListAndGet(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("list exit=%d stderr=%q", code, stderr)
 	}
+	validateCLIJSON(t, stdout, "extension-data-list.schema.json")
 	var list extensionDataListEnvelope
 	if err := json.Unmarshal([]byte(stdout), &list); err != nil {
 		t.Fatal(err)
@@ -132,10 +133,11 @@ func TestExtensionDataCLIListAndGet(t *testing.T) {
 	}
 
 	output := filepath.Join(t.TempDir(), "sample.bin")
-	code, _, stderr = Invoke(t, "extensions", "data", "get", root, "data", item.Key, "--out", output, "--db", db, "--json")
+	code, stdout, stderr = Invoke(t, "extensions", "data", "get", root, "data", item.Key, "--out", output, "--db", db, "--json")
 	if code != 0 {
 		t.Fatalf("get exit=%d stderr=%q", code, stderr)
 	}
+	validateCLIJSON(t, stdout, "extension-data-get.schema.json")
 	data, err := os.ReadFile(output)
 	if err != nil {
 		t.Fatal(err)
@@ -201,5 +203,74 @@ func TestExtensionDataCLIRequiresOut(t *testing.T) {
 	}
 	if !strings.Contains(stdout+stderr, "OUTPUT_REQUIRED") {
 		t.Fatalf("missing OUTPUT_REQUIRED: stdout=%s stderr=%s", stdout, stderr)
+	}
+}
+
+func countExtensionSidecarBlobs(t *testing.T, db string) int {
+	t.Helper()
+	root := filepath.Join(filepath.Dir(db), "weave-extension-data")
+	count := 0
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if !entry.IsDir() {
+			count++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+func TestExtensionDataAutomaticGarbageCollection(t *testing.T) {
+	root := extensionDataCLIFixture(t)
+	db := filepath.Join(t.TempDir(), "index.db")
+	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--with-enricher", "data", "--json"); code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
+	if blobs := countExtensionSidecarBlobs(t, db); blobs != 1 {
+		t.Fatalf("expected one deduplicated blob, got %d", blobs)
+	}
+	code, stdout, stderr := Invoke(t, "rebuild", root, "--db", db, "--json")
+	if code != 0 {
+		t.Fatalf("rebuild exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if blobs := countExtensionSidecarBlobs(t, db); blobs != 0 {
+		t.Fatalf("rebuild without enricher left %d blobs", blobs)
+	}
+	code, stdout, stderr = Invoke(t, "extensions", "data", "gc", root, "--db", db, "--dry-run", "--json")
+	if code != 0 {
+		t.Fatalf("gc exit=%d stderr=%q", code, stderr)
+	}
+	var result extensionDataGCEnvelope
+	if err := json.Unmarshal([]byte(stdout), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Result.Removed != 0 {
+		t.Fatalf("automatic GC left orphans: %+v", result)
+	}
+	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--with-enricher", "data", "--json"); code != 0 {
+		t.Fatalf("re-ingest exit=%d stderr=%q", code, stderr)
+	}
+	if blobs := countExtensionSidecarBlobs(t, db); blobs != 1 {
+		t.Fatalf("expected one blob after re-ingest, got %d", blobs)
+	}
+	for _, name := range []string{"alpha.md", "beta.md"} {
+		if err := os.Remove(filepath.Join(root, "concepts", name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, stdout, stderr = Invoke(t, "sync", root, "--db", db, "--json")
+	if code != 0 {
+		t.Fatalf("sync delete exit=%d stderr=%q stdout=%s", code, stderr, stdout)
+	}
+	if blobs := countExtensionSidecarBlobs(t, db); blobs != 0 {
+		t.Fatalf("document deletion left %d blobs", blobs)
 	}
 }

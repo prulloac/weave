@@ -442,6 +442,20 @@ func lineOffsets(lines []string) []int {
 	return offsets
 }
 
+func markFrontmatter(protected []bool, content string) {
+	if strings.HasPrefix(content, "---\r\n") {
+		if end := strings.Index(content[5:], "\r\n---"); end >= 0 {
+			markRange(protected, 0, 5+end+len("\r\n---"))
+		}
+		return
+	}
+	if strings.HasPrefix(content, "---\n") {
+		if end := strings.Index(content[4:], "\n---"); end >= 0 {
+			markRange(protected, 0, 4+end+len("\n---"))
+		}
+	}
+}
+
 func protectedLine(protected []bool, start, length int) bool {
 	for index := start; index < start+length && index < len(protected); index++ {
 		if protected[index] {
@@ -453,6 +467,7 @@ func protectedLine(protected []bool, start, length int) bool {
 
 func protectedBytes(content string) []bool {
 	protected := make([]bool, len(content))
+	markFrontmatter(protected, content)
 	lines := splitLines(content)
 	offsets := lineOffsets(lines)
 	inFence := false

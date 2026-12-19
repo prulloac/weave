@@ -668,6 +668,23 @@ func TestStoreContractTypesValidate(t *testing.T) {
 	})
 }
 
+func TestExtensionDataContractTypesValidate(t *testing.T) {
+	compiler := newCompiler(t)
+	item := ExtensionDataItem{
+		Extension: "images",
+		DocID:     "concepts/alpha",
+		Key:       "assets/sample.bin",
+		MediaType: "application/octet-stream",
+		Size:      11,
+		SHA256:    strings.Repeat("a", 64),
+		Metadata:  json.RawMessage(`{"source":"test"}`),
+	}
+	marshalValidate(t, compiler, "extension-data-get.schema.json", item)
+	marshalValidate(t, compiler, "extension-data-list.schema.json", ExtensionDataListResult{
+		Data: []ExtensionDataItem{item},
+	})
+}
+
 func marshalValidate(t *testing.T, compiler *jsonschema.Compiler, schemaName string, value any) {
 	t.Helper()
 

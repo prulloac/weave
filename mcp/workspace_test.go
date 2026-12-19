@@ -240,3 +240,30 @@ func TestEmptyBundleIndexIsArray(t *testing.T) {
 		t.Fatalf("entries = %+v", entries)
 	}
 }
+
+func TestWorkspaceIndexingSourceIsNotServed(t *testing.T) {
+	server := workspaceServer(t)
+
+	if _, err := server.Call(context.Background(), "weave_list", map[string]any{"source": "notes"}); err == nil {
+		t.Fatal("indexing source must not be accepted by a source argument")
+	} else if mcpErr, ok := err.(*mcp.Error); !ok || mcpErr.Code != contractv1.ErrInvalidRequest {
+		t.Fatalf("expected INVALID_REQUEST, got %v", err)
+	}
+	if _, err := server.ReadResource(context.Background(), "weave://source/notes/concept/one"); err == nil {
+		t.Fatal("indexing source resource must not resolve")
+	}
+
+	value, err := server.Call(context.Background(), "weave_list", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := value.([]contractv1.ListResult)
+	if len(listed) == 0 {
+		t.Fatal("expected active source results")
+	}
+	for _, item := range listed {
+		if item.Source == "notes" {
+			t.Fatalf("indexing source leaked into results: %+v", item)
+		}
+	}
+}

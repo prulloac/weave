@@ -3,7 +3,7 @@
 Human-readable behavior cases for `weave-image` as the first generic blob consumer.
 
 **Spec reference:** [weave-image.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-image.md)
-**Go tests:** `../weave-image/main_test.go`, `cmd/weave/blob_assets_bdd_test.go`. A dedicated core image-integration BDD suite is tracked separately.
+**Go tests:** `../weave-image/main_test.go`, `cmd/weave/blob_assets_bdd_test.go`, `cmd/weave/weave_image_bdd_test.go` (dedicated core integration suite).
 
 `weave-image` enriches image blobs with OCR, EXIF, dimensions and `weave-ai` vision metadata. Core
 stays media-agnostic; this document covers the integration behavior in `weave`.
@@ -17,16 +17,32 @@ stays media-agnostic; this document covers the integration behavior in `weave`.
 - **When** I run `weave-image --describe --json`
 - **Then** it returns `weave.extension/v1`
 - **And** `asset_types` contains JPEG, PNG, WebP and GIF
-- **And** `requires` names `weave >= 0.8.0` and `weave-ai >= 0.8.0`
+- **And** `requires` names `weave >= 0.8.0` only
+- **And** human output names the `weave-ai >= 0.8.0` runtime vision dependency and EXIF forwarding
 
 ### Scenario: Missing weave-ai still ingests the image
 
 - **Given** `weave-image` is installed but `weave-ai` is not on `PATH`
 - **When** I ingest an image with `--assets --with-enricher image`
-- **Then** the image document is stored
+- **Then** core selection does not refuse the extension
+- **And** the image document is stored
 - **And** local OCR, EXIF and dimensions are kept
 - **And** the report counts a warning
-- **And** the warning names the missing `weave-ai` dependency
+- **And** the warning is `MISSING_DEPENDENCY` naming `weave-ai`
+
+### Scenario: Extension asset types select images automatically
+
+- **Given** a bundle with `photo.png` and a trusted `weave-image` manifest
+- **When** I ingest with `--assets --with-enricher image` and no `--asset-types`
+- **Then** the image is discovered and enriched
+- **And** the enrichment request carries `media_type: image/png`
+
+### Scenario: Images over 20 MiB skip vision but keep local metadata
+
+- **Given** a valid image between 20 MiB and 32 MiB
+- **When** the image is enriched
+- **Then** AI vision is skipped with an `IMAGE_TOO_LARGE` warning
+- **And** OCR, EXIF and dimensions remain available
 
 ### Scenario: Old weave-ai is rejected
 
@@ -95,10 +111,17 @@ stays media-agnostic; this document covers the integration behavior in `weave`.
 
 ### Scenario: EXIF is stored and sent to AI
 
-- **Given** a JPEG with camera and GPS EXIF
+- **Given** a JPEG, PNG or WebP carrying EXIF
 - **When** I ingest the image
-- **Then** `content_metadata.attributes.exif` contains the EXIF object
+- **Then** `content_metadata.attributes.exif` contains the normalized EXIF object
 - **And** the fake `weave-ai` receives the same EXIF in its request
+
+### Scenario: OCR language is configurable
+
+- **Given** a fake local OCR backend
+- **When** I run `weave-image enrich --ocr-lang fra`
+- **Then** Tesseract is invoked with `-l fra`
+- **And** without a flag the `WEAVE_IMAGE_OCR_LANG` value is used, defaulting to `eng`
 
 ### Scenario: Dimensions are stored
 

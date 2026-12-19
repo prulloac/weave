@@ -12,6 +12,7 @@ import (
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine/assets"
 	"github.com/prulloac/weave/engine/compression"
+	"github.com/prulloac/weave/engine/extensions"
 	"github.com/prulloac/weave/engine/okf"
 	"github.com/prulloac/weave/engine/privacy"
 )
@@ -190,6 +191,7 @@ func (s *Store) Sync(
 	now := time.Now().Unix()
 	privacySkipped := 0
 	embeddingWarnings := 0
+	extensionWarnings := 0
 	changedIDs := make([]string, 0, len(addedPaths)+len(updatedPaths))
 	changedConcepts := make([]contractv1.OkfConcept, 0, len(addedPaths)+len(updatedPaths))
 	for _, path := range append(append([]string{}, updatedPaths...), removedPaths...) {
@@ -235,7 +237,11 @@ func (s *Store) Sync(
 			}
 			if item.extensionDataReady {
 				if err := s.applyExtensionDataTx(ctx, tx, root, item.enricherID, concept.ID, item.extensionData); err != nil {
-					return contractv1.SyncReport{}, err
+					if errors.Is(err, extensions.ErrDataQuota) || errors.Is(err, extensions.ErrDataInvalid) || errors.Is(err, extensions.ErrDataTooLarge) {
+						extensionWarnings++
+					} else {
+						return contractv1.SyncReport{}, err
+					}
 				}
 			}
 			added++
@@ -286,7 +292,11 @@ func (s *Store) Sync(
 			}
 			if item.extensionDataReady {
 				if err := s.applyExtensionDataTx(ctx, tx, root, item.enricherID, concept.ID, item.extensionData); err != nil {
-					return contractv1.SyncReport{}, err
+					if errors.Is(err, extensions.ErrDataQuota) || errors.Is(err, extensions.ErrDataInvalid) || errors.Is(err, extensions.ErrDataTooLarge) {
+						extensionWarnings++
+					} else {
+						return contractv1.SyncReport{}, err
+					}
 				}
 			}
 			updated++
@@ -369,6 +379,7 @@ func (s *Store) Sync(
 	if err := tx.Commit(); err != nil {
 		return contractv1.SyncReport{}, err
 	}
+	_, _ = s.GCExtensionData(ctx, root)
 
 	return contractv1.SyncReport{
 		DB:        s.path,
@@ -379,7 +390,7 @@ func (s *Store) Sync(
 		Updated:   updated,
 		Removed:   removed,
 		Skipped:   skipped,
-		Warnings:  warningCount(bundle) + privacySkipped + textCodecWarnings(bundle, options.CodecSet) + embeddingWarnings,
+		Warnings:  warningCount(bundle) + privacySkipped + textCodecWarnings(bundle, options.CodecSet) + embeddingWarnings + extensionWarnings,
 		Errors:    errorCount(bundle, mode),
 	}, nil
 }

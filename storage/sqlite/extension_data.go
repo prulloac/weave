@@ -65,19 +65,68 @@ func (s *Store) ReplaceExtensionData(
 	if err := os.MkdirAll(blobRoot, 0o700); err != nil {
 		return err
 	}
-	if err := copyExtensionDataBlobs(blobRoot, files); err != nil {
-		return err
-	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	if err := checkExtensionDataQuotaTx(ctx, tx, root, extension, docID, files); err != nil {
+		return err
+	}
+	if err := copyExtensionDataBlobs(blobRoot, files); err != nil {
+		return err
+	}
 	if err := replaceExtensionDataTx(ctx, tx, root, extension, docID, files); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	_, _ = s.GCExtensionData(ctx, root)
+	return nil
+}
+
+// checkExtensionDataQuotaTx enforces the per-document and per-bundle data
+// limits against the state after replacing one extension's set for docID.
+func checkExtensionDataQuotaTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	root string,
+	extension string,
+	docID string,
+	files []extensions.DataFile,
+) error {
+	var incoming int64
+	for _, file := range files {
+		incoming += file.Size
+		if incoming > extensions.MaxDocumentData {
+			return fmt.Errorf("%w: document %s exceeds %d bytes", extensions.ErrDataQuota, docID, extensions.MaxDocumentData)
+		}
+	}
+	if incoming > extensions.MaxBundleData {
+		return fmt.Errorf("%w: bundle exceeds %d bytes", extensions.ErrDataQuota, extensions.MaxBundleData)
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	var documentTotal, bundleTotal int64
+	if err := tx.QueryRowContext(ctx, `
+		SELECT
+			COALESCE(SUM(CASE WHEN doc_id = ? THEN size ELSE 0 END), 0),
+			COALESCE(SUM(size), 0)
+		FROM extension_data
+		WHERE bundle_root = ? AND NOT (extension = ? AND doc_id = ?)`,
+		docID, root, extension, docID).Scan(&documentTotal, &bundleTotal); err != nil {
+		return err
+	}
+	if documentTotal+incoming > extensions.MaxDocumentData {
+		return fmt.Errorf("%w: document %s exceeds %d bytes", extensions.ErrDataQuota, docID, extensions.MaxDocumentData)
+	}
+	if bundleTotal+incoming > extensions.MaxBundleData {
+		return fmt.Errorf("%w: bundle exceeds %d bytes", extensions.ErrDataQuota, extensions.MaxBundleData)
+	}
+	return nil
 }
 
 func replaceExtensionDataTx(
@@ -247,9 +296,12 @@ func (s *Store) DeleteExtensionDataForDocument(ctx context.Context, root, docID 
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx,
-		"DELETE FROM extension_data WHERE bundle_root = ? AND doc_id = ?", root, docID)
-	return err
+	if _, err := s.db.ExecContext(ctx,
+		"DELETE FROM extension_data WHERE bundle_root = ? AND doc_id = ?", root, docID); err != nil {
+		return err
+	}
+	_, _ = s.GCExtensionData(ctx, root)
+	return nil
 }
 
 // DeleteExtensionDataForBundle removes all extension data for one bundle.
@@ -258,9 +310,12 @@ func (s *Store) DeleteExtensionDataForBundle(ctx context.Context, root string) e
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx,
-		"DELETE FROM extension_data WHERE bundle_root = ?", root)
-	return err
+	if _, err := s.db.ExecContext(ctx,
+		"DELETE FROM extension_data WHERE bundle_root = ?", root); err != nil {
+		return err
+	}
+	_, _ = s.GCExtensionData(ctx, root)
+	return nil
 }
 
 // GCExtensionData removes blobs that have no metadata row and returns the count.
@@ -358,6 +413,9 @@ func (s *Store) applyExtensionDataTx(
 ) error {
 	if extension == "" {
 		return fmt.Errorf("extension data requires an enricher identity")
+	}
+	if err := checkExtensionDataQuotaTx(ctx, tx, root, extension, docID, files); err != nil {
+		return err
 	}
 	if err := copyExtensionDataBlobs(s.extensionDataRoot(root), files); err != nil {
 		return err

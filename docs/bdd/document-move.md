@@ -57,6 +57,19 @@ path. Nothing outside links and `related` ids changes.
 - **Then** those entries name the new id and path
 - **And** no other frontmatter changes
 
+### Scenario: Frontmatter links are never rewritten
+
+- **Given** frontmatter containing values that look like `[old](old.md)`
+- **When** I move the document
+- **Then** the frontmatter bytes including those links are unchanged
+- **And** body links still rewrite
+
+### Scenario: Quoted related entries preserve quoting
+
+- **Given** `related` entries quoted in double or single quotes and an inline list
+- **When** I move a referenced document
+- **Then** each rewritten id keeps its original quote style and list form
+
 ### Scenario: The moved document keeps its content
 
 - **Given** an OKF document with prose, tags and other frontmatter
@@ -64,6 +77,7 @@ path. Nothing outside links and `related` ids changes.
 - **Then** only its links and `related` entries change
 - **And** its prose, tags and other frontmatter are byte-identical
 - **And** asset bytes and encrypted bodies are not rewritten
+- **And** `engine/move` unit tests cover frontmatter protection and quoting
 
 ---
 

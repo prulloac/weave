@@ -90,25 +90,25 @@ func (e *Executor) requireExtension(ctx context.Context, path, name string, time
 	return extension, err
 }
 
-func (e *Executor) newEnricher(ctx context.Context, store *sqlitestore.Store, request contractv1.OperationRequest, concepts []contractv1.OkfConcept) (sqlitestore.Enricher, error) {
+func (e *Executor) newEnricher(ctx context.Context, store *sqlitestore.Store, request contractv1.OperationRequest, concepts []contractv1.OkfConcept) (sqlitestore.Enricher, extensions.Manifest, error) {
 	if request.Enricher == "" {
-		return nil, nil
+		return nil, extensions.Manifest{}, nil
 	}
 	extension, err := e.requireExtension(ctx, request.Path, request.Enricher, extensionTimeout(request))
 	if err != nil {
-		return nil, err
+		return nil, extensions.Manifest{}, err
 	}
 	timeout := extensionTimeout(request)
 	runner := extensions.Runner{Timeout: timeout}
 	parallelism, err := enrichmentParallelism(request)
 	if err != nil {
-		return nil, err
+		return nil, extensions.Manifest{}, err
 	}
 	manifest, err := extensions.DescribeWithTimeout(ctx, extension, timeout)
 	if err != nil {
 		return func(ctx context.Context, concept contractv1.OkfConcept) (sqlitestore.EnrichmentApply, error) {
 			return e.enrichOne(ctx, request.Path, extension, extensions.Manifest{}, runner, concept)
-		}, nil
+		}, extensions.Manifest{}, nil
 	}
 	applies, remaining := e.cachedEnrichmentApplies(ctx, store, request, extension, manifest, concepts)
 	batch := manifest.SupportsCapability("batch")
@@ -125,14 +125,14 @@ func (e *Executor) newEnricher(ctx context.Context, store *sqlitestore.Store, re
 				return apply, nil
 			}
 			return e.enrichOne(ctx, request.Path, extension, manifest, runner, concept)
-		}, nil
+		}, manifest, nil
 	}
 	return func(ctx context.Context, concept contractv1.OkfConcept) (sqlitestore.EnrichmentApply, error) {
 		if apply, ok := applies[concept.ID]; ok {
 			return apply, nil
 		}
 		return e.enrichOne(ctx, request.Path, extension, manifest, runner, concept)
-	}, nil
+	}, manifest, nil
 }
 
 func mergeKeywords(declared, inferred []string) []string {

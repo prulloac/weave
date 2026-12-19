@@ -163,10 +163,16 @@ client-provided path.
 ### Scenario: A removed source stops being served
 
 - **Given** a running server and a source `notes`
-- **When** `weave source remove notes` is run
-- **Then** `notes` leaves `weave_sources`
+- **When** `weave source remove notes` is run or the manifest removes `notes`
+- **Then** `notes` leaves `weave_sources` and its registry status is `removed`
 - **And** `weave://source/notes/...` resources return not found
 - **And** other sources keep serving
+
+### Scenario: Every active source root is watched
+
+- **Given** a running `weave mcp --workspace . --watch` with `notes` and `work`
+- **When** a Markdown file in the non-primary `work` root changes
+- **Then** `work` is synced and the new content is searchable without a restart
 
 ### Scenario: A failed reconcile keeps the healthy set
 
@@ -181,9 +187,9 @@ client-provided path.
 
 ### Scenario: A source is indexing before it is active
 
-- **When** a source is added but its first sync is not complete
+- **When** a source is added but its first sync is not complete or fails
 - **Then** its status is `indexing`
-- **And** it is not served by MCP tools
+- **And** it is not served by MCP tools, `source` arguments or `weave://source/<alias>/...` resources
 
 ### Scenario: A degraded source serves its last snapshot
 
@@ -195,9 +201,9 @@ client-provided path.
 ### Scenario: Only one writer holds the index
 
 - **Given** a process holds the workspace index lock
-- **When** a second process tries to write
+- **When** a second process tries to write or starts `weave mcp --workspace --watch`
 - **Then** it exits `1` with `INDEX_LOCKED`
-- **And** readers are unaffected
+- **And** non-watch readers are unaffected
 
 ---
 

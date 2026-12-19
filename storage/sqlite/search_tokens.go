@@ -137,6 +137,15 @@ func updateSearchTokens(
 		return err
 	}
 	rows.Close()
+	for _, field := range []string{
+		string(contractv1.FieldTitle),
+		string(contractv1.FieldDescription),
+		string(contractv1.FieldBody),
+	} {
+		if postings[field] == nil {
+			postings[field] = make(map[string][]int32)
+		}
+	}
 
 	idRows, err := tx.QueryContext(ctx, `
 		SELECT id FROM documents

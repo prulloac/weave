@@ -198,6 +198,7 @@ func cannedEnrichmentRequest() EnrichmentRequest {
 	return EnrichmentRequest{
 		DocID:      "docs/adr-004.md",
 		DocPath:    "docs/adr-004.md",
+		MediaType:  "text/markdown",
 		BundleRoot: "/home/user/notes",
 		Workspace:  "/tmp/weave-extension-12345",
 		Title:      "Database Storage Selection",

@@ -71,7 +71,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 - **Given** a document with existing extension data
 - **When** the enricher publishes a valid empty manifest
 - **Then** the previous data set for that extension and document is removed
-- **And** unreferenced blobs are garbage-collected
+- **And** unreferenced blobs are garbage-collected automatically
 
 ### Scenario: No manifest keeps previous data
 
@@ -112,11 +112,12 @@ These scenarios describe observable behavior. They do not prescribe implementati
 
 ### Scenario: Quotas are enforced
 
-- **Given** a document or bundle over its data quota
+- **Given** a document above 128 MiB or a bundle above 1 GiB of extension data
 - **When** the enricher publishes more data
-- **Then** the excess import is rejected
+- **Then** the excess import is rejected with `EXTENSION_DATA_QUOTA`
 - **And** existing valid data is unchanged
 - **And** the warning names the quota
+- **And** the document itself is still written
 
 ## Feature: Reading data
 
@@ -175,14 +176,21 @@ These scenarios describe observable behavior. They do not prescribe implementati
 - **When** I delete the Markdown file and run sync
 - **Then** the document metadata is removed
 - **And** its extension data rows are removed
-- **And** unreferenced blobs are garbage-collected
+- **And** unreferenced blobs are garbage-collected automatically
 
 ### Scenario: Rebuild without an enricher removes data
 
 - **Given** a bundle with extension data
 - **When** I run `weave rebuild` without `--with-enricher`
 - **Then** all extension data for the bundle is removed
-- **And** unreferenced blobs are garbage-collected
+- **And** unreferenced blobs are garbage-collected automatically
+
+### Scenario: CLI result schemas validate
+
+- **Given** stored extension data
+- **When** I run `extensions data list --json` or `extensions data get ... --out ... --json`
+- **Then** the result validates against `extension-data-list.schema.json` or
+  `extension-data-get.schema.json`
 
 ### Scenario: Garbage collection is safe
 

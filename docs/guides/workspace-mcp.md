@@ -72,7 +72,7 @@ Each `source add`:
 1. validates the alias and path;
 2. writes the source into `weave.workspace.yaml`;
 3. ingests the bundle into the workspace index;
-4. records the source as `active`, or `degraded` if indexing failed.
+4. records the source as `active`; a failed first ingest leaves it `indexing` and unserved.
 
 Check the registry:
 
@@ -140,8 +140,10 @@ $EDITOR ~/weave-workspace/weave.workspace.yaml
 weave ingest --workspace ~/weave-workspace --json
 ```
 
-When `weave mcp --workspace --watch` is running, it re-reads the manifest, indexes new sources and
-swaps them into the served set without restarting the server.
+When `weave mcp --workspace --watch` is running, it watches the manifest and every active source root,
+indexes newly added sources, marks manifest-removed aliases `removed`, syncs changed roots and swaps
+the served set without restarting the server. A failed first index stays `indexing` and unserved; a
+failure after a successful index marks the source `degraded` and keeps its last snapshot.
 
 ## 5. Start the MCP server
 
@@ -165,11 +167,12 @@ weave mcp --workspace ~/weave-workspace --listen 127.0.0.1:7331 --token change-m
 
 - `--workspace` accepts a directory or the manifest file.
 - `--db` overrides the index declared in the manifest.
-- `--watch` requires a writable index and reconciles the manifest and sources.
+- `--watch` requires a writable index and reconciles the manifest and every active source root.
 - Non-loopback `--listen` requires `--token`.
-- The server is read-only: clients cannot add bundles or choose filesystem paths.
+- The server is read-only to clients: they cannot add bundles or choose filesystem paths.
 
-Only one process writes the index at a time. A second writer fails with `INDEX_LOCKED`; readers are
+Only one process writes the index at a time. `weave mcp --workspace --watch` acquires the writer lock
+at startup; if another writer holds it, startup exits `1` with `INDEX_LOCKED`. Non-watch readers are
 unaffected.
 
 ## 6. Connect OpenCode
@@ -275,9 +278,9 @@ must qualify it as `alias:id`.
 | `WORKSPACE_INVALID` | Unknown `version`, duplicate alias/path or a malformed manifest. Fix `weave.workspace.yaml`. |
 | `INVALID_REQUEST: invalid source alias` | Use lowercase letters, digits and dashes; do not use reserved aliases. |
 | `SOURCE_NOT_FOUND` | The alias is not registered. Run `weave source list`. |
-| `INDEX_LOCKED` | Another writer holds the index. Stop it or wait for its reconcile pass. |
-| Source status `degraded` | Indexing failed, for example an unreadable root. Run `weave ingest --workspace <dir> --json` and check the report. |
-| Source status `indexing` with a running server | The watcher has not finished the first sync. Check again with `weave source list`. |
+| `INDEX_LOCKED` | Another writer holds the index; stop it or wait for its reconcile pass. |
+| Source status `degraded` | A later sync failed after a successful index; the last snapshot stays served. Fix the root and sync again. |
+| Source status `indexing` with a running server | The first sync has not completed or failed; the source is not served. Fix the root and run `weave ingest --workspace <dir> --json`. |
 | Agent sees no keyword hits | Documents lack `type`/`keywords`, or the bundle was indexed permissively. Fix the frontmatter and re-ingest. |
 | MCP server never starts | Check absolute paths, that the binary is on the agent's `PATH` (or use `wsl.exe`), and that `--stdio` is present. Diagnostics go to stderr. |
 

@@ -231,11 +231,17 @@ func runMCP(args []string, stdout io.Writer, stderr io.Writer, cfg appConfig) in
 			fmt.Fprintln(stderr, "weave mcp: --watch requires at least one workspace source")
 			return 2
 		}
+		lock, err := acquireWorkspaceLock(options.db)
+		if err != nil {
+			fmt.Fprintf(stderr, "weave mcp: INDEX_LOCKED: another writer holds the index: %v\n", err)
+			return 1
+		}
+		defer lock.Release()
 		go reconcileWorkspace(ctx, options.workspace, options.db, server, stderr)
 	}
 	transport := &mcp.Transport{Server: server, Token: options.token, Version: version}
 
-	if options.watch {
+	if options.watch && !workspaceMode {
 		dbPath, err := sqlitestore.ExpandPath(options.db)
 		if err != nil {
 			fmt.Fprintf(stderr, "weave mcp: %s\n", err)

@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/prulloac/weave/engine/extensions"
@@ -102,13 +104,66 @@ func TestExtensionDataRoundTrip(t *testing.T) {
 	if len(records) != 0 {
 		t.Fatalf("expected empty data set, got %+v", records)
 	}
+	if blobs := countExtensionBlobs(t, dbPath); blobs != 0 {
+		t.Fatalf("expected empty replacement to garbage-collect blobs, got %d", blobs)
+	}
 	removed, err := store.GCExtensionData(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if removed != 1 {
-		t.Fatalf("expected one removed blob, got %d", removed)
+	if removed != 0 {
+		t.Fatalf("expected no remaining blobs, got %d", removed)
 	}
+}
+
+func TestExtensionDataQuotas(t *testing.T) {
+	emptySource, emptyHash, _ := extensionDataSource(t, "")
+	file := func(key string, size int64) extensions.DataFile {
+		return extensions.DataFile{Key: key, SHA256: emptyHash, Size: size, SourcePath: emptySource}
+	}
+	t.Run("document quota", func(t *testing.T) {
+		store, err := sqlitestore.Open(filepath.Join(t.TempDir(), "index.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer store.Close()
+		root := t.TempDir()
+		err = store.ReplaceExtensionData(context.Background(), root, "images", "doc-a",
+			[]extensions.DataFile{file("huge", extensions.MaxDocumentData+1)})
+		if !errors.Is(err, extensions.ErrDataQuota) {
+			t.Fatalf("error = %v, want ErrDataQuota", err)
+		}
+		if err := store.ReplaceExtensionData(context.Background(), root, "images", "doc-a",
+			[]extensions.DataFile{file("large", extensions.MaxDocumentData-1)}); err != nil {
+			t.Fatal(err)
+		}
+		err = store.ReplaceExtensionData(context.Background(), root, "docs", "doc-a",
+			[]extensions.DataFile{file("extra", 2)})
+		if !errors.Is(err, extensions.ErrDataQuota) {
+			t.Fatalf("second extension error = %v, want ErrDataQuota", err)
+		}
+	})
+	t.Run("bundle quota", func(t *testing.T) {
+		store, err := sqlitestore.Open(filepath.Join(t.TempDir(), "index.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer store.Close()
+		root := t.TempDir()
+		chunk := int64(32 << 20)
+		for index := 0; index < 32; index++ {
+			docID := "doc-" + strconv.Itoa(index)
+			if err := store.ReplaceExtensionData(context.Background(), root, "images", docID,
+				[]extensions.DataFile{file("chunk", chunk)}); err != nil {
+				t.Fatalf("doc %d: %v", index, err)
+			}
+		}
+		err = store.ReplaceExtensionData(context.Background(), root, "images", "doc-over",
+			[]extensions.DataFile{file("chunk", chunk)})
+		if !errors.Is(err, extensions.ErrDataQuota) {
+			t.Fatalf("error = %v, want ErrDataQuota", err)
+		}
+	})
 }
 
 func TestExtensionDataDeduplicatesBlobs(t *testing.T) {
@@ -185,7 +240,10 @@ func TestExtensionDataDeleteBundle(t *testing.T) {
 	if len(records) != 0 {
 		t.Fatalf("expected no records, got %+v", records)
 	}
-	if removed, err := store.GCExtensionData(context.Background(), root); err != nil || removed != 1 {
+	if blobs := countExtensionBlobs(t, dbPath); blobs != 0 {
+		t.Fatalf("expected bundle deletion to garbage-collect blobs, got %d", blobs)
+	}
+	if removed, err := store.GCExtensionData(context.Background(), root); err != nil || removed != 0 {
 		t.Fatalf("gc = %d, %v", removed, err)
 	}
 }

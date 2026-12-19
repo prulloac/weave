@@ -125,8 +125,10 @@ func (s *Store) writeBundle(
 		"DELETE FROM documents WHERE bundle_root = ? AND origin = 'file'", root); err != nil {
 		return contractv1.IngestReport{}, err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM extension_data WHERE bundle_root = ?", root); err != nil {
-		return contractv1.IngestReport{}, err
+	if options.Enricher == nil {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM extension_data WHERE bundle_root = ?", root); err != nil {
+			return contractv1.IngestReport{}, err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM extension_artifacts WHERE bundle_root = ?", root); err != nil {
 		return contractv1.IngestReport{}, err
@@ -160,6 +162,7 @@ func (s *Store) writeBundle(
 		return contractv1.IngestReport{}, err
 	}
 	embeddingWarnings := 0
+	extensionWarnings := 0
 	for _, item := range prepared {
 		if err := insertConcept(ctx, tx, root, item, now, options.Timeout); err != nil {
 			return contractv1.IngestReport{}, err
@@ -182,13 +185,24 @@ func (s *Store) writeBundle(
 		}
 		if item.extensionDataReady {
 			if err := s.applyExtensionDataTx(ctx, tx, root, item.enricherID, item.concept.ID, item.extensionData); err != nil {
-				return contractv1.IngestReport{}, err
+				if errors.Is(err, extensions.ErrDataQuota) || errors.Is(err, extensions.ErrDataInvalid) || errors.Is(err, extensions.ErrDataTooLarge) {
+					extensionWarnings++
+				} else {
+					return contractv1.IngestReport{}, err
+				}
 			}
 		}
 	}
 
 	inlineConcepts, err := loadConceptsByOrigin(ctx, tx, root, "inline", options.Timeout)
 	if err != nil {
+		return contractv1.IngestReport{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM extension_data
+		WHERE bundle_root = ? AND doc_id NOT IN (
+			SELECT id FROM documents WHERE bundle_root = ?
+		)`, root, root); err != nil {
 		return contractv1.IngestReport{}, err
 	}
 	combinedConcepts := make([]contractv1.OkfConcept, 0, len(bundle.Concepts)+len(inlineConcepts))
@@ -227,6 +241,7 @@ func (s *Store) writeBundle(
 	if err := tx.Commit(); err != nil {
 		return contractv1.IngestReport{}, err
 	}
+	_, _ = s.GCExtensionData(ctx, root)
 
 	return contractv1.IngestReport{
 		DB:        s.path,
@@ -235,7 +250,7 @@ func (s *Store) writeBundle(
 		Documents: len(prepared) + len(inlineRows),
 		Edges:     len(edges),
 		Synthetic: syntheticCount(bundle, mode),
-		Warnings:  warningCount(bundle) + skipped + codecWarnings + embeddingWarnings,
+		Warnings:  warningCount(bundle) + skipped + codecWarnings + embeddingWarnings + extensionWarnings,
 		Errors:    errorCount(bundle, mode),
 	}, nil
 }

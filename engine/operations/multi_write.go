@@ -4,6 +4,7 @@ import (
 	"context"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
+	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
 func (e *Executor) multiWrite(
@@ -11,6 +12,30 @@ func (e *Executor) multiWrite(
 	request contractv1.OperationRequest,
 	sources []resolvedSource,
 ) any {
+	if request.Op == contractv1.OpSync {
+		dbPath, err := resolveDBPath(request.DB)
+		if err != nil {
+			return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
+		}
+		store, err := sqlitestore.OpenExisting(dbPath)
+		if err != nil {
+			code, message := mapStorageError(err)
+			return failure(code, message, map[string]any{"db": dbPath})
+		}
+		defer store.Close()
+		for _, source := range sources {
+			indexed, err := store.HasBundle(ctx, source.Path)
+			if err != nil {
+				code, message := mapStorageError(err)
+				return failure(code, message, map[string]any{"source": source.Alias})
+			}
+			if !indexed {
+				return failure(contractv1.ErrBundleNotIndexed,
+					"source "+source.Alias+" is not indexed; run ingest or rebuild first",
+					map[string]any{"source": source.Alias, "path": source.Path})
+			}
+		}
+	}
 	reports := make([]contractv1.SourceReport, 0, len(sources))
 	var aggregate any
 	for _, source := range sources {

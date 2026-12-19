@@ -22,6 +22,8 @@ const (
 	MaxItems             = 256
 	MaxFileSize          = 32 << 20
 	MaxWorkspaceSize     = 256 << 20
+	MaxDocumentData      = 128 << 20
+	MaxBundleData        = 1 << 30
 	MaxMetadata          = 8 << 10
 	MaxKeyLength         = 256
 	MaxMediaType         = 128
@@ -85,6 +87,9 @@ func ValidateWorkspace(workspace string) ([]DataFile, error) {
 	}
 	if !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%w: manifest must be a regular file", ErrDataInvalid)
+	}
+	if hasMultipleLinks(info) {
+		return nil, fmt.Errorf("%w: manifest must not be a hardlink", ErrDataInvalid)
 	}
 	if info.Size() > MaxManifestSize {
 		return nil, fmt.Errorf("%w: manifest exceeds %d bytes", ErrDataTooLarge, MaxManifestSize)
@@ -181,6 +186,9 @@ func validateDataItem(filesDir, realFilesDir string, item DataItem, seen map[str
 	}
 	if !info.Mode().IsRegular() {
 		return DataFile{}, fmt.Errorf("%w: path is not a regular file", ErrDataInvalid)
+	}
+	if hasMultipleLinks(info) {
+		return DataFile{}, fmt.Errorf("%w: hardlinks are not allowed", ErrDataInvalid)
 	}
 	realPath, err := filepath.EvalSymlinks(absolute)
 	if err != nil {
