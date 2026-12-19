@@ -79,6 +79,15 @@ checksums and creates a **draft** GitHub Release. Packaging helpers are covered 
 - **And** it creates a draft GitHub Release with `contents: write`
 - **And** pre-release tags are marked prerelease
 
+### Scenario: Unix installer verifies and installs an archive
+
+- **Given** a fake release archive with a valid checksum
+- **When** `scripts/install.sh --version v1.2.3 --bin-dir <dir> --no-modify-path` runs
+- **Then** the binary is installed and executable
+- **And** the installer reports the installed version
+
+Executable coverage: `TestUnixInstallerSmoke`.
+
 ### Scenario: Dry runs do not publish
 
 - **Given** a `workflow_dispatch` run
