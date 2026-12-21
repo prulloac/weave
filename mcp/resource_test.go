@@ -30,7 +30,9 @@ func TestMCPResourceDiscovery(t *testing.T) {
 		resource := entry.(map[string]any)
 		uris = append(uris, resource["uri"].(string))
 	}
-	for _, want := range []string{"weave://bundle/index", "weave://bundle/stats"} {
+	for _, want := range []string{
+		"weave://bundle/index", "weave://bundle/stats", "weave://workspace/sources", "weave://contract",
+	} {
 		if !slices.Contains(uris, want) {
 			t.Fatalf("missing resource %s: %v", want, uris)
 		}

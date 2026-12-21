@@ -50,8 +50,20 @@ func (s *Server) Resources() []ResourceDescriptor {
 				Description: "Bundle counts and validation summary.",
 				MimeType:    "application/json",
 			},
+			{
+				URI:         "weave://workspace/sources",
+				Name:        "Workspace sources",
+				Description: "Registered sources with lifecycle status and counts; an empty array on single-bundle servers.",
+				MimeType:    "application/json",
+			},
 		}
 	}
+	resources = append(resources, ResourceDescriptor{
+		URI:         "weave://contract",
+		Name:        "Operations contract",
+		Description: "Weave operations contract, CLI version, operation descriptors and error codes.",
+		MimeType:    "application/json",
+	})
 	refs, err := s.executor.ExtensionDataList(context.Background(), contractv1.OperationRequest{
 		Path: s.bundle,
 		DB:   s.db,
@@ -138,14 +150,26 @@ func (s *Server) ResourceTemplates() []ResourceTemplate {
 func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	switch uri {
+	case "weave://workspace/sources":
+		data, err := json.Marshal(s.sourceList(ctx))
+		if err != nil {
+			return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
+		}
+		return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
+	case "weave://contract":
+		value, err := s.execute(ctx, contractv1.OperationRequest{Op: contractv1.OpContract, Path: s.bundle, DB: s.db})
+		if err != nil {
+			return ResourceContent{}, err
+		}
+		data, err := json.Marshal(value)
+		if err != nil {
+			return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
+		}
+		return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
+	}
 	if s.workspace {
 		switch uri {
-		case "weave://workspace/sources":
-			data, err := json.Marshal(s.sourceList(ctx))
-			if err != nil {
-				return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
-			}
-			return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
 		case "weave://workspace/concepts":
 			concepts, err := s.workspaceConcepts(ctx)
 			if err != nil {

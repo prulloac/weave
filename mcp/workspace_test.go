@@ -59,16 +59,10 @@ func emptyBundle(t *testing.T) string {
 func TestWorkspaceSourcesTool(t *testing.T) {
 	server := workspaceServer(t)
 
-	found := false
 	for _, tool := range server.Tools() {
 		if tool.Name == "weave_sources" {
-			found = true
+			t.Fatal("workspace server must not advertise legacy weave_sources")
 		}
-	}
-	if !found {
-		t.Fatal("weave_sources tool missing")
-	}
-	for _, tool := range server.Tools() {
 		if tool.Name == "weave_store" {
 			t.Fatal("workspace server must not advertise weave_store")
 		}

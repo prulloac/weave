@@ -73,6 +73,12 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			Mode:   contractv1.SearchMode(mode),
 			TopK:   topK,
 		}
+	case "weave_graph":
+		graphRequest, err := graphRequest(arguments)
+		if err != nil {
+			return nil, err
+		}
+		request = graphRequest
 	case "weave_relate":
 		id, err := requiredString(arguments, "id")
 		if err != nil {
@@ -286,6 +292,101 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 	}
 	return s.execute(ctx, request)
 }
+func graphRequest(arguments map[string]any) (contractv1.OperationRequest, error) {
+	operation := "neighbors"
+	if value, ok := arguments["operation"]; ok && value != nil {
+		text, ok := value.(string)
+		if !ok {
+			return contractv1.OperationRequest{}, invalid("operation must be a string")
+		}
+		switch text {
+		case "neighbors", "path", "backlinks":
+			operation = text
+		default:
+			return contractv1.OperationRequest{}, invalid("unknown weave_graph operation: " + text)
+		}
+	}
+	switch operation {
+	case "neighbors":
+		if err := rejectGraphArguments(operation, arguments, "from", "to"); err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		id, err := requiredString(arguments, "id")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		depth, err := optionalInt(arguments, "depth")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		direction, err := optionalString(arguments, "direction")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		relations, err := optionalRelations(arguments, "relations")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		return contractv1.OperationRequest{
+			Op:        contractv1.OpRelate,
+			Target:    id,
+			Depth:     depth,
+			Direction: contractv1.RelateDirection(direction),
+			Relations: relations,
+		}, nil
+	case "path":
+		if err := rejectGraphArguments(operation, arguments, "id", "depth", "direction"); err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		from, err := requiredString(arguments, "from")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		to, err := requiredString(arguments, "to")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		relations, err := optionalRelations(arguments, "relations")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		return contractv1.OperationRequest{
+			Op:        contractv1.OpPath,
+			From:      from,
+			To:        to,
+			Relations: relations,
+		}, nil
+	case "backlinks":
+		if err := rejectGraphArguments(operation, arguments, "from", "to", "depth", "direction", "relations"); err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		id, err := requiredString(arguments, "id")
+		if err != nil {
+			return contractv1.OperationRequest{}, err
+		}
+		return contractv1.OperationRequest{Op: contractv1.OpBacklinks, Target: id}, nil
+	default:
+		return contractv1.OperationRequest{}, invalid("unknown weave_graph operation: " + operation)
+	}
+}
+
+func rejectGraphArguments(operation string, arguments map[string]any, names ...string) error {
+	present := make([]string, 0, len(names))
+	for _, name := range names {
+		if value, ok := arguments[name]; ok && value != nil {
+			present = append(present, name)
+		}
+	}
+	if len(present) == 0 {
+		return nil
+	}
+	verb := " is"
+	if len(present) > 1 {
+		verb = " are"
+	}
+	return invalid(strings.Join(present, ", ") + verb + " not valid for weave_graph operation " + operation)
+}
+
 func optionalStringPointer(arguments map[string]any, name string) (*string, error) {
 	value, ok := arguments[name]
 	if !ok || value == nil {
@@ -335,6 +436,10 @@ func annotateResult(value any, alias string) any {
 		if typed.ContentKind == "blob" {
 			typed.BlobURI = "weave://source/" + alias + "/blob/" + typed.ID
 		}
+	case *contractv1.BacklinksResult:
+		// BacklinksResult has no source field; the qualified target still
+		// selects and scopes the payload to the requested source.
+		return typed
 	case *contractv1.PathResult:
 		typed.Source = alias
 	case contractv1.RelateResult:

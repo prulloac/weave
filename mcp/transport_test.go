@@ -101,8 +101,8 @@ func TestMCPStdioInitializeAndTools(t *testing.T) {
 		t.Fatalf("tools/list response missing result: %+v", responses[1])
 	}
 	tools, ok := listResult["tools"].([]any)
-	if !ok || len(tools) != 11 {
-		t.Fatalf("expected 11 tools, got %+v", listResult)
+	if !ok || len(tools) != 7 {
+		t.Fatalf("expected 7 tools, got %+v", listResult)
 	}
 	first, ok := tools[0].(map[string]any)
 	if !ok {

@@ -94,8 +94,8 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 			t.Fatal("read-only server must not advertise weave_store")
 		}
 	}
-	if len(readOnlyTools) != 10 {
-		t.Fatalf("read-only tool count = %d, want 10", len(readOnlyTools))
+	if len(readOnlyTools) != 6 {
+		t.Fatalf("read-only tool count = %d, want 6", len(readOnlyTools))
 	}
 
 	writeServer := storedMCPServer(t, root, db, false)
