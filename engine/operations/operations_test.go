@@ -347,27 +347,6 @@ func TestMissingDatabaseFailsReads(t *testing.T) {
 	}
 }
 
-func TestNoDBFieldDoesNotSelectInMemoryMode(t *testing.T) {
-	ctx := context.Background()
-	exec, dbPath := indexedExecutor(t, fixture())
-
-	result := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
-		NoDB: true, Op: contractv1.OpParse, Path: fixture(), DB: dbPath,
-	}))
-	bundle, ok := result.(*contractv1.Bundle)
-	if !ok || len(bundle.Concepts) != 5 {
-		t.Fatalf("expected indexed bundle, got %T %+v", result, result)
-	}
-
-	missing := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
-		NoDB: true, Op: contractv1.OpParse, Path: fixture(),
-		DB: filepath.Join(t.TempDir(), "missing.db"),
-	}))
-	if missing.Code != contractv1.ErrInvalidRequest {
-		t.Fatalf("expected INVALID_REQUEST without a database, got %s", missing.Code)
-	}
-}
-
 func TestSearchIndexUnavailableReturnsRebuildHint(t *testing.T) {
 	ctx := context.Background()
 	exec, dbPath := indexedExecutor(t, fixture())
@@ -375,7 +354,7 @@ func TestSearchIndexUnavailableReturnsRebuildHint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := raw.Exec("DELETE FROM search_tokens"); err != nil {
+	if _, err := raw.Exec("UPDATE bundles SET derived_index_version = 0"); err != nil {
 		raw.Close()
 		t.Fatal(err)
 	}

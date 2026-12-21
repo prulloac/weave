@@ -3002,9 +3002,6 @@
 				"no_assets": {
 					"type": "boolean"
 				},
-				"no_db": {
-					"type": "boolean"
-				},
 				"op": {
 					"ref": "#/$defs/OperationName"
 				},

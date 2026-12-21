@@ -47,6 +47,9 @@ func (profile TokenProfile) Similarity(other string) float64 {
 		return 0
 	}
 	if profile.ascii && isASCII(other) {
+		if len(profile.text) > 64 || len(other) > 64 {
+			return tokenSimilarity(profile.text, other)
+		}
 		otherTrigrams := [64]uint32{}
 		otherCount := fillTrigramsString(other, &otherTrigrams)
 		return math.Max(

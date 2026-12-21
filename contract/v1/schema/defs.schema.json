@@ -2351,9 +2351,6 @@
 				"db": {
 					"type": "string"
 				},
-				"no_db": {
-					"type": "boolean"
-				},
 				"strict": {
 					"type": "boolean"
 				},

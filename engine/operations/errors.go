@@ -32,6 +32,7 @@ var operationErrorMappings = []errorMapping{
 	{domainStorage, os.ErrPermission, contractv1.ErrPermissionDenied, "permission denied: "},
 	{domainStorage, os.ErrNotExist, contractv1.ErrInvalidRequest, "database does not exist: "},
 	{domainStorage, sqlitestore.ErrDocumentIDConflict, contractv1.ErrDocumentIDConflict, ""},
+	{domainStorage, sqlitestore.ErrIndexIncomplete, contractv1.ErrInvalidRequest, ""},
 	{domainOpen, os.ErrPermission, contractv1.ErrPermissionDenied, "permission denied: "},
 	{domainOpen, os.ErrNotExist, contractv1.ErrInvalidRoot, "path does not exist: "},
 	{domainExtension, extensions.ErrNotFound, contractv1.ErrExtensionMissing, ""},

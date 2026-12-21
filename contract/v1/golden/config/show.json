@@ -9,12 +9,6 @@
 			"origin": "file <config>"
 		},
 		{
-			"key": "no_db",
-			"value": false,
-			"source": "default",
-			"origin": "default"
-		},
-		{
 			"key": "cache",
 			"value": false,
 			"source": "file",

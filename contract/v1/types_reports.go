@@ -164,7 +164,6 @@ type OperationRequest struct {
 	Direction     RelateDirection `json:"direction,omitempty"`
 	Relations     []RelationKind  `json:"relations,omitempty"`
 	DB            string          `json:"db,omitempty"`
-	NoDB          bool            `json:"no_db,omitempty"`
 	Strict        bool            `json:"strict,omitempty"`
 	Permissive    bool            `json:"permissive,omitempty"`
 	Assets        bool            `json:"assets,omitempty"`
