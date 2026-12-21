@@ -19,6 +19,9 @@ func (s *Store) ExplainFuzzy(
 	if err != nil {
 		return contractv1.ExplainFuzzy{}, err
 	}
+	if err := requireCurrentDerivedIndex(ctx, s.db, root); err != nil {
+		return contractv1.ExplainFuzzy{}, err
+	}
 	queryTokens := search.Tokenize(query)
 	if len(queryTokens) == 0 {
 		return contractv1.ExplainFuzzy{}, search.ErrEmptyQuery
@@ -30,9 +33,6 @@ func (s *Store) ExplainFuzzy(
 	documentIndex := sort.SearchStrings(data.ids, target)
 	if documentIndex >= len(data.ids) || data.ids[documentIndex] != target {
 		return contractv1.ExplainFuzzy{}, search.ErrConceptNotFound
-	}
-	if !data.hasVocabulary {
-		return contractv1.ExplainFuzzy{}, ErrSearchIndexUnavailable
 	}
 	return s.explainFuzzyFromData(ctx, root, data, target, documentIndex)
 }

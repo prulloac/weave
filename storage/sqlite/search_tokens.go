@@ -10,49 +10,66 @@ import (
 	"github.com/prulloac/weave/engine/search"
 )
 
+// populateSearchTokens rebuilds a bundle's fuzzy postings from the committed
+// stored documents. Positions are assigned in the same sorted searchable ID
+// order as searchDocumentIDs (privacy_policy = 'none'), so protected documents
+// never contribute plaintext tokens and postings always align with fuzzy IDs.
 func populateSearchTokens(
 	ctx context.Context,
 	tx *sql.Tx,
 	root string,
-	bundle *contractv1.Bundle,
 ) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM search_tokens WHERE bundle_root = ?", root); err != nil {
 		return err
 	}
-	for _, concept := range bundle.Concepts {
-		if concept.Privacy != nil {
-			return nil
-		}
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id, title, description, body_raw, content_metadata
+		FROM documents
+		WHERE bundle_root = ? AND privacy_policy = 'none'
+		ORDER BY id`, root)
+	if err != nil {
+		return err
 	}
-	concepts := make([]contractv1.OkfConcept, 0, len(bundle.Concepts))
-	for _, concept := range bundle.Concepts {
-		if concept.Privacy != nil && concept.Privacy.Policy == contractv1.PrivacyEncrypt {
-			continue
-		}
-		concepts = append(concepts, concept)
+	type searchTokenDocument struct {
+		title, description, body string
 	}
-	sort.Slice(concepts, func(i, j int) bool {
-		return concepts[i].ID < concepts[j].ID
-	})
+	documents := make([]searchTokenDocument, 0)
+	for rows.Next() {
+		var id, title, metadata string
+		var description, bodyRaw sql.NullString
+		if err := rows.Scan(&id, &title, &description, &bodyRaw, &metadata); err != nil {
+			rows.Close()
+			return err
+		}
+		body := bodyRaw.String
+		if !bodyRaw.Valid {
+			body = metadataText(metadata)
+		}
+		if title == "" {
+			title = id
+		}
+		documents = append(documents, searchTokenDocument{
+			title:       title,
+			description: description.String,
+			body:        search.StripMarkdown(body),
+		})
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
 
 	postings := map[string]map[string][]int32{
 		string(contractv1.FieldTitle):       {},
 		string(contractv1.FieldDescription): {},
 		string(contractv1.FieldBody):        {},
 	}
-	for position, concept := range concepts {
-		title := concept.ID
-		if concept.Title != nil {
-			title = *concept.Title
-		}
-		description := ""
-		if concept.Description != nil {
-			description = *concept.Description
-		}
+	for position, document := range documents {
 		texts := map[string]string{
-			string(contractv1.FieldTitle):       title,
-			string(contractv1.FieldDescription): description,
-			string(contractv1.FieldBody):        search.StripMarkdown(concept.Body),
+			string(contractv1.FieldTitle):       document.title,
+			string(contractv1.FieldDescription): document.description,
+			string(contractv1.FieldBody):        document.body,
 		}
 		for _, field := range []string{
 			string(contractv1.FieldTitle),
@@ -85,171 +102,6 @@ func populateSearchTokens(
 		}
 	}
 	return nil
-}
-
-func updateSearchTokens(
-	ctx context.Context,
-	tx *sql.Tx,
-	root string,
-	bundle *contractv1.Bundle,
-	changed []contractv1.OkfConcept,
-) error {
-	for _, concept := range changed {
-		if concept.Privacy != nil {
-			_, err := tx.ExecContext(ctx, "DELETE FROM search_tokens WHERE bundle_root = ?", root)
-			return err
-		}
-	}
-	var count int
-	if err := tx.QueryRowContext(ctx,
-		"SELECT COUNT(*) FROM search_tokens WHERE bundle_root = ?", root).Scan(&count); err != nil {
-		return err
-	}
-	if count == 0 {
-		return populateSearchTokens(ctx, tx, root, bundle)
-	}
-
-	rows, err := tx.QueryContext(ctx, `
-		SELECT field, token, postings FROM search_tokens WHERE bundle_root = ?`, root)
-	if err != nil {
-		return err
-	}
-	postings := make(map[string]map[string][]int32)
-	for rows.Next() {
-		var field, token string
-		var blob []byte
-		if err := rows.Scan(&field, &token, &blob); err != nil {
-			rows.Close()
-			return err
-		}
-		if postings[field] == nil {
-			postings[field] = make(map[string][]int32)
-		}
-		postings[field][token] = decodePostings(blob)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return err
-	}
-	rows.Close()
-	for _, field := range []string{
-		string(contractv1.FieldTitle),
-		string(contractv1.FieldDescription),
-		string(contractv1.FieldBody),
-	} {
-		if postings[field] == nil {
-			postings[field] = make(map[string][]int32)
-		}
-	}
-
-	idRows, err := tx.QueryContext(ctx, `
-		SELECT id FROM documents
-		WHERE bundle_root = ? AND privacy_policy = 'none'
-		ORDER BY id`, root)
-	if err != nil {
-		return err
-	}
-	indexes := make(map[string]int32)
-	var next int32
-	for idRows.Next() {
-		var id string
-		if err := idRows.Scan(&id); err != nil {
-			idRows.Close()
-			return err
-		}
-		indexes[id] = next
-		next++
-	}
-	if err := idRows.Err(); err != nil {
-		idRows.Close()
-		return err
-	}
-	idRows.Close()
-
-	dirty := make(map[string]map[string]bool)
-	mark := func(field, token string) {
-		if dirty[field] == nil {
-			dirty[field] = make(map[string]bool)
-		}
-		dirty[field][token] = true
-	}
-	for _, concept := range changed {
-		index, ok := indexes[concept.ID]
-		if !ok {
-			continue
-		}
-		for field, tokens := range postings {
-			for token, posting := range tokens {
-				if !containsPosting(posting, index) {
-					continue
-				}
-				postings[field][token] = removePosting(posting, index)
-				mark(field, token)
-			}
-		}
-		title := concept.ID
-		if concept.Title != nil {
-			title = *concept.Title
-		}
-		description := ""
-		if concept.Description != nil {
-			description = *concept.Description
-		}
-		texts := map[string]string{
-			string(contractv1.FieldTitle):       title,
-			string(contractv1.FieldDescription): description,
-			string(contractv1.FieldBody):        search.StripMarkdown(concept.Body),
-		}
-		for _, field := range []string{
-			string(contractv1.FieldTitle),
-			string(contractv1.FieldDescription),
-			string(contractv1.FieldBody),
-		} {
-			for _, token := range uniqueTokens(search.Tokenize(texts[field])) {
-				postings[field][token] = append(postingFor(postings, field, token), index)
-				mark(field, token)
-			}
-		}
-	}
-
-	for field, tokens := range dirty {
-		for token := range tokens {
-			posting := postings[field][token]
-			sort.Slice(posting, func(i, j int) bool { return posting[i] < posting[j] })
-			if len(posting) == 0 {
-				if _, err := tx.ExecContext(ctx,
-					"DELETE FROM search_tokens WHERE bundle_root = ? AND field = ? AND token = ?",
-					root, field, token); err != nil {
-					return err
-				}
-				continue
-			}
-			if _, err := tx.ExecContext(ctx, `
-				INSERT OR REPLACE INTO search_tokens (bundle_root, field, token, postings)
-				VALUES (?, ?, ?, ?)`,
-				root, field, token, encodePostings(posting)); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func postingFor(postings map[string]map[string][]int32, field, token string) []int32 {
-	if postings[field] == nil {
-		postings[field] = make(map[string][]int32)
-	}
-	return postings[field][token]
-}
-
-func removePosting(postings []int32, target int32) []int32 {
-	index := sort.Search(len(postings), func(i int) bool {
-		return postings[i] >= target
-	})
-	if index >= len(postings) || postings[index] != target {
-		return postings
-	}
-	return append(postings[:index], postings[index+1:]...)
 }
 
 func uniqueTokens(tokens []string) []string {

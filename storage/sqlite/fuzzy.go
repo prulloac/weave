@@ -12,7 +12,9 @@ import (
 	"github.com/prulloac/weave/engine/search"
 )
 
-// ErrSearchIndexUnavailable asks the caller to fall back to the in-memory path.
+// ErrSearchIndexUnavailable is retained for callers that still recognize the
+// legacy in-memory fallback signal. Persistent reads no longer return it;
+// outdated or incomplete indexes return ErrIndexIncomplete instead.
 var ErrSearchIndexUnavailable = errors.New("persistent search index unavailable")
 
 type searchDocument struct {
@@ -58,6 +60,9 @@ func (s *Store) FuzzyHitsWithFilters(
 	if err != nil {
 		return nil, err
 	}
+	if err := requireCurrentDerivedIndex(ctx, s.db, root); err != nil {
+		return nil, err
+	}
 	if topK <= 0 {
 		topK = 10
 	}
@@ -71,9 +76,6 @@ func (s *Store) FuzzyHitsWithFilters(
 	data, err := s.loadFuzzyQuery(ctx, root, queryTokens)
 	if err != nil {
 		return nil, err
-	}
-	if !data.hasVocabulary {
-		return nil, ErrSearchIndexUnavailable
 	}
 	return s.fuzzyHitsFromData(ctx, root, data, topK, filterSet)
 }

@@ -40,6 +40,9 @@ func (s *Store) KeywordHitsWithFilters(
 	if err != nil {
 		return nil, err
 	}
+	if err := requireCurrentDerivedIndex(ctx, s.db, root); err != nil {
+		return nil, err
+	}
 	if topK <= 0 {
 		topK = 10
 	}

@@ -115,14 +115,18 @@ func loadBundleFrom(ctx context.Context, q queryer, root string, timeout time.Du
 	var version sql.NullString
 	var mode string
 	var indexJSON, validationJSON string
+	var derivedVersion int
 	err := q.QueryRowContext(ctx,
-		"SELECT okf_version, mode, index_json, validation_json FROM bundles WHERE bundle_root = ?",
-		root).Scan(&version, &mode, &indexJSON, &validationJSON)
+		"SELECT okf_version, mode, index_json, validation_json, derived_index_version FROM bundles WHERE bundle_root = ?",
+		root).Scan(&version, &mode, &indexJSON, &validationJSON, &derivedVersion)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrBundleNotIndexed
 	}
 	if err != nil {
 		return nil, err
+	}
+	if derivedVersion != DerivedIndexVersion {
+		return nil, derivedIndexIncompleteError(root)
 	}
 
 	rows, err := q.QueryContext(ctx, `

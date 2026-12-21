@@ -186,17 +186,18 @@ func (s *Store) StoreInline(
 	}
 	if bundleExists {
 		if _, err := tx.ExecContext(ctx,
-			"UPDATE bundles SET validation_json = ?, updated_at = ? WHERE bundle_root = ?",
-			string(validationJSONBytes), now, root); err != nil {
+			"UPDATE bundles SET validation_json = ?, derived_index_version = ?, updated_at = ? WHERE bundle_root = ?",
+			string(validationJSONBytes), DerivedIndexVersion, now, root); err != nil {
 			return contractv1.StoreResult{}, err
 		}
 	} else {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO bundles (
 				bundle_root, mode, okf_version, index_json, validation_json, asset_types_json,
-				tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id, updated_at
-			) VALUES (?, 'strict', NULL, '[]', ?, '[]', '', '', '', '', ?)`,
-			root, string(validationJSONBytes), now); err != nil {
+				tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id,
+				derived_index_version, updated_at
+			) VALUES (?, 'strict', NULL, '[]', ?, '[]', '', '', '', '', ?, ?)`,
+			root, string(validationJSONBytes), DerivedIndexVersion, now); err != nil {
 			return contractv1.StoreResult{}, err
 		}
 	}
@@ -271,7 +272,7 @@ func (s *Store) StoreInline(
 	if err := insertFTSDoc(ctx, tx, root, concept.ID, nil); err != nil {
 		return contractv1.StoreResult{}, err
 	}
-	if err := populateSearchTokens(ctx, tx, root, combined); err != nil {
+	if err := populateSearchTokens(ctx, tx, root); err != nil {
 		return contractv1.StoreResult{}, err
 	}
 

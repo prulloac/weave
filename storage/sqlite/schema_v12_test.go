@@ -3,6 +3,7 @@ package sqlite_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,8 +24,8 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 13 {
-		t.Fatalf("user_version = %d, want 13", version)
+	if version != 14 {
+		t.Fatalf("user_version = %d, want 14", version)
 	}
 	var column, columnType, notNull string
 	var defaultValue sql.NullString
@@ -74,6 +75,9 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 	if _, err := raw.Exec("ALTER TABLE documents DROP COLUMN origin"); err != nil {
 		t.Fatalf("drop origin for v11 fixture: %v", err)
 	}
+	if _, err := raw.Exec("ALTER TABLE bundles DROP COLUMN derived_index_version"); err != nil {
+		t.Fatalf("drop derived_index_version for v11 fixture: %v", err)
+	}
 	if _, err := raw.Exec("PRAGMA user_version = 11"); err != nil {
 		t.Fatal(err)
 	}
@@ -90,8 +94,8 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 13 {
-		t.Fatalf("user_version = %d, want 13", version)
+	if version != 14 {
+		t.Fatalf("user_version = %d, want 14", version)
 	}
 	originRows, err := db.Query("SELECT origin FROM documents")
 	if err != nil {
@@ -113,6 +117,12 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 		t.Fatalf("documents = %d, want 2", count)
 	}
 
+	if _, err := store.LoadBundle(context.Background(), root); !errors.Is(err, sqlitestore.ErrIndexIncomplete) {
+		t.Fatalf("expected ErrIndexIncomplete after legacy migration, got %v", err)
+	}
+	if _, err := store.Rebuild(context.Background(), sampleBundle(root), sqlitestore.IngestOptions{Mode: "strict"}); err != nil {
+		t.Fatal(err)
+	}
 	loaded, err := store.LoadBundle(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +136,7 @@ func TestSchemaV12OriginMigration(t *testing.T) {
 		}
 	}
 
-	if _, err := db.Exec("PRAGMA user_version = 14"); err != nil {
+	if _, err := db.Exec("PRAGMA user_version = 15"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sqlitestore.Open(path); err == nil || !strings.Contains(err.Error(), "unsupported database schema version") {
