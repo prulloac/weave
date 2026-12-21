@@ -163,9 +163,10 @@ func TestConfigValidation(t *testing.T) {
 func TestConfigUnknownKeys(t *testing.T) {
 	clearConfigEnv(t)
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
 	config := writeConfig(t, "top_k: 5\nunknown_key: true\n")
 
-	code, _, stderr := Invoke(t, "list", root, "--config", config, "--no-db", "--json")
+	code, _, stderr := Invoke(t, "list", root, "--config", config, "--db", db, "--json")
 	if code != 0 {
 		t.Fatalf("unknown key must warn, code=%d stderr=%q", code, stderr)
 	}
@@ -173,7 +174,7 @@ func TestConfigUnknownKeys(t *testing.T) {
 		t.Fatalf("missing warning: %q", stderr)
 	}
 
-	code, _, _ = Invoke(t, "list", root, "--config", config, "--strict-config", "--no-db", "--json")
+	code, _, _ = Invoke(t, "list", root, "--config", config, "--strict-config", "--db", db, "--json")
 	if code != 2 {
 		t.Fatalf("strict config must fail, got %d", code)
 	}
@@ -283,22 +284,23 @@ func TestConfigShowDefaultPath(t *testing.T) {
 func TestConfigStrictEnv(t *testing.T) {
 	clearConfigEnv(t)
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
 	config := writeConfig(t, "top_k: 5\nunknown_key: true\n")
 
 	t.Setenv("WEAVE_STRICT_CONFIG", "yes")
-	code, _, stderr := Invoke(t, "list", root, "--config", config, "--no-db", "--json")
+	code, _, stderr := Invoke(t, "list", root, "--config", config, "--db", db, "--json")
 	if code != 2 || !strings.Contains(stderr, "CONFIG_UNKNOWN_KEY") {
 		t.Fatalf("strict env must fail, code=%d stderr=%q", code, stderr)
 	}
 
 	t.Setenv("WEAVE_STRICT_CONFIG", "no")
-	code, _, stderr = Invoke(t, "list", root, "--config", config, "--no-db", "--json")
+	code, _, stderr = Invoke(t, "list", root, "--config", config, "--db", db, "--json")
 	if code != 0 || !strings.Contains(stderr, "CONFIG_UNKNOWN_KEY") {
 		t.Fatalf("non-strict env should only warn, code=%d stderr=%q", code, stderr)
 	}
 
 	t.Setenv("WEAVE_STRICT_CONFIG", "maybe")
-	code, _, stderr = Invoke(t, "list", root, "--config", config, "--no-db", "--json")
+	code, _, stderr = Invoke(t, "list", root, "--config", config, "--db", db, "--json")
 	if code != 2 || !strings.Contains(stderr, "WEAVE_STRICT_CONFIG") {
 		t.Fatalf("invalid strict env must fail naming variable, code=%d stderr=%q", code, stderr)
 	}
@@ -306,7 +308,7 @@ func TestConfigStrictEnv(t *testing.T) {
 
 func TestConfigBooleanYesNo(t *testing.T) {
 	clearConfigEnv(t)
-	config := writeConfig(t, "cache: no\nno_db: yes\n")
+	config := writeConfig(t, "cache: no\n")
 	code, stdout, stderr := Invoke(t, "config", "get", "cache", "--config", config, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("config get cache exit=%d stderr=%q", code, stderr)
@@ -320,15 +322,70 @@ func TestConfigBooleanYesNo(t *testing.T) {
 	if value.Value != false {
 		t.Fatalf("cache = %v, want false", value.Value)
 	}
-	code, stdout, stderr = Invoke(t, "config", "get", "no_db", "--config", config, "--json")
-	if code != 0 || stderr != "" {
-		t.Fatalf("config get no_db exit=%d stderr=%q", code, stderr)
+}
+
+func TestConfigRejectsRemovedNoDB(t *testing.T) {
+	clearConfigEnv(t)
+	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
+
+	for _, content := range []string{"no_db: true\n", "no_db: false\n", "no_db: yes\n"} {
+		config := writeConfig(t, content)
+		for _, args := range [][]string{
+			{"config", "show", "--config", config, "--json"},
+			{"config", "get", "db", "--config", config, "--json"},
+			{"list", root, "--config", config, "--db", db, "--json"},
+		} {
+			code, _, stderr := Invoke(t, args...)
+			if code != 2 {
+				t.Fatalf("%v exit=%d stderr=%q, want exit 2", args, code, stderr)
+			}
+			for _, want := range []string{"CONFIG_INVALID", "no_db", "removed"} {
+				if !strings.Contains(stderr, want) {
+					t.Fatalf("%v stderr missing %q: %q", args, want, stderr)
+				}
+			}
+		}
 	}
-	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &value); err != nil {
+
+	config := writeConfig(t, "top_k: 5\n")
+	code, _, stderr := Invoke(t, "config", "get", "no_db", "--config", config, "--json")
+	if code != 2 || !strings.Contains(stderr, "no_db") {
+		t.Fatalf("config get no_db exit=%d stderr=%q, want unknown-key failure", code, stderr)
+	}
+
+	t.Setenv("WEAVE_NO_DB", "1")
+	for _, args := range [][]string{
+		{"config", "show", "--no-config", "--json"},
+		{"list", root, "--no-config", "--db", db, "--json"},
+	} {
+		code, _, stderr := Invoke(t, args...)
+		if code != 2 {
+			t.Fatalf("%v with WEAVE_NO_DB exit=%d stderr=%q, want exit 2", args, code, stderr)
+		}
+		for _, want := range []string{"CONFIG_INVALID", "WEAVE_NO_DB", "removed"} {
+			if !strings.Contains(stderr, want) {
+				t.Fatalf("%v stderr missing %q: %q", args, want, stderr)
+			}
+		}
+	}
+}
+
+func TestConfigInitTemplateOmitsRemovedNoDB(t *testing.T) {
+	clearConfigEnv(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	path := defaultConfigPath()
+	if code, _, stderr := Invoke(t, "config", "init", "--force", "--json"); code != 0 {
+		t.Fatalf("init exit=%d stderr=%q", code, stderr)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if value.Value != true {
-		t.Fatalf("no_db = %v, want true", value.Value)
+	if strings.Contains(string(data), "no_db") {
+		t.Fatalf("config template mentions removed key: %s", data)
 	}
 }
 

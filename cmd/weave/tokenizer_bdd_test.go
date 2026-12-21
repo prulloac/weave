@@ -249,37 +249,6 @@ func TestTokenizerIdentity(t *testing.T) {
 	}
 }
 
-func TestTokenizerNoDB(t *testing.T) {
-	root := tokenizerFixture(t)
-	installExtension(t, root, "stem", "tokenizer.sh")
-	code, stdout, stderr := Invoke(t, "search", root, "mouse", "--no-db", "--mode", "keyword", "--tokenizer", "stem", "--json")
-	if code != 0 {
-		t.Fatalf("search exit=%d stderr=%q stdout=%s", code, stderr, stdout)
-	}
-	if ids := tokenizerHitIDs(t, decodeEnvelope(t, stdout)); len(ids) != 1 || ids[0] != "stem" {
-		t.Fatalf("no-db tokenized search = %v", ids)
-	}
-}
-
-func TestTokenizerNoDBFallback(t *testing.T) {
-	root := tokenizerFixture(t)
-	installExtension(t, root, "bad", "tokenizer.sh")
-	t.Setenv("TEST_TOKENIZER_INVALID", "1")
-	code, stdout, stderr := Invoke(t, "search", root, "mice", "--no-db", "--mode", "keyword", "--tokenizer", "bad", "--json")
-	if code != 0 {
-		t.Fatalf("search exit=%d stderr=%q stdout=%s", code, stderr, stdout)
-	}
-	if ids := tokenizerHitIDs(t, decodeEnvelope(t, stdout)); len(ids) != 1 || ids[0] != "stem" {
-		t.Fatalf("fallback search = %v", ids)
-	}
-	if !strings.Contains(stderr, "bad") || !strings.Contains(stderr, "built-in tokenizer") {
-		t.Fatalf("expected one fallback warning, got %q", stderr)
-	}
-	if strings.Count(stderr, "built-in tokenizer") != 1 {
-		t.Fatalf("expected exactly one fallback warning, got %q", stderr)
-	}
-}
-
 func TestTokenizerSync(t *testing.T) {
 	root := tokenizerFixture(t)
 	db := filepath.Join(t.TempDir(), "index.db")

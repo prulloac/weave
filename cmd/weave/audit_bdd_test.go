@@ -230,7 +230,7 @@ func TestAuditBehavior(t *testing.T) {
 		}
 	})
 
-	t.Run("invalid root returns a usage failure", func(t *testing.T) {
+	t.Run("missing database returns a usage failure", func(t *testing.T) {
 		missing := filepath.Join(t.TempDir(), "missing")
 		code, stdout, _ := InvokeRead(t, "audit", missing, "--json")
 
@@ -239,10 +239,10 @@ func TestAuditBehavior(t *testing.T) {
 		}
 		envelope := decodeEnvelope(t, stdout)
 		if envelope.OK {
-			t.Fatal("expected a failure envelope for an invalid root")
+			t.Fatal("expected a failure envelope for a missing database")
 		}
-		if envelope.Error == nil || envelope.Error.Code != "INVALID_ROOT" {
-			t.Fatalf("expected INVALID_ROOT, got %+v", envelope.Error)
+		if envelope.Error == nil || envelope.Error.Code != "INVALID_REQUEST" {
+			t.Fatalf("expected INVALID_REQUEST, got %+v", envelope.Error)
 		}
 	})
 

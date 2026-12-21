@@ -159,7 +159,7 @@ func searchEnvelope(t *testing.T, stdout string) struct {
 
 func TestScorerMissingExtension(t *testing.T) {
 	root, _ := scorerBundle(t)
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--scorer", "missing", "--json")
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--scorer", "missing", "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2, got %d stderr=%q", code, stderr)
 	}
@@ -171,11 +171,11 @@ func TestScorerMissingExtension(t *testing.T) {
 func TestScorerWeightZeroSkipsInvocation(t *testing.T) {
 	root, capture := scorerBundle(t)
 	t.Setenv("SCORER_CAPTURE", capture)
-	code, core, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--json")
+	code, core, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--json")
 	if code != 0 {
 		t.Fatalf("core exit=%d stderr=%q", code, stderr)
 	}
-	code, scored, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+	code, scored, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 		"--scorer", "score", "--scorer-weight", "0", "--json")
 	if code != 0 {
 		t.Fatalf("scored exit=%d stderr=%q", code, stderr)
@@ -191,7 +191,7 @@ func TestScorerWeightZeroSkipsInvocation(t *testing.T) {
 func TestScorerWeightOneReversesOrder(t *testing.T) {
 	root, _ := scorerBundle(t)
 	t.Setenv("SCORER_MODE", "reverse")
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 		"--top-k", "3", "--candidate-k", "3", "--scorer", "score", "--scorer-weight", "1", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -224,7 +224,7 @@ func TestScorerWeightOneReversesOrder(t *testing.T) {
 func TestScorerWeightHalfBlends(t *testing.T) {
 	root, _ := scorerBundle(t)
 	t.Setenv("SCORER_MODE", "reverse")
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 		"--top-k", "2", "--candidate-k", "3", "--scorer", "score", "--scorer-weight", "0.5", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -259,7 +259,7 @@ func TestScorerCandidateValidation(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			args := append([]string{"search", root, "alpha", "--no-db", "--json"}, testCase.args...)
+			args := append([]string{"search", root, "alpha", "--json"}, testCase.args...)
 			if code, _, stderr := Invoke(t, args...); code != 2 {
 				t.Fatalf("expected exit 2, got %d stderr=%q", code, stderr)
 			}
@@ -272,7 +272,7 @@ func TestScorerFallback(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			root, _ := scorerBundle(t)
 			t.Setenv("SCORER_MODE", mode)
-			code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+			code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 				"--top-k", "3", "--candidate-k", "3", "--scorer", "score", "--json")
 			if code != 0 {
 				t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -294,7 +294,7 @@ func TestScorerFallback(t *testing.T) {
 func TestScorerRequestContext(t *testing.T) {
 	root, capture := scorerBundle(t)
 	t.Setenv("SCORER_CAPTURE", capture)
-	code, _, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+	code, _, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 		"--top-k", "2", "--candidate-k", "3", "--scorer", "score", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -337,7 +337,7 @@ func TestScorerRequestContext(t *testing.T) {
 func TestScorerTimeoutFallsBack(t *testing.T) {
 	root, _ := scorerBundle(t)
 	t.Setenv("SCORER_MODE", "timeout")
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword",
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword",
 		"--top-k", "3", "--candidate-k", "3", "--scorer", "score", "--timeout", "50ms", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -354,7 +354,7 @@ func TestScorerTimeoutFallsBack(t *testing.T) {
 func TestScorerExplain(t *testing.T) {
 	root, _ := scorerBundle(t)
 	t.Setenv("SCORER_MODE", "reverse")
-	code, stdout, stderr := Invoke(t, "explain", root, "alpha", "--id", "alpha", "--no-db", "--mode", "keyword",
+	code, stdout, stderr := InvokeRead(t, "explain", root, "alpha", "--id", "alpha", "--mode", "keyword",
 		"--top-k", "3", "--candidate-k", "3", "--scorer", "score", "--scorer-weight", "1", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
@@ -450,7 +450,7 @@ func TestScorerRequestExcludesEncryptedContent(t *testing.T) {
 
 func TestScorerAndRerankAreExclusive(t *testing.T) {
 	root, _ := scorerBundle(t)
-	code, _, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--scorer", "score", "--rerank", "score", "--json")
+	code, _, stderr := InvokeRead(t, "search", root, "alpha", "--scorer", "score", "--rerank", "score", "--json")
 	if code != 2 || !strings.Contains(stderr, "mutually exclusive") {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
 	}

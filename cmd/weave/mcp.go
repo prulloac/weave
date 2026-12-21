@@ -95,6 +95,8 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 			options.allowSensitive = true
 		case "--allow-write":
 			options.allowWrite = true
+		case "--no-db":
+			return options, fmt.Errorf("%s", noDBRemovedMessage)
 		case "--watch":
 			options.watch = true
 		case "--source":
@@ -140,6 +142,20 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 	return options, nil
 }
 
+// resolveMCPDatabase applies the configured database fallback for bundle mode.
+// The built-in default database never implicitly enables MCP persistence, and
+// workspace mode keeps using the manifest index unless --db was explicit.
+func resolveMCPDatabase(options *mcpCLIOptions, cfg appConfig) error {
+	if options.db != "" || options.workspace != "" {
+		return nil
+	}
+	if source := cfg.Sources["db"]; cfg.DB != "" && source != "" && source != "default" {
+		options.db = cfg.DB
+		return nil
+	}
+	return fmt.Errorf("--bundle requires a SQLite database; pass --db <file> or configure db in the config file or WEAVE_DB, then run `weave ingest <path>` first")
+}
+
 func mcpFlagValue(args []string, index int, name string) (string, int, error) {
 	if index+1 >= len(args) {
 		return "", index, fmt.Errorf("%s requires a value", name)
@@ -170,8 +186,9 @@ func runMCP(args []string, stdout io.Writer, stderr io.Writer, cfg appConfig) in
 		printMCPHelp(stdout)
 		return 0
 	}
-	if options.db == "" && !cfg.NoDB && cfg.DB != "" && cfg.Sources["db"] != "default" {
-		options.db = cfg.DB
+	if err := resolveMCPDatabase(&options, cfg); err != nil {
+		fmt.Fprintf(stderr, "weave mcp: INVALID_REQUEST: %s\n", err)
+		return 2
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -328,7 +345,7 @@ flags:
   --bundle <path>       primary bundle root (required unless --workspace)
   --workspace <dir|file> workspace manifest directory or file
   --source <alias=path> additional bundle source; repeatable
-  --db <file>           persistent database path
+  --db <file>           SQLite database path (required for --bundle unless configured)
   --stdio               newline-delimited JSON-RPC over stdin/stdout
   --listen <addr>       TCP listen address (default 127.0.0.1:7331)
   --token <token>       required for non-loopback binds

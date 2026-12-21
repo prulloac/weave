@@ -117,11 +117,11 @@ func TestNoInputFailsInsteadOfPrompting(t *testing.T) {
 
 func TestDryRunRejectsOtherCommands(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
-	code, _, _ := Invoke(t, "search", root, "alpha", "--no-db", "--dry-run", "--json")
+	code, _, _ := Invoke(t, "search", root, "alpha", "--dry-run", "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2 for search dry-run, got %d", code)
 	}
-	code, _, _ = Invoke(t, "sync", root, "--no-db", "--no-input", "--json")
+	code, _, _ = Invoke(t, "sync", root, "--no-input", "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2 for sync --no-input, got %d", code)
 	}

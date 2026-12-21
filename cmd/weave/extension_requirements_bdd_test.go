@@ -55,7 +55,7 @@ func TestRequirementUnmetRefusesRerank(t *testing.T) {
 	root := extensionFixture(t)
 	installExtension(t, root, "newer", "requires-newer.sh")
 
-	code, stdout, _ := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--rerank", "newer", "--json")
+	code, stdout, _ := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--rerank", "newer", "--json")
 	if code != 1 {
 		t.Fatalf("expected exit 1, got %d: %s", code, stdout)
 	}

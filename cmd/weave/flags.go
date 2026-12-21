@@ -43,7 +43,6 @@ type flags struct {
 	docID                string
 	db                   string
 	workspace            string
-	noDB                 bool
 	strict               bool
 	permissive           bool
 	assets               bool
@@ -278,7 +277,7 @@ func parseFlags(args []string, command ...string) (flags, error) {
 			index = next
 			result.workspace = value
 		case "--no-db":
-			result.noDB = true
+			return result, fmt.Errorf("%s", noDBRemovedMessage)
 		case "--strict":
 			result.strict = true
 		case "--permissive":
@@ -559,9 +558,6 @@ func parseFlags(args []string, command ...string) (flags, error) {
 		}
 	}
 
-	if result.db != "" && result.noDB {
-		return result, fmt.Errorf("--db and --no-db are mutually exclusive")
-	}
 	if result.strict && result.permissive {
 		return result, fmt.Errorf("--strict and --permissive are mutually exclusive")
 	}

@@ -17,18 +17,14 @@ func printVerbose(writer io.Writer, request contractv1.OperationRequest, cache b
 		fmt.Fprintf(writer, "weave: source %s: %s\n", source.Alias, source.Path)
 	}
 	if storageOperation(request.Op) {
-		if request.NoDB {
-			fmt.Fprintln(writer, "weave: db: disabled (--no-db)")
-		} else {
-			db := request.DB
-			if db == "" {
-				if path, err := sqlitestore.DefaultPath(); err == nil {
-					db = path
-				}
+		db := request.DB
+		if db == "" {
+			if path, err := sqlitestore.DefaultPath(); err == nil {
+				db = path
 			}
-			if db != "" {
-				fmt.Fprintf(writer, "weave: db: %s\n", db)
-			}
+		}
+		if db != "" {
+			fmt.Fprintf(writer, "weave: db: %s\n", db)
 		}
 		fmt.Fprintf(writer, "weave: cache: %t\n", cache)
 	}
@@ -57,16 +53,11 @@ func validateStoreFlags(flags flags) error {
 			continue
 		}
 		switch name {
-		case "--no-db":
-			return fmt.Errorf("--no-db cannot be used with store")
 		case "--workspace", "--source":
 			return fmt.Errorf("%s is not supported for store", name)
 		default:
 			return fmt.Errorf("%s is not valid for store", name)
 		}
-	}
-	if flags.noDB {
-		return fmt.Errorf("--no-db cannot be used with store")
 	}
 	return nil
 }

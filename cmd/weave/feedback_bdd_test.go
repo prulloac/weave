@@ -47,7 +47,7 @@ func TestVerboseShowsPathsAndTiming(t *testing.T) {
 	}
 	for _, want := range []string{
 		"weave: bundle: " + root,
-		"weave: db: disabled (--no-db)",
+		"weave: db: ",
 		"weave: cache: true",
 		"weave: elapsed:",
 	} {
@@ -55,9 +55,12 @@ func TestVerboseShowsPathsAndTiming(t *testing.T) {
 			t.Fatalf("verbose stderr missing %q:\n%s", want, stderr)
 		}
 	}
+	if strings.Contains(stderr, "disabled") || strings.Contains(stderr, "--no-db") {
+		t.Fatalf("verbose stderr still advertises no-db: %q", stderr)
+	}
 
 	rootA, rootB := multiBundleFixture(t)
-	code, _, stderr = Invoke(t, "search", rootA, "common", "--source", "b="+rootB, "--no-db", "--verbose", "--json")
+	code, _, stderr = InvokeRead(t, "search", rootA, "common", "--source", "b="+rootB, "--verbose", "--json")
 	if code != 0 {
 		t.Fatalf("verbose multi search exit=%d stderr=%q", code, stderr)
 	}

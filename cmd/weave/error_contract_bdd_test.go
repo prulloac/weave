@@ -11,8 +11,9 @@ import (
 
 func TestErrorContractHints(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
 
-	code, _, stderr := Invoke(t, "show", root, "missing", "--no-db")
+	code, _, stderr := Invoke(t, "show", root, "missing", "--db", db)
 	if code != 1 {
 		t.Fatalf("expected exit 1, got %d", code)
 	}
@@ -22,7 +23,7 @@ func TestErrorContractHints(t *testing.T) {
 		}
 	}
 
-	code, stdout, stderr := Invoke(t, "show", root, "missing", "--no-db", "--json")
+	code, stdout, stderr := Invoke(t, "show", root, "missing", "--db", db, "--json")
 	if code != 1 {
 		t.Fatalf("expected exit 1, got %d", code)
 	}
@@ -40,8 +41,9 @@ func TestErrorContractHints(t *testing.T) {
 
 func TestEmptyListSucceeds(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
 
-	code, stdout, stderr := Invoke(t, "list", root, "--no-db", "--type", "Nope", "--json")
+	code, stdout, stderr := Invoke(t, "list", root, "--db", db, "--type", "Nope", "--json")
 	if code != 0 {
 		t.Fatalf("expected JSON empty list exit 0, got %d stderr=%q", code, stderr)
 	}
@@ -53,7 +55,7 @@ func TestEmptyListSucceeds(t *testing.T) {
 		t.Fatalf("expected empty list, got %d", len(listed))
 	}
 
-	code, _, stderr = Invoke(t, "list", root, "--no-db", "--type", "Nope")
+	code, _, stderr = Invoke(t, "list", root, "--db", db, "--type", "Nope")
 	if code != 0 {
 		t.Fatalf("expected human empty list exit 0, got %d", code)
 	}

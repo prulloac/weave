@@ -18,7 +18,6 @@ import (
 
 type appConfig struct {
 	DB         string
-	NoDB       bool
 	Cache      bool
 	CacheDir   string
 	Codec      string
@@ -35,7 +34,7 @@ type appConfig struct {
 }
 
 var configKeys = []string{
-	"db", "no_db", "cache", "cache_dir", "codec", "search_mode", "top_k",
+	"db", "cache", "cache_dir", "codec", "search_mode", "top_k",
 	"ingest_mode", "timeout", "enricher", "rerank",
 }
 
@@ -113,6 +112,10 @@ func loadAppConfig(path string, noConfig, strict bool) (appConfig, []string, err
 		}
 	}
 
+	if _, ok := os.LookupEnv("WEAVE_NO_DB"); ok {
+		return cfg, nil, fmt.Errorf("CONFIG_INVALID: WEAVE_NO_DB was removed; Weave always uses SQLite. Unset WEAVE_NO_DB and run `weave ingest <path>` or `weave sync <path>` before reading")
+	}
+
 	warnings := make([]string, 0)
 	if !noConfig && cfg.Exists {
 		data, err := os.ReadFile(cfg.Path)
@@ -132,6 +135,9 @@ func loadAppConfig(path string, noConfig, strict bool) (appConfig, []string, err
 			reserved[key] = true
 		}
 		for key, value := range values {
+			if key == "no_db" {
+				return cfg, nil, fmt.Errorf("CONFIG_INVALID: config key \"no_db\" was removed; Weave always uses SQLite. Remove no_db from %s and run `weave ingest <path>` or `weave sync <path>` before reading", cfg.Path)
+			}
 			if reserved[key] {
 				return cfg, nil, fmt.Errorf("CONFIG_INVALID: reserved key %q", key)
 			}
@@ -151,7 +157,6 @@ func loadAppConfig(path string, noConfig, strict bool) (appConfig, []string, err
 
 	for key, name := range map[string]string{
 		"db":          "WEAVE_DB",
-		"no_db":       "WEAVE_NO_DB",
 		"cache":       "WEAVE_CACHE",
 		"cache_dir":   "WEAVE_CACHE_DIR",
 		"codec":       "WEAVE_CODEC",
@@ -193,13 +198,6 @@ func applyConfigValue(cfg *appConfig, key string, value any, source, origin stri
 			return invalid("must be a path")
 		}
 		cfg.DB = strings.TrimSpace(text)
-		set()
-	case "no_db":
-		flag, err := configBool(value)
-		if err != nil {
-			return invalid("must be a boolean")
-		}
-		cfg.NoDB = flag
 		set()
 	case "cache":
 		flag, err := configBool(value)
@@ -313,11 +311,7 @@ func configInt(value any) (int, error) {
 }
 
 func applyConfigToFlags(flags *flags, cfg appConfig, command string) {
-	if flags.explicit["--db"] {
-		// CLI database wins over config no_db.
-	} else if cfg.NoDB {
-		flags.noDB = true
-	} else if cfg.DB != "" {
+	if !flags.explicit["--db"] && cfg.DB != "" {
 		flags.db = cfg.DB
 	}
 	if !flags.explicit["--no-cache"] {
@@ -482,11 +476,7 @@ func runConfigCommand(args []string, stdout, stderr io.Writer) int {
 			return 0
 		}
 		fmt.Fprintf(stdout, "config: %s\n", result.Config)
-		database := result.Database
-		if database == "" {
-			database = "disabled (--no-db)"
-		}
-		fmt.Fprintf(stdout, "database: %s\n", database)
+		fmt.Fprintf(stdout, "database: %s\n", result.Database)
 		fmt.Fprintf(stdout, "cache: %s\n", result.Cache)
 		fmt.Fprintf(stdout, "keys: %s\n", strings.Join(result.Keys, ", "))
 		fmt.Fprintf(stdout, "extensions: %s\n", strings.Join(result.Extensions, ", "))
@@ -527,7 +517,6 @@ const defaultConfigTemplate = `# Weave global configuration
 # Set WEAVE_CONFIG to use a different file.
 
 # db: ~/.weave/index.db  # 0.7 keeps the legacy path; use --db or WEAVE_DB
-# no_db: false
 # cache: true
 # cache_dir: ""           # empty uses the user cache directory
 # codec: zstd            # zstd | none | <name>

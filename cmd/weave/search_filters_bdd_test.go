@@ -133,19 +133,6 @@ func TestSearchFiltersBeforeTopK(t *testing.T) {
 	}
 }
 
-func TestSearchFiltersNoDatabase(t *testing.T) {
-	code, response, stderr := searchFilterResponse(t, "search", fixturePath(), "graph",
-		"--where", "type:Concept", "--no-db", "--json")
-	if code != 0 {
-		t.Fatalf("expected exit 0, got %d stderr=%s", code, stderr)
-	}
-	for _, hitType := range allHitTypes(response) {
-		if hitType != "Concept" {
-			t.Fatalf("hit type %q leaked through the filter", hitType)
-		}
-	}
-}
-
 func TestSearchFiltersOutputField(t *testing.T) {
 	_, response, _ := searchFilterResponse(t, "search", fixturePath(), "graph",
 		"--where", "type:Concept", "--where", "keyword:graph", "--json")

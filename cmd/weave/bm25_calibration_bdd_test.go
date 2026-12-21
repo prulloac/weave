@@ -82,18 +82,4 @@ func TestBM25CalibrationBehavior(t *testing.T) {
 			t.Fatalf("hybrid is not deterministic:\nfirst:  %+v\nsecond: %+v", first.Hybrid, second.Hybrid)
 		}
 	})
-
-	t.Run("--no-db keeps the legacy hybrid fallback", func(t *testing.T) {
-		storageHome(t)
-
-		response := runHybrid(t, bm25Fixture(), "alpha", "--no-db")
-		if len(response.Hybrid) == 0 {
-			t.Fatal("expected legacy hybrid results")
-		}
-		for _, hit := range response.Hybrid {
-			if hit.LexicalScore != 0 {
-				t.Fatalf("legacy hybrid should not set lexical_score: %+v", hit)
-			}
-		}
-	})
 }

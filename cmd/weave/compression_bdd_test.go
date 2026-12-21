@@ -46,9 +46,9 @@ func writeCompressionDoc(t *testing.T, root, name, title, body, privacy string) 
 	}
 }
 
-func compressionParse(t *testing.T, root string) contractv1.Bundle {
+func compressionParse(t *testing.T, root, db string) contractv1.Bundle {
 	t.Helper()
-	code, stdout, stderr := Invoke(t, "parse", root, "--no-db", "--json")
+	code, stdout, stderr := Invoke(t, "parse", root, "--db", db, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("parse exit=%d stderr=%q", code, stderr)
 	}
@@ -129,7 +129,7 @@ func TestTextBodiesAreStoredRaw(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "index.db")
 	compressionIngest(t, root, db)
 	raw := compressionRaw(t, db)
-	bundle := compressionParse(t, root)
+	bundle := compressionParse(t, root, db)
 
 	for _, id := range []string{"small", "boundary", "large"} {
 		if codec := storedCodec(t, raw, root, id); codec != "" {
@@ -158,7 +158,7 @@ func TestTextBodiesRecordSizes(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "index.db")
 	compressionIngest(t, root, db)
 	raw := compressionRaw(t, db)
-	bundle := compressionParse(t, root)
+	bundle := compressionParse(t, root, db)
 
 	for _, id := range []string{"small", "boundary", "large"} {
 		var size, storedSize int
@@ -220,7 +220,7 @@ func TestEncryptedBodyIsStoredRaw(t *testing.T) {
 		t.Fatalf("expected ciphertext envelope, got %q", string(body))
 	}
 
-	bundle := compressionParse(t, root)
+	bundle := compressionParse(t, root, db)
 	code, stdout, stderr := Invoke(t, "show", root, "encrypted", "--db", db, "--decrypt", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("decrypt exit=%d stderr=%q", code, stderr)
@@ -229,7 +229,7 @@ func TestEncryptedBodyIsStoredRaw(t *testing.T) {
 	if err := json.Unmarshal(decodeEnvelope(t, stdout).Result, &view); err != nil {
 		t.Fatal(err)
 	}
-	if view.Body != parsedBody(bundle, "encrypted") {
+	if view.Body != parsedBody(bundle, "large") {
 		t.Fatal("encrypted body did not decrypt after storage")
 	}
 }

@@ -183,7 +183,8 @@ func TestTypeSchemaAuditParity(t *testing.T) {
 	root := t.TempDir()
 	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
 	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
-	code, _, report := runAuditJSON(t, root, "--json")
+	_, _, _, db := typeIngest(t, root, "--permissive")
+	code, _, report := runAuditJSON(t, root, "--db", db, "--json")
 	if code != 1 {
 		t.Fatalf("expected audit gate to fail, got %d", code)
 	}
@@ -203,9 +204,10 @@ func TestTypeSchemaAuditParity(t *testing.T) {
 
 func TestTypeSchemaAuditUnsupportedRef(t *testing.T) {
 	root := t.TempDir()
-	writeTypeSchema(t, root, "adr.schema.json", `{"$ref":"https://example.com/schema.json"}`)
 	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
-	code, _, report := runAuditJSON(t, root, "--json")
+	_, _, _, db := typeIngest(t, root, "--permissive")
+	writeTypeSchema(t, root, "adr.schema.json", `{"$ref":"https://example.com/schema.json"}`)
+	code, _, report := runAuditJSON(t, root, "--db", db, "--json")
 	if code != 1 {
 		t.Fatalf("expected audit gate to fail, got %d", code)
 	}
@@ -427,7 +429,8 @@ func TestTypeSchemaAuditGate(t *testing.T) {
 	root := t.TempDir()
 	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
 	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
-	code, _, _ := runAuditJSON(t, root, "--fail-on", "none", "--json")
+	_, _, _, db := typeIngest(t, root, "--permissive")
+	code, _, _ := runAuditJSON(t, root, "--db", db, "--fail-on", "none", "--json")
 	if code != 0 {
 		t.Fatalf("fail-on none returned %d", code)
 	}

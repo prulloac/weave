@@ -10,12 +10,13 @@ import (
 	contractv1 "github.com/prulloac/weave/contract/v1"
 )
 
-func TestKeywordStoreMatchesInMemory(t *testing.T) {
+func TestKeywordStorePersistentDeterministic(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
 	db := filepath.Join(t.TempDir(), "index.db")
 	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json"); code != 0 {
 		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
 	}
+	freshDB := mustIngest(t, root, "--strict")
 
 	unindexed := copyStorageBundle(t, storageFixture("bundle-b"))
 	code, stdout, _ := Invoke(t, "search", unindexed, "alpha", "--db", db, "--mode", "keyword", "--json")
@@ -26,27 +27,29 @@ func TestKeywordStoreMatchesInMemory(t *testing.T) {
 		t.Fatalf("expected BUNDLE_NOT_INDEXED, got %+v", envelope.Error)
 	}
 
-	for _, query := range []string{"alpha", "alp", "alpha beta", "beta", "missing"} {
-		code, persistentOut, stderr := Invoke(t, "search", root, query, "--db", db, "--mode", "keyword", "--json")
-		if code != 0 && code != 1 {
-			t.Fatalf("%s persistent exit=%d stderr=%q", query, code, stderr)
-		}
-		code, memoryOut, stderr := Invoke(t, "search", root, query, "--no-db", "--mode", "keyword", "--json")
-		if code != 0 && code != 1 {
-			t.Fatalf("%s memory exit=%d stderr=%q", query, code, stderr)
-		}
-		var persistent, memory contractv1.SearchResponse
-		if err := json.Unmarshal(decodeEnvelope(t, persistentOut).Result, &persistent); err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(decodeEnvelope(t, memoryOut).Result, &memory); err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(persistent.Keyword, memory.Keyword) {
-			t.Fatalf("%s keyword mismatch\npersistent: %+v\nmemory: %+v", query, persistent.Keyword, memory.Keyword)
-		}
-		if !reflect.DeepEqual(persistent.Hybrid, memory.Hybrid) {
-			t.Fatalf("%s hybrid mismatch\npersistent: %+v\nmemory: %+v", query, persistent.Hybrid, memory.Hybrid)
+	for _, mode := range []string{"keyword", "hybrid"} {
+		for _, query := range []string{"alpha", "alp", "alpha beta", "beta", "missing"} {
+			code, persistentOut, stderr := Invoke(t, "search", root, query, "--db", db, "--mode", mode, "--json")
+			if code != 0 && code != 1 {
+				t.Fatalf("%s/%s persistent exit=%d stderr=%q", mode, query, code, stderr)
+			}
+			code, freshOut, stderr := Invoke(t, "search", root, query, "--db", freshDB, "--mode", mode, "--json")
+			if code != 0 && code != 1 {
+				t.Fatalf("%s/%s fresh exit=%d stderr=%q", mode, query, code, stderr)
+			}
+			var persistent, fresh contractv1.SearchResponse
+			if err := json.Unmarshal(decodeEnvelope(t, persistentOut).Result, &persistent); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(decodeEnvelope(t, freshOut).Result, &fresh); err != nil {
+				t.Fatal(err)
+			}
+			if mode == "keyword" && !reflect.DeepEqual(persistent.Keyword, fresh.Keyword) {
+				t.Fatalf("%s keyword mismatch\nindexed: %+v\nfresh:   %+v", query, persistent.Keyword, fresh.Keyword)
+			}
+			if !reflect.DeepEqual(persistent.Hybrid, fresh.Hybrid) {
+				t.Fatalf("%s %s hybrid mismatch\nindexed: %+v\nfresh:   %+v", mode, query, persistent.Hybrid, fresh.Hybrid)
+			}
 		}
 	}
 }
@@ -110,72 +113,74 @@ func TestIncrementalSyncKeepsSearchParity(t *testing.T) {
 	}
 }
 
-func TestPersistentDefaultMatchesInMemory(t *testing.T) {
+func TestPersistentDefaultMatchesFreshIngest(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
 	db := filepath.Join(t.TempDir(), "index.db")
 	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json"); code != 0 {
 		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
 	}
+	freshDB := mustIngest(t, root, "--strict")
 	for _, query := range []string{"alpha", "alpa", "alpha beta"} {
 		code, persistentOut, stderr := Invoke(t, "search", root, query, "--db", db, "--json")
 		if code != 0 && code != 1 {
 			t.Fatalf("%s persistent exit=%d stderr=%q", query, code, stderr)
 		}
-		code, memoryOut, stderr := Invoke(t, "search", root, query, "--no-db", "--json")
+		code, freshOut, stderr := Invoke(t, "search", root, query, "--db", freshDB, "--json")
 		if code != 0 && code != 1 {
-			t.Fatalf("%s memory exit=%d stderr=%q", query, code, stderr)
+			t.Fatalf("%s fresh exit=%d stderr=%q", query, code, stderr)
 		}
-		var persistent, memory contractv1.SearchResponse
+		var persistent, fresh contractv1.SearchResponse
 		if err := json.Unmarshal(decodeEnvelope(t, persistentOut).Result, &persistent); err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(decodeEnvelope(t, memoryOut).Result, &memory); err != nil {
+		if err := json.Unmarshal(decodeEnvelope(t, freshOut).Result, &fresh); err != nil {
 			t.Fatal(err)
 		}
 		for index := range persistent.Hybrid {
 			persistent.Hybrid[index].Snippet = nil
 		}
-		for index := range memory.Hybrid {
-			memory.Hybrid[index].Snippet = nil
+		for index := range fresh.Hybrid {
+			fresh.Hybrid[index].Snippet = nil
 		}
-		if !reflect.DeepEqual(persistent.Keyword, memory.Keyword) ||
-			!reflect.DeepEqual(persistent.Hybrid, memory.Hybrid) {
-			t.Fatalf("%s default mismatch\npersistent: %+v\nmemory: %+v", query, persistent, memory)
+		if !reflect.DeepEqual(persistent.Keyword, fresh.Keyword) ||
+			!reflect.DeepEqual(persistent.Hybrid, fresh.Hybrid) {
+			t.Fatalf("%s default mismatch\nindexed: %+v\nfresh:   %+v", query, persistent, fresh)
 		}
 	}
 }
 
-func TestPersistentFuzzyMatchesInMemory(t *testing.T) {
+func TestPersistentFuzzyMatchesFreshIngest(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
 	db := filepath.Join(t.TempDir(), "index.db")
 	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--strict", "--json"); code != 0 {
 		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
 	}
+	freshDB := mustIngest(t, root, "--strict")
 
 	for _, query := range []string{"alpha", "alpa", "beta"} {
 		code, persistentOut, stderr := Invoke(t, "search", root, query, "--db", db, "--mode", "fuzzy", "--json")
 		if code != 0 && code != 1 {
 			t.Fatalf("%s persistent exit=%d stderr=%q", query, code, stderr)
 		}
-		code, memoryOut, stderr := Invoke(t, "search", root, query, "--no-db", "--mode", "fuzzy", "--json")
+		code, freshOut, stderr := Invoke(t, "search", root, query, "--db", freshDB, "--mode", "fuzzy", "--json")
 		if code != 0 && code != 1 {
-			t.Fatalf("%s memory exit=%d stderr=%q", query, code, stderr)
+			t.Fatalf("%s fresh exit=%d stderr=%q", query, code, stderr)
 		}
-		var persistent, memory contractv1.SearchResponse
+		var persistent, fresh contractv1.SearchResponse
 		if err := json.Unmarshal(decodeEnvelope(t, persistentOut).Result, &persistent); err != nil {
 			t.Fatal(err)
 		}
-		if err := json.Unmarshal(decodeEnvelope(t, memoryOut).Result, &memory); err != nil {
+		if err := json.Unmarshal(decodeEnvelope(t, freshOut).Result, &fresh); err != nil {
 			t.Fatal(err)
 		}
 		for index := range persistent.Fuzzy {
 			persistent.Fuzzy[index].Snippet = nil
 		}
-		for index := range memory.Fuzzy {
-			memory.Fuzzy[index].Snippet = nil
+		for index := range fresh.Fuzzy {
+			fresh.Fuzzy[index].Snippet = nil
 		}
-		if !reflect.DeepEqual(persistent.Fuzzy, memory.Fuzzy) {
-			t.Fatalf("%s fuzzy mismatch\npersistent: %+v\nmemory: %+v", query, persistent.Fuzzy, memory.Fuzzy)
+		if !reflect.DeepEqual(persistent.Fuzzy, fresh.Fuzzy) {
+			t.Fatalf("%s fuzzy mismatch\nindexed: %+v\nfresh:   %+v", query, persistent.Fuzzy, fresh.Fuzzy)
 		}
 	}
 }
