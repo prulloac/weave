@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
@@ -57,12 +59,13 @@ func (s *Store) Sync(
 			return contractv1.SyncReport{}, err
 		}
 	}
+	storedAssetTypes, err := s.AssetTypes(ctx, root)
+	if err != nil {
+		return contractv1.SyncReport{}, err
+	}
 	assetTypes := options.AssetTypes
 	if assetTypes == nil && !options.NoAssets {
-		assetTypes, err = s.AssetTypes(ctx, root)
-		if err != nil {
-			return contractv1.SyncReport{}, err
-		}
+		assetTypes = storedAssetTypes
 	}
 	if options.NoAssets {
 		assetTypes = nil
@@ -78,15 +81,21 @@ func (s *Store) Sync(
 		}
 	}
 	addedPaths, updatedPaths, removedPaths := changedPaths(existing, scanned)
-	if len(addedPaths) == 0 && len(updatedPaths) == 0 && len(removedPaths) == 0 && len(options.ProjectConcepts) == 0 && !options.ArtifactsSet && !options.RelationDefaultsSet {
-		return contractv1.SyncReport{
-			DB:        s.path,
-			Bundle:    root,
-			Mode:      mode,
-			Documents: len(existing) + inlineCount,
-			Synthetic: s.storedSyntheticCount(ctx, root, mode),
-			Skipped:   len(existing),
-		}, nil
+	if len(addedPaths) == 0 && len(updatedPaths) == 0 && len(removedPaths) == 0 && len(options.ProjectConcepts) == 0 {
+		unchanged, err := s.syncOptionsUnchanged(ctx, root, storedMode, mode, storedAssetTypes, assetTypes, options)
+		if err != nil {
+			return contractv1.SyncReport{}, err
+		}
+		if unchanged {
+			return contractv1.SyncReport{
+				DB:        s.path,
+				Bundle:    root,
+				Mode:      mode,
+				Documents: len(existing) + inlineCount,
+				Synthetic: s.storedSyntheticCount(ctx, root, mode),
+				Skipped:   len(existing),
+			}, nil
+		}
 	}
 
 	var bundle *contractv1.Bundle
@@ -186,6 +195,9 @@ func (s *Store) Sync(
 		"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, derived_index_version = ?, updated_at = ? WHERE bundle_root = ?",
 		mode, nullableString(version), string(indexJSON), string(validationJSON),
 		string(assetTypesJSON), DerivedIndexVersion, time.Now().Unix(), root); err != nil {
+		return contractv1.SyncReport{}, err
+	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
 		return contractv1.SyncReport{}, err
 	}
 
@@ -401,4 +413,135 @@ func (s *Store) bundleMode(ctx context.Context, root string) (string, error) {
 		return "", err
 	}
 	return mode, nil
+}
+
+// syncOptionsUnchanged reports whether a Sync with no document path changes
+// would still change persisted bundle state. Artifacts and relation defaults
+// are compared semantically so repeated source syncs stay no-ops and do not
+// advance the committed bundle generation.
+func (s *Store) syncOptionsUnchanged(
+	ctx context.Context,
+	root, storedMode, mode string,
+	storedAssetTypes, assetTypes []string,
+	options SyncOptions,
+) (bool, error) {
+	if storedMode != mode || !stringSlicesEqual(storedAssetTypes, assetTypes) {
+		return false, nil
+	}
+	if options.Tokenizer != nil {
+		identity, ok, err := s.TokenizerIdentity(ctx, root)
+		if err != nil {
+			return false, err
+		}
+		name, version, cacheKey, id := tokenizerColumns(options.Tokenizer)
+		if !ok || identity.Name != name || identity.Version != version ||
+			identity.CacheKey != cacheKey || identity.ID != id {
+			return false, nil
+		}
+	}
+	if options.ArtifactsSet {
+		stored, err := s.ListArtifacts(ctx, root)
+		if err != nil {
+			return false, err
+		}
+		if !artifactRecordsEqual(stored, options.Artifacts) {
+			return false, nil
+		}
+	}
+	if options.RelationDefaultsSet {
+		stored, err := s.ListRelationDefaults(ctx, root)
+		if err != nil {
+			return false, err
+		}
+		if !relationDefaultsEqual(stored, options.RelationDefaults) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func stringSlicesEqual(left, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index] != right[index] {
+			return false
+		}
+	}
+	return true
+}
+
+func artifactRecordsEqual(stored, incoming []ArtifactRecord) bool {
+	type canonical struct {
+		mediaType string
+		content   string
+	}
+	normalize := func(records []ArtifactRecord) (map[string]canonical, bool) {
+		result := make(map[string]canonical, len(records))
+		for _, record := range records {
+			path := strings.TrimSpace(record.Path)
+			if path == "" || filepath.IsAbs(path) || strings.Contains(path, "\\") {
+				return nil, false
+			}
+			clean := filepath.ToSlash(filepath.Clean(path))
+			if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
+				return nil, false
+			}
+			if _, exists := result[clean]; exists {
+				return nil, false
+			}
+			mediaType := strings.TrimSpace(record.MediaType)
+			if mediaType == "" {
+				mediaType = "application/json"
+			}
+			content := record.Content
+			if len(content) == 0 {
+				content = []byte("null")
+			}
+			result[clean] = canonical{mediaType: mediaType, content: string(content)}
+		}
+		return result, true
+	}
+	storedMap, ok := normalize(stored)
+	if !ok {
+		return false
+	}
+	incomingMap, ok := normalize(incoming)
+	if !ok {
+		return false
+	}
+	if len(storedMap) != len(incomingMap) {
+		return false
+	}
+	for path, value := range storedMap {
+		if incomingMap[path] != value {
+			return false
+		}
+	}
+	return true
+}
+
+func relationDefaultsEqual(stored, incoming []string) bool {
+	normalize := func(values []string) map[string]bool {
+		result := make(map[string]bool, len(values))
+		for _, value := range values {
+			value = strings.TrimSpace(value)
+			if value != "" {
+				result[value] = true
+			}
+		}
+		return result
+	}
+	left := normalize(stored)
+	right := normalize(incoming)
+	if len(left) != len(right) {
+		return false
+	}
+	for value := range left {
+		if !right[value] {
+			return false
+		}
+	}
+	return true
 }

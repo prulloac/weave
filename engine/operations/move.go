@@ -66,6 +66,9 @@ func (e *Executor) move(ctx context.Context, request contractv1.OperationRequest
 			return err
 		}
 		_, err = store.Sync(ctx, request.Path, sqlitestore.SyncOptions{Tokenizer: tokenizer, Timeout: extensionTimeout(request)})
+		if err == nil {
+			e.invalidateBundle(dbPath, request.Path)
+		}
 		return err
 	})
 	if applyErr != nil {

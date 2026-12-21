@@ -306,6 +306,7 @@ func (e *Executor) ingest(ctx context.Context, request contractv1.OperationReque
 			"db":   dbPath,
 		})
 	}
+	e.invalidateBundle(dbPath, absRoot)
 	if err := recordSource(ctx, store, request.Source); err != nil {
 		return failure(contractv1.ErrInternal, err.Error(), map[string]any{
 			"path": request.Path,

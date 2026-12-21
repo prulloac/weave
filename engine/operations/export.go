@@ -101,11 +101,12 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 			"path": request.Path,
 		})
 	}
-	bundle, err := loadBundleForRequest(ctx, store, root, request)
+	eng, err := e.loadCachedEngine(ctx, store, dbPath, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
+	bundle := eng.Bundle()
 	extensionRecords, err := store.ListExtensionData(ctx, root, sqlitestore.ExtensionDataFilter{})
 	if err != nil {
 		code, message := mapStorageError(err)

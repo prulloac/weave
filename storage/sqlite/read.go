@@ -102,6 +102,35 @@ func (s *Store) LoadBundle(ctx context.Context, bundleRoot string) (*contractv1.
 	return s.LoadBundleWithOptions(ctx, bundleRoot, LoadOptions{})
 }
 
+// LoadBundleSnapshot reconstructs a bundle and its committed state from one
+// SQLite read transaction so the cached read model never mixes generations.
+func (s *Store) LoadBundleSnapshot(ctx context.Context, bundleRoot string, options LoadOptions) (*contractv1.Bundle, BundleState, error) {
+	root, err := normalizeRoot(bundleRoot)
+	if err != nil {
+		return nil, BundleState{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, BundleState{}, err
+	}
+	defer tx.Rollback()
+	state, err := bundleStateFrom(ctx, tx, root)
+	if err != nil {
+		return nil, BundleState{}, err
+	}
+	if state.DerivedIndexVersion != DerivedIndexVersion {
+		return nil, state, derivedIndexIncompleteError(root)
+	}
+	bundle, err := loadBundleFrom(ctx, tx, root, options.Timeout)
+	if err != nil {
+		return nil, state, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, state, err
+	}
+	return bundle, state, nil
+}
+
 // LoadBundleWithOptions reconstructs a bundle with explicit decoder options.
 func (s *Store) LoadBundleWithOptions(ctx context.Context, bundleRoot string, options LoadOptions) (*contractv1.Bundle, error) {
 	root, err := normalizeRoot(bundleRoot)

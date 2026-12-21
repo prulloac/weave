@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
 	"github.com/prulloac/weave/engine/search"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
@@ -285,13 +284,11 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 			"path": request.Path,
 		})
 	}
-	bundle, err := loadBundleForRequest(ctx, store, root, request)
+	eng, err := e.loadCachedEngine(ctx, store, dbPath, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
-	eng := engine.FromBundle(bundle)
-	defer eng.Close()
 
 	limit := searchLimit(request, topK)
 	fuzzyResponse, err := eng.SearchWithFilters(request.Query, contractv1.SearchFuzzy, limit, request.Filters)

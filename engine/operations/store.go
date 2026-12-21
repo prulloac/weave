@@ -211,6 +211,7 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 	if err != nil {
 		return storeFailure(err, map[string]any{"path": root, "db": dbPath})
 	}
+	e.invalidateBundle(dbPath, root)
 	return success(result)
 }
 

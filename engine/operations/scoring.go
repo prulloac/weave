@@ -71,12 +71,10 @@ func (e *Executor) applyScorerFromStore(
 	if err != nil {
 		return err
 	}
-	bundle, err := loadBundleForRequest(ctx, store, root, request)
+	eng, err := e.loadCachedEngine(ctx, store, store.Path(), root, request)
 	if err != nil {
 		return err
 	}
-	eng := engine.FromBundle(bundle)
-	defer eng.Close()
 	return e.applyScorer(ctx, request, eng, response)
 }
 

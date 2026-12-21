@@ -190,6 +190,9 @@ func (s *Store) StoreInline(
 			string(validationJSONBytes), DerivedIndexVersion, now, root); err != nil {
 			return contractv1.StoreResult{}, err
 		}
+		if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+			return contractv1.StoreResult{}, err
+		}
 	} else {
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO bundles (

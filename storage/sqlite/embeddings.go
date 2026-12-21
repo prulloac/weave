@@ -315,6 +315,9 @@ func (s *Store) ReembedBundleWithOptions(
 		}
 		count++
 	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return 0, err
+	}
 	if err := tx.Commit(); err != nil {
 		return 0, err
 	}

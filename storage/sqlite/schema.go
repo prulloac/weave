@@ -5,7 +5,7 @@ import (
 )
 
 const (
-	schemaVersion = 14
+	schemaVersion = 15
 
 	// DerivedIndexVersion is the current persisted derived-index version.
 	// Every bundle write records this value in bundles.derived_index_version;
@@ -30,6 +30,7 @@ var migrations = []struct {
 	{12, migrateV11toV12},
 	{13, migrateV12toV13},
 	{14, migrateV13toV14},
+	{15, migrateV14toV15},
 }
 
 func userVersion(db *sql.DB) (int, error) {
@@ -98,6 +99,7 @@ CREATE TABLE IF NOT EXISTS bundles (
     tokenizer_cache_key TEXT NOT NULL DEFAULT '',
     tokenizer_id TEXT NOT NULL DEFAULT '',
     derived_index_version INTEGER NOT NULL DEFAULT 0,
+    generation INTEGER NOT NULL DEFAULT 1,
     updated_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS documents (

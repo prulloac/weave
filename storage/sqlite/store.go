@@ -271,6 +271,9 @@ func openConnection(path string) (*sql.DB, error) {
 	return db, nil
 }
 
+// Path returns the path supplied when the store was opened.
+func (s *Store) Path() string { return s.path }
+
 // Close closes the database.
 func (s *Store) Close() error {
 	if s == nil || s.db == nil {

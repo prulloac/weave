@@ -339,6 +339,9 @@ func (s *Store) RebuildEmbeddingSpace(ctx context.Context, root, model string, d
 			return err
 		}
 	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
@@ -390,6 +393,9 @@ func (s *Store) DropEmbeddingSpace(ctx context.Context, root, model string, dim 
 				return err
 			}
 		}
+	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return err
 	}
 	return tx.Commit()
 }
