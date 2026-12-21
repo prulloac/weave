@@ -257,6 +257,7 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 	if err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer})
 	}
+	beforeState, beforeErr := store.BundleState(ctx, absRoot)
 	report, err := store.Sync(ctx, request.Path, sqlitestore.SyncOptions{
 		Mode:                mode,
 		Codec:               request.Codec,
@@ -328,6 +329,10 @@ func (e *Executor) sync(ctx context.Context, request contractv1.OperationRequest
 			"path": request.Path,
 			"db":   dbPath,
 		})
+	}
+	afterState, afterErr := store.BundleState(ctx, absRoot)
+	if beforeErr != nil || afterErr != nil || beforeState.Generation != afterState.Generation {
+		e.invalidateBundle(dbPath, absRoot)
 	}
 	if err := recordSource(ctx, store, request.Source); err != nil {
 		return failure(contractv1.ErrInternal, err.Error(), map[string]any{

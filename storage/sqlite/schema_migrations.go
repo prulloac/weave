@@ -341,6 +341,17 @@ func migrateV13toV14(db *sql.DB) error {
 	_, err = db.Exec("ALTER TABLE bundles ADD COLUMN derived_index_version INTEGER NOT NULL DEFAULT 0")
 	return err
 }
+func migrateV14toV15(db *sql.DB) error {
+	exists, err := tableColumnExists(db, "bundles", "generation")
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	_, err = db.Exec("ALTER TABLE bundles ADD COLUMN generation INTEGER NOT NULL DEFAULT 1")
+	return err
+}
 func tableColumnExists(db *sql.DB, table, name string) (bool, error) {
 	rows, err := db.Query("PRAGMA table_info(" + table + ")")
 	if err != nil {

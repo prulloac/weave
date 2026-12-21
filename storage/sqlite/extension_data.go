@@ -80,6 +80,9 @@ func (s *Store) ReplaceExtensionData(
 	if err := replaceExtensionDataTx(ctx, tx, root, extension, docID, files); err != nil {
 		return err
 	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return err
+	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
@@ -296,8 +299,19 @@ func (s *Store) DeleteExtensionDataForDocument(ctx context.Context, root, docID 
 	if err != nil {
 		return err
 	}
-	if _, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx,
 		"DELETE FROM extension_data WHERE bundle_root = ? AND doc_id = ?", root, docID); err != nil {
+		return err
+	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
 		return err
 	}
 	_, _ = s.GCExtensionData(ctx, root)
@@ -310,8 +324,19 @@ func (s *Store) DeleteExtensionDataForBundle(ctx context.Context, root string) e
 	if err != nil {
 		return err
 	}
-	if _, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx,
 		"DELETE FROM extension_data WHERE bundle_root = ?", root); err != nil {
+		return err
+	}
+	if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
 		return err
 	}
 	_, _ = s.GCExtensionData(ctx, root)

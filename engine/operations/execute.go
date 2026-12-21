@@ -85,9 +85,10 @@ var operationErrors = []contractv1.ErrorCode{
 
 // Executor dispatches transport-neutral operations.
 type Executor struct {
-	Version string
-	Options engine.Options
-	Warn    func(message string)
+	Version   string
+	Options   engine.Options
+	Warn      func(message string)
+	readCache engineReadCache
 }
 
 // New creates an executor with the default options.
@@ -280,19 +281,10 @@ func (e *Executor) openEngine(
 		closeStore()
 		return nil, func() {}, err
 	}
-	has, err := store.HasBundle(ctx, root)
+	eng, err := e.loadCachedEngine(ctx, store, dbPath, root, request)
 	if err != nil {
 		closeStore()
 		return nil, func() {}, err
 	}
-	if !has {
-		closeStore()
-		return nil, func() {}, sqlitestore.ErrBundleNotIndexed
-	}
-	bundle, err := loadBundleForRequest(ctx, store, root, request)
-	if err != nil {
-		closeStore()
-		return nil, func() {}, err
-	}
-	return engine.FromBundle(bundle), closeStore, nil
+	return eng, closeStore, nil
 }

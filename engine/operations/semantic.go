@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"path/filepath"
 	"time"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
@@ -64,11 +65,16 @@ func (e *Executor) searchSemantic(ctx context.Context, request contractv1.Operat
 	if err != nil {
 		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
 	}
-	bundle, err := loadBundleForRequest(ctx, store, request.Path, request)
+	root, err := filepath.Abs(request.Path)
+	if err != nil {
+		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
+	}
+	eng, err := e.loadCachedEngine(ctx, store, dbPath, root, request)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
+	bundle := eng.Bundle()
 	concepts := make(map[string]contractv1.OkfConcept, len(bundle.Concepts))
 	for _, concept := range bundle.Concepts {
 		concepts[concept.ID] = concept

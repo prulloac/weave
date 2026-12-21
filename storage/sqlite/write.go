@@ -144,6 +144,9 @@ func (s *Store) writeBundle(
 			DerivedIndexVersion, time.Now().Unix(), root); err != nil {
 			return contractv1.IngestReport{}, err
 		}
+		if err := bumpBundleGenerationTx(ctx, tx, root); err != nil {
+			return contractv1.IngestReport{}, err
+		}
 	} else if _, err := tx.ExecContext(ctx, `
 		INSERT INTO bundles (bundle_root, mode, okf_version, index_json, validation_json, asset_types_json,
 			tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id, derived_index_version,
