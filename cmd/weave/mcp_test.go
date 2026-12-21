@@ -99,6 +99,59 @@ func TestParseMCPOptions(t *testing.T) {
 	})
 }
 
+func TestParseMCPOptionsWriteModes(t *testing.T) {
+	t.Run("bundle writes enabled by default", func(t *testing.T) {
+		options, err := parseMCPOptions([]string{"--bundle", "/notes", "--db", "/tmp/index.db"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if options.readOnly {
+			t.Fatalf("default bundle options must not be read-only: %+v", options)
+		}
+	})
+
+	t.Run("read-only opt-out", func(t *testing.T) {
+		options, err := parseMCPOptions([]string{"--bundle", "/notes", "--db", "/tmp/index.db", "--read-only"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !options.readOnly {
+			t.Fatalf("expected read-only options: %+v", options)
+		}
+	})
+
+	t.Run("deprecated allow-write is accepted as a no-op", func(t *testing.T) {
+		options, err := parseMCPOptions([]string{"--bundle", "/notes", "--db", "/tmp/index.db", "--allow-write"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if options.readOnly {
+			t.Fatalf("--allow-write must not enable read-only mode: %+v", options)
+		}
+		for _, args := range [][]string{
+			{"--bundle", "/notes", "--allow-write"},
+			{"--workspace", "/workspace", "--allow-write"},
+			{"--bundle", "/notes", "--source", "other=/other", "--allow-write"},
+		} {
+			if _, err := parseMCPOptions(args); err != nil {
+				t.Fatalf("deprecated --allow-write must not reject %v: %v", args, err)
+			}
+		}
+	})
+
+	t.Run("read-only wins over deprecated allow-write", func(t *testing.T) {
+		options, err := parseMCPOptions([]string{
+			"--bundle", "/notes", "--db", "/tmp/index.db", "--allow-write", "--read-only",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !options.readOnly {
+			t.Fatalf("expected read-only options: %+v", options)
+		}
+	})
+}
+
 func TestResolveMCPDatabasePolicy(t *testing.T) {
 	defaults := defaultAppConfig()
 

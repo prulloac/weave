@@ -48,6 +48,20 @@ func TestCommandHelp(t *testing.T) {
 	}
 }
 
+func TestMCPHelpDocumentsDefaultWrite(t *testing.T) {
+	for _, args := range [][]string{{"help", "mcp"}, {"mcp", "--help"}} {
+		code, stdout, stderr := Invoke(t, args...)
+		if code != 0 || stderr != "" {
+			t.Fatalf("%v exit=%d stderr=%q", args, code, stderr)
+		}
+		for _, want := range []string{"--read-only", "--allow-write", "weave_store", "deprecated", "default"} {
+			if !strings.Contains(stdout, want) {
+				t.Fatalf("%v missing %q:\n%s", args, want, stdout)
+			}
+		}
+	}
+}
+
 func TestFlagEqualsSyntax(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
 	db := mustIngest(t, root, "--strict")

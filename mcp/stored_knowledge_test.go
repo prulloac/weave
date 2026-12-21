@@ -21,12 +21,12 @@ func storedMCPExecutor() *operations.Executor {
 	return operations.New("test", engine.Options{})
 }
 
-func storedMCPServer(t *testing.T, root, db string, allowWrite bool) *mcp.Server {
+func storedMCPServer(t *testing.T, root, db string, readOnly bool) *mcp.Server {
 	t.Helper()
 	server, err := mcp.New(storedMCPExecutor(), mcp.Options{
-		Bundle:     root,
-		DB:         db,
-		AllowWrite: allowWrite,
+		Bundle:   root,
+		DB:       db,
+		ReadOnly: readOnly,
 	})
 	if err != nil {
 		t.Fatalf("mcp server: %v", err)
@@ -87,7 +87,7 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing", "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
 
-	readOnly := storedMCPServer(t, root, db, false)
+	readOnly := storedMCPServer(t, root, db, true)
 	readOnlyTools := readOnly.Tools()
 	for _, tool := range readOnlyTools {
 		if tool.Name == "weave_store" {
@@ -98,24 +98,29 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 		t.Fatalf("read-only tool count = %d, want 10", len(readOnlyTools))
 	}
 
-	writeServer := storedMCPServer(t, root, db, true)
+	writeServer := storedMCPServer(t, root, db, false)
 	tools := writeServer.Tools()
 	if len(tools) != len(readOnlyTools)+1 {
-		t.Fatalf("write tool count = %d, want %d", len(tools), len(readOnlyTools)+1)
+		t.Fatalf("default tool count = %d, want %d", len(tools), len(readOnlyTools)+1)
 	}
 	if !reflect.DeepEqual(tools[:len(readOnlyTools)], readOnlyTools) {
-		t.Fatal("existing read tool descriptors changed with --allow-write")
+		t.Fatal("existing read tool descriptors changed with default weave_store")
 	}
 	if !reflect.DeepEqual(writeServer.Resources(), readOnly.Resources()) {
-		t.Fatal("MCP resources changed with --allow-write")
+		t.Fatal("MCP resources changed with default weave_store")
 	}
 	if !reflect.DeepEqual(writeServer.ResourceTemplates(), readOnly.ResourceTemplates()) {
-		t.Fatal("MCP resource templates changed with --allow-write")
+		t.Fatal("MCP resource templates changed with default weave_store")
 	}
 
 	storeTool := storedMCPTool(t, writeServer, "weave_store")
 	if storeTool.Description == "" {
 		t.Fatal("weave_store missing description")
+	}
+	for _, want := range []string{"SQLite", "--read-only", "default", "Markdown files"} {
+		if !strings.Contains(storeTool.Description, want) {
+			t.Fatalf("weave_store description missing %q: %s", want, storeTool.Description)
+		}
 	}
 	schema := storeTool.InputSchema
 	if schema["type"] != "object" || schema["additionalProperties"] != false {
@@ -177,22 +182,46 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 		t.Fatalf("unexpected frontmatter schema: %+v", frontmatter)
 	}
 
+	if _, err := mcp.New(storedMCPExecutor(), mcp.Options{Bundle: root}); err == nil {
+		t.Fatal("missing db: expected startup error")
+	}
 	for _, testCase := range []struct {
 		name    string
 		options mcp.Options
 	}{
-		{"missing db", mcp.Options{Bundle: root, AllowWrite: true}},
-		{"workspace", mcp.Options{Bundle: root, DB: db, Workspace: true, AllowWrite: true}},
+		{"workspace", mcp.Options{Bundle: root, DB: db, Workspace: true}},
+		{"workspace deprecated allow-write", mcp.Options{Bundle: root, DB: db, Workspace: true, AllowWrite: true}},
 		{
 			"source", mcp.Options{
+				Bundle: root, DB: db,
+				Sources: []contractv1.SourceSpec{{Alias: "other", Path: root}},
+			},
+		},
+		{
+			"source deprecated allow-write", mcp.Options{
 				Bundle: root, DB: db, AllowWrite: true,
 				Sources: []contractv1.SourceSpec{{Alias: "other", Path: root}},
 			},
 		},
+		{"read-only", mcp.Options{Bundle: root, DB: db, ReadOnly: true}},
+		{"read-only deprecated allow-write", mcp.Options{Bundle: root, DB: db, ReadOnly: true, AllowWrite: true}},
 	} {
-		if _, err := mcp.New(storedMCPExecutor(), testCase.options); err == nil {
-			t.Fatalf("%s: expected allow-write startup error", testCase.name)
+		server, err := mcp.New(storedMCPExecutor(), testCase.options)
+		if err != nil {
+			t.Fatalf("%s: unexpected startup error: %v", testCase.name, err)
 		}
+		for _, tool := range server.Tools() {
+			if tool.Name == "weave_store" {
+				t.Fatalf("%s: must not advertise weave_store", testCase.name)
+			}
+		}
+	}
+	deprecated, err := mcp.New(storedMCPExecutor(), mcp.Options{Bundle: root, DB: db, AllowWrite: true})
+	if err != nil {
+		t.Fatalf("deprecated allow-write: %v", err)
+	}
+	if !reflect.DeepEqual(deprecated.Tools(), tools) {
+		t.Fatal("deprecated allow-write changed default tool descriptors")
 	}
 	independent, err := mcp.New(storedMCPExecutor(), mcp.Options{
 		Bundle: root, DB: db, AllowWrite: true, AllowSensitive: true,
@@ -208,7 +237,7 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing", "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
-	server := storedMCPServer(t, root, db, true)
+	server := storedMCPServer(t, root, db, false)
 	ctx := context.Background()
 
 	createArgs := map[string]any{
@@ -411,7 +440,7 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 func TestMCPStoreResultMatchesCLIRequestShape(t *testing.T) {
 	rootA := filepath.Join(t.TempDir(), "missing", "notes")
 	dbA := filepath.Join(t.TempDir(), "index.db")
-	server := storedMCPServer(t, rootA, dbA, true)
+	server := storedMCPServer(t, rootA, dbA, false)
 	value, err := server.Call(context.Background(), "weave_store", map[string]any{
 		"type":        "note",
 		"keywords":    []any{"alpha", "beta"},
@@ -460,10 +489,10 @@ func TestMCPStoreResultMatchesCLIRequestShape(t *testing.T) {
 	}
 }
 
-func TestMCPStoreUnavailableWithoutAllowWrite(t *testing.T) {
+func TestMCPStoreUnavailableReadOnly(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing", "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
-	server := storedMCPServer(t, root, db, false)
+	server := storedMCPServer(t, root, db, true)
 	validArgs := map[string]any{
 		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 	}
@@ -490,11 +519,42 @@ func TestMCPStoreUnavailableWithoutAllowWrite(t *testing.T) {
 	}
 }
 
+func TestMCPReadOnlyServerReadsExistingDocuments(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "missing", "notes")
+	db := filepath.Join(t.TempDir(), "index.db")
+	writeServer := storedMCPServer(t, root, db, false)
+	if _, err := writeServer.Call(context.Background(), "weave_store", map[string]any{
+		"id": "existing", "type": "note", "keywords": []any{"alpha"}, "content": "Existing body",
+	}); err != nil {
+		t.Fatalf("default weave_store: %v", err)
+	}
+	readOnly := storedMCPServer(t, root, db, true)
+	for _, tool := range readOnly.Tools() {
+		if tool.Name == "weave_store" {
+			t.Fatal("read-only server must not advertise weave_store")
+		}
+	}
+	if _, err := readOnly.Call(context.Background(), "weave_store", map[string]any{
+		"id": "blocked", "type": "note", "keywords": []any{"alpha"}, "content": "Blocked",
+	}); err == nil {
+		t.Fatal("read-only server must reject weave_store")
+	} else if failure := storedMCPError(t, err); failure.Code != contractv1.ErrInvalidRequest ||
+		failure.Message != "unknown tool: weave_store" {
+		t.Fatalf("unexpected read-only error: %+v", failure)
+	}
+	if show := storedMCPShow(t, readOnly, "existing"); show.Body != "Existing body" {
+		t.Fatalf("read-only show = %+v", show)
+	}
+	if count := storedMCPListCount(t, readOnly); count != 1 {
+		t.Fatalf("read-only list count = %d, want 1", count)
+	}
+}
+
 func TestMCPStoreStdioTransport(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing", "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
 
-	readOnly := storedMCPServer(t, root, db, false)
+	readOnly := storedMCPServer(t, root, db, true)
 	readOnlyTransport := &mcp.Transport{Server: readOnly, Version: "test"}
 	responses := stdioResponses(t, readOnlyTransport,
 		initializeRequest(""),
@@ -525,7 +585,7 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 		t.Fatalf("unexpected read-only store error: %+v", structured)
 	}
 
-	writeServer := storedMCPServer(t, root, db, true)
+	writeServer := storedMCPServer(t, root, db, false)
 	writeTransport := &mcp.Transport{Server: writeServer, Version: "test"}
 	responses = stdioResponses(t, writeTransport,
 		initializeRequest(""),

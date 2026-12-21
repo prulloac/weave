@@ -68,6 +68,19 @@ func TestWorkspaceSourcesTool(t *testing.T) {
 	if !found {
 		t.Fatal("weave_sources tool missing")
 	}
+	for _, tool := range server.Tools() {
+		if tool.Name == "weave_store" {
+			t.Fatal("workspace server must not advertise weave_store")
+		}
+	}
+	if _, err := server.Call(context.Background(), "weave_store", map[string]any{
+		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
+	}); err == nil {
+		t.Fatal("workspace server must reject weave_store")
+	} else if failure, ok := err.(*mcp.Error); !ok || failure.Code != contractv1.ErrInvalidRequest ||
+		failure.Message != "unknown tool: weave_store" {
+		t.Fatalf("unexpected workspace weave_store error: %v", err)
+	}
 
 	value, err := server.Call(context.Background(), "weave_sources", map[string]any{})
 	if err != nil {

@@ -171,6 +171,9 @@ func TestMCPMultiSourceToolSchema(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 	for _, tool := range server.Tools() {
+		if tool.Name == "weave_store" {
+			t.Fatal("multi-source server must not advertise weave_store")
+		}
 		if tool.Name == "weave_contract" || tool.Name == "weave_sources" {
 			continue
 		}
@@ -178,6 +181,14 @@ func TestMCPMultiSourceToolSchema(t *testing.T) {
 		if _, ok := properties["source"]; !ok {
 			t.Fatalf("tool %s must accept a source argument", tool.Name)
 		}
+	}
+	if _, err := server.Call(context.Background(), "weave_store", map[string]any{
+		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
+	}); err == nil {
+		t.Fatal("multi-source server must reject weave_store")
+	} else if failure, ok := err.(*mcp.Error); !ok || failure.Code != contractv1.ErrInvalidRequest ||
+		failure.Message != "unknown tool: weave_store" {
+		t.Fatalf("unexpected multi-source weave_store error: %v", err)
 	}
 }
 

@@ -29,7 +29,8 @@ type mcpCLIOptions struct {
 	token          string
 	topKDefault    int
 	allowSensitive bool
-	allowWrite     bool
+	readOnly       bool
+	allowWrite     bool // deprecated compatibility no-op for --allow-write
 	watch          bool
 	sources        []string
 	help           bool
@@ -93,7 +94,10 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 			index = next
 		case "--allow-sensitive":
 			options.allowSensitive = true
+		case "--read-only":
+			options.readOnly = true
 		case "--allow-write":
+			// Deprecated compatibility no-op: bundle writes are enabled by default.
 			options.allowWrite = true
 		case "--no-db":
 			return options, fmt.Errorf("%s", noDBRemovedMessage)
@@ -124,17 +128,6 @@ func parseMCPOptions(args []string) (mcpCLIOptions, error) {
 	}
 	if options.watch && options.db == "" && options.workspace == "" {
 		return options, fmt.Errorf("--watch requires --db")
-	}
-	if options.allowWrite {
-		if options.db == "" {
-			return options, fmt.Errorf("--allow-write requires --db")
-		}
-		if options.workspace != "" {
-			return options, fmt.Errorf("--allow-write is not supported with --workspace")
-		}
-		if len(options.sources) > 0 {
-			return options, fmt.Errorf("--allow-write requires a single bundle target and does not support --source")
-		}
 	}
 	if !options.stdio && !isLoopbackListen(options.listen) && options.token == "" {
 		return options, fmt.Errorf("--token is required for non-loopback --listen")
@@ -236,6 +229,7 @@ func runMCP(args []string, stdout io.Writer, stderr io.Writer, cfg appConfig) in
 		DB:               options.db,
 		TopKDefault:      options.topKDefault,
 		AllowSensitive:   options.allowSensitive,
+		ReadOnly:         options.readOnly,
 		AllowWrite:       options.allowWrite,
 	})
 	if err != nil {
@@ -335,11 +329,15 @@ func printMCPHelp(writer io.Writer) {
 	fmt.Fprint(writer, `weave mcp — serve Weave over the Model Context Protocol
 
 usage:
-  weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--top-k-default <n>] [--allow-sensitive]
-  weave mcp --bundle <path> --db <file> --allow-write [--stdio|--listen <addr>] [--token <t>]
+  weave mcp --bundle <path> [--source <alias=path> ...] [--db <file>] [--top-k-default <n>] [--allow-sensitive] [--read-only]
+  weave mcp --bundle <path> --db <file> [--stdio|--listen <addr>] [--token <t>]
   weave mcp --workspace <dir|file> [--db <file>] [--watch] [--stdio|--listen <addr>] [--token <t>]
   weave mcp --bundle <path> [--source ...] --stdio [--token <token>]
   weave mcp --bundle <path> [--source ...] --listen 127.0.0.1:7331 [--token <token>]
+
+Bundle servers expose weave_store by default; writes store inline documents in
+SQLite only and never modify Markdown files. Workspace and --source servers remain
+read-only.
 
 flags:
   --bundle <path>       primary bundle root (required unless --workspace)
@@ -351,7 +349,8 @@ flags:
   --token <token>       required for non-loopback binds
   --top-k-default <n>   default top-K (default 10)
   --allow-sensitive     decrypt encrypted show and concept/source resources
-  --allow-write         expose weave_store; requires --db and one bundle target
+  --read-only           omit weave_store from bundle servers and reject store calls
+  --allow-write         deprecated compatibility no-op; bundle writes are enabled by default
   --watch               poll and sync the bundle; requires --db
 `)
 }

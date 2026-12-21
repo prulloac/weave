@@ -21,7 +21,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	case "weave_sources":
 		return s.sourceList(ctx), nil
 	case "weave_store":
-		if !s.allowWrite {
+		if s.readOnly {
 			return nil, &Error{
 				Code:    contractv1.ErrInvalidRequest,
 				Message: "unknown tool: " + name,
@@ -377,8 +377,8 @@ func (s *Server) execute(ctx context.Context, request contractv1.OperationReques
 	if request.Path == "" {
 		request.Path = s.bundle
 	}
-	if request.Op == contractv1.OpStore && !s.allowWrite {
-		return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "weave_store is not enabled"}
+	if request.Op == contractv1.OpStore && s.readOnly {
+		return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "unknown tool: weave_store"}
 	}
 	request.DB = s.db
 	value := s.executor.Execute(ctx, request)
