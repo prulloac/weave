@@ -46,9 +46,6 @@ func (s *Store) ExplainHybrid(
 		if err != nil {
 			return HybridExplanation{}, err
 		}
-		if !data.hasVocabulary {
-			return HybridExplanation{}, ErrSearchIndexUnavailable
-		}
 		fuzzyHits, err = s.fuzzyHitsFromData(ctx, root, data, effectiveTopK, search.FilterSet{})
 		if err != nil {
 			return HybridExplanation{}, err

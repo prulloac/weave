@@ -21,8 +21,8 @@ func TestSchemaV10Artifacts(t *testing.T) {
 	if err := store.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 13 {
-		t.Fatalf("user_version = %d, want 13", version)
+	if version != 14 {
+		t.Fatalf("user_version = %d, want 14", version)
 	}
 
 	root := filepath.Join(t.TempDir(), "bundle")

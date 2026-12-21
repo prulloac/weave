@@ -177,15 +177,15 @@ func (s *Store) Sync(
 	if options.Tokenizer != nil {
 		name, tokenizerVersion, cacheKey, id := tokenizerColumns(options.Tokenizer)
 		if _, err := tx.ExecContext(ctx,
-			"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, tokenizer_name = ?, tokenizer_version = ?, tokenizer_cache_key = ?, tokenizer_id = ?, updated_at = ? WHERE bundle_root = ?",
+			"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, tokenizer_name = ?, tokenizer_version = ?, tokenizer_cache_key = ?, tokenizer_id = ?, derived_index_version = ?, updated_at = ? WHERE bundle_root = ?",
 			mode, nullableString(version), string(indexJSON), string(validationJSON), string(assetTypesJSON),
-			name, tokenizerVersion, cacheKey, id, time.Now().Unix(), root); err != nil {
+			name, tokenizerVersion, cacheKey, id, DerivedIndexVersion, time.Now().Unix(), root); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	} else if _, err := tx.ExecContext(ctx,
-		"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, updated_at = ? WHERE bundle_root = ?",
+		"UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?, asset_types_json = ?, derived_index_version = ?, updated_at = ? WHERE bundle_root = ?",
 		mode, nullableString(version), string(indexJSON), string(validationJSON),
-		string(assetTypesJSON), time.Now().Unix(), root); err != nil {
+		string(assetTypesJSON), DerivedIndexVersion, time.Now().Unix(), root); err != nil {
 		return contractv1.SyncReport{}, err
 	}
 
@@ -194,7 +194,6 @@ func (s *Store) Sync(
 	embeddingWarnings := 0
 	extensionWarnings := 0
 	changedIDs := make([]string, 0, len(addedPaths)+len(updatedPaths))
-	changedConcepts := make([]contractv1.OkfConcept, 0, len(addedPaths)+len(updatedPaths))
 	for _, path := range append(append([]string{}, updatedPaths...), removedPaths...) {
 		if err := deleteFTSByPath(ctx, tx, root, path); err != nil {
 			return contractv1.SyncReport{}, err
@@ -247,7 +246,6 @@ func (s *Store) Sync(
 			}
 			added++
 			changedIDs = append(changedIDs, concept.ID)
-			changedConcepts = append(changedConcepts, concept)
 		case oldHash != hash:
 			previous, err := loadEnrichments(ctx, tx, root, concept.ID)
 			if err != nil {
@@ -302,7 +300,6 @@ func (s *Store) Sync(
 			}
 			updated++
 			changedIDs = append(changedIDs, concept.ID)
-			changedConcepts = append(changedConcepts, concept)
 		default:
 			skipped++
 		}
@@ -358,12 +355,8 @@ func (s *Store) Sync(
 			return contractv1.SyncReport{}, err
 		}
 	}
-	if added > 0 || removed > 0 {
-		if err := populateSearchTokens(ctx, tx, root, combinedBundle); err != nil {
-			return contractv1.SyncReport{}, err
-		}
-	} else if updated > 0 {
-		if err := updateSearchTokens(ctx, tx, root, combinedBundle, changedConcepts); err != nil {
+	if added > 0 || removed > 0 || updated > 0 {
+		if err := populateSearchTokens(ctx, tx, root); err != nil {
 			return contractv1.SyncReport{}, err
 		}
 	}

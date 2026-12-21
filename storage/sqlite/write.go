@@ -137,20 +137,21 @@ func (s *Store) writeBundle(
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE bundles SET mode = ?, okf_version = ?, index_json = ?, validation_json = ?,
 				asset_types_json = ?, tokenizer_name = ?, tokenizer_version = ?,
-				tokenizer_cache_key = ?, tokenizer_id = ?, updated_at = ?
+				tokenizer_cache_key = ?, tokenizer_id = ?, derived_index_version = ?, updated_at = ?
 			WHERE bundle_root = ?`,
 			mode, nullableString(version), string(indexJSON), string(validationJSON),
 			string(assetTypesJSON), tokenizerName, tokenizerVersion, tokenizerCacheKey, tokenizerID,
-			time.Now().Unix(), root); err != nil {
+			DerivedIndexVersion, time.Now().Unix(), root); err != nil {
 			return contractv1.IngestReport{}, err
 		}
 	} else if _, err := tx.ExecContext(ctx, `
 		INSERT INTO bundles (bundle_root, mode, okf_version, index_json, validation_json, asset_types_json,
-			tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			tokenizer_name, tokenizer_version, tokenizer_cache_key, tokenizer_id, derived_index_version,
+			updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		root, mode, nullableString(version), string(indexJSON), string(validationJSON),
 		string(assetTypesJSON), tokenizerName, tokenizerVersion, tokenizerCacheKey, tokenizerID,
-		time.Now().Unix()); err != nil {
+		DerivedIndexVersion, time.Now().Unix()); err != nil {
 		return contractv1.IngestReport{}, err
 	}
 
@@ -227,7 +228,7 @@ func (s *Store) writeBundle(
 	if err := populateFTSWithTokenizer(ctx, tx, root, options.Tokenizer); err != nil {
 		return contractv1.IngestReport{}, err
 	}
-	if err := populateSearchTokens(ctx, tx, root, combinedBundle); err != nil {
+	if err := populateSearchTokens(ctx, tx, root); err != nil {
 		return contractv1.IngestReport{}, err
 	}
 	if err := replaceArtifactsTx(ctx, tx, root, options.Artifacts); err != nil {

@@ -41,6 +41,9 @@ func (s *Store) SearchBM25WithFilters(
 	if err != nil {
 		return nil, err
 	}
+	if err := requireCurrentDerivedIndex(ctx, s.db, root); err != nil {
+		return nil, err
+	}
 	if topK == 0 {
 		topK = 10
 	}
@@ -232,6 +235,9 @@ func (s *Store) ExplainBM25(
 ) (BM25Explanation, error) {
 	root, err := normalizeRoot(root)
 	if err != nil {
+		return BM25Explanation{}, err
+	}
+	if err := requireCurrentDerivedIndex(ctx, s.db, root); err != nil {
 		return BM25Explanation{}, err
 	}
 	return s.explainBM25WithHits(ctx, root, query, topK, target, nil, false)

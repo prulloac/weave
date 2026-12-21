@@ -3,6 +3,7 @@ package sqlite_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -30,8 +31,8 @@ func TestSchemaV13DropsVocabularyAndAddsIndexes(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 13 {
-		t.Fatalf("user_version = %d, want 13", version)
+	if version != 14 {
+		t.Fatalf("user_version = %d, want 14", version)
 	}
 	assertV13Schema(t, db)
 
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS search_vocabulary (
     PRIMARY KEY (bundle_root, field, token)
 );
 INSERT INTO search_vocabulary (bundle_root, field, token) VALUES ('legacy', 'body', 'legacy');
+UPDATE bundles SET derived_index_version = 0;
 PRAGMA user_version = 12;`); err != nil {
 		t.Fatal(err)
 	}
@@ -55,10 +57,16 @@ PRAGMA user_version = 12;`); err != nil {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 13 {
-		t.Fatalf("migrated user_version = %d, want 13", version)
+	if version != 14 {
+		t.Fatalf("migrated user_version = %d, want 14", version)
 	}
 	assertV13Schema(t, db)
+	if _, err := reopened.LoadBundle(context.Background(), root); !errors.Is(err, sqlitestore.ErrIndexIncomplete) {
+		t.Fatalf("expected ErrIndexIncomplete after legacy migration, got %v", err)
+	}
+	if _, err := reopened.Rebuild(context.Background(), sampleBundle(root), sqlitestore.IngestOptions{Mode: "strict"}); err != nil {
+		t.Fatal(err)
+	}
 	loaded, err := reopened.LoadBundle(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)

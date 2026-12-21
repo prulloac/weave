@@ -22,6 +22,9 @@ import (
 var (
 	// ErrBundleNotIndexed is returned when a bundle is absent from the database.
 	ErrBundleNotIndexed = errors.New("bundle not indexed")
+	// ErrIndexIncomplete is returned when an indexed bundle's persisted
+	// derived structures are missing, outdated or incomplete and must be rebuilt.
+	ErrIndexIncomplete = errors.New("bundle derived index incomplete")
 )
 
 // Store is a bundle-scoped SQLite index.

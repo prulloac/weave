@@ -330,6 +330,17 @@ CREATE INDEX IF NOT EXISTS idx_documents_privacy_refs
     WHERE privacy_policy IN ('tokenize', 'hash', 'mixed');`)
 	return err
 }
+func migrateV13toV14(db *sql.DB) error {
+	exists, err := tableColumnExists(db, "bundles", "derived_index_version")
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	_, err = db.Exec("ALTER TABLE bundles ADD COLUMN derived_index_version INTEGER NOT NULL DEFAULT 0")
+	return err
+}
 func tableColumnExists(db *sql.DB, table, name string) (bool, error) {
 	rows, err := db.Query("PRAGMA table_info(" + table + ")")
 	if err != nil {
