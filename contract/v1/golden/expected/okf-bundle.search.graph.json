@@ -54,7 +54,7 @@
       "type": "Concept",
       "keyword_score": 1,
       "fuzzy_score": 1,
-      "total_score": 1,
+      "total_score": 0.6,
       "matched_keywords": [
         "graph"
       ],
@@ -72,7 +72,7 @@
       "type": "Concept",
       "keyword_score": 0,
       "fuzzy_score": 0.1579,
-      "total_score": 0.079,
+      "total_score": 0.0632,
       "matched_keywords": [],
       "matched_fields": [
         "body"

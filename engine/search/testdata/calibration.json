@@ -2,8 +2,13 @@
 	"version": 1,
 	"bundle": "bundle",
 	"baseline": {
-		"ndcg@10": 0.75,
-		"mrr@10": 0.7
+		"ndcg@10": 0.97,
+		"mrr@10": 1.0
+	},
+	"hybrid_weights": {
+		"keyword": 0.2,
+		"lexical": 0.4,
+		"fuzzy": 0.4
 	},
 	"cases": [
 		{
@@ -70,6 +75,13 @@
 			"mode": "hybrid",
 			"top_k": 10,
 			"expected": [{ "id": "graph-engine", "grade": 3 }]
+		},
+		{
+			"name": "keyword-hybrid",
+			"query": "perm",
+			"mode": "hybrid",
+			"top_k": 10,
+			"expected": [{ "id": "oauth-scopes", "grade": 3 }]
 		},
 		{
 			"name": "description-weighting",
@@ -142,8 +154,8 @@
 		}
 	],
 	"hybrid_baseline": {
-		"ndcg@10": 0.7,
-		"mrr@10": 0.6
+		"ndcg@10": 0.98,
+		"mrr@10": 1.0
 	},
 	"hybrid_cases": [
 		{
@@ -160,6 +172,12 @@
 			"query": "graph traversal",
 			"top_k": 10,
 			"expected": [{ "id": "graph-engine", "grade": 3 }]
+		},
+		{
+			"name": "hybrid-keyword",
+			"query": "perm",
+			"top_k": 10,
+			"expected": [{ "id": "oauth-scopes", "grade": 3 }]
 		}
 	]
 }

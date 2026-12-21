@@ -56,7 +56,8 @@ func Explain(
 
 	keywordScore, matchedKeywords, keywordTokens := explainKeyword(index, tokens, documentIndex)
 	fuzzyScore, matchedFields, fuzzyFields, fuzzyTokens, snippet := explainFuzzy(index, tokens, documentIndex)
-	hybridTotal := RoundScore(keywordWeight*keywordScore + fuzzyWeight*fuzzyScore)
+	keywordWeight, lexicalWeight, fuzzyWeight := explainHybridWeights(mode)
+	hybridTotal := RoundScore(keywordWeight*keywordScore + lexicalWeight*0 + fuzzyWeight*fuzzyScore)
 
 	return contractv1.ExplainResult{
 		Query: query,
@@ -79,10 +80,21 @@ func Explain(
 		},
 		Hybrid: contractv1.ExplainHybrid{
 			KeywordWeight: keywordWeight,
+			LexicalWeight: lexicalWeight,
 			FuzzyWeight:   fuzzyWeight,
 			Total:         hybridTotal,
 		},
 	}, nil
+}
+
+// explainHybridWeights returns the blend recorded in the explanation for the
+// selected mode. Hybrid/default uses the calibrated hybrid weights; explicit
+// keyword/fuzzy modes keep their legacy auxiliary hybrid blend.
+func explainHybridWeights(mode contractv1.SearchMode) (keyword, lexical, fuzzy float64) {
+	if mode == contractv1.SearchHybrid {
+		return HybridKeywordWeight, HybridLexicalWeight, HybridFuzzyWeight
+	}
+	return legacyKeywordWeight, 0, legacyFuzzyWeight
 }
 
 func documentIndexByID(index *Index, id string) (int, bool) {
