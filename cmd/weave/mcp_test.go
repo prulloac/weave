@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -96,4 +97,114 @@ func TestParseMCPOptions(t *testing.T) {
 			t.Fatalf("expected two sources, got %+v", options.sources)
 		}
 	})
+}
+
+func TestResolveMCPDatabasePolicy(t *testing.T) {
+	defaults := defaultAppConfig()
+
+	t.Run("bundle ignores built-in default", func(t *testing.T) {
+		options := mcpCLIOptions{bundle: "/notes"}
+		err := resolveMCPDatabase(&options, defaults)
+		if err == nil || !strings.Contains(err.Error(), "--db") || !strings.Contains(err.Error(), "WEAVE_DB") {
+			t.Fatalf("expected actionable bundle database error, got %v", err)
+		}
+		if options.db != "" {
+			t.Fatalf("built-in default leaked into mcp options: %q", options.db)
+		}
+	})
+
+	t.Run("bundle accepts explicit flag", func(t *testing.T) {
+		options := mcpCLIOptions{bundle: "/notes", db: "/tmp/explicit.db"}
+		if err := resolveMCPDatabase(&options, defaults); err != nil {
+			t.Fatal(err)
+		}
+		if options.db != "/tmp/explicit.db" {
+			t.Fatalf("db = %q", options.db)
+		}
+	})
+
+	t.Run("bundle accepts configured db", func(t *testing.T) {
+		options := mcpCLIOptions{bundle: "/notes"}
+		cfg := defaults
+		cfg.DB = "/tmp/config.db"
+		cfg.Sources["db"] = "file"
+		if err := resolveMCPDatabase(&options, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if options.db != "/tmp/config.db" {
+			t.Fatalf("db = %q, want configured db", options.db)
+		}
+	})
+
+	t.Run("bundle accepts WEAVE_DB fallback", func(t *testing.T) {
+		options := mcpCLIOptions{bundle: "/notes"}
+		cfg := defaults
+		cfg.DB = "/tmp/env.db"
+		cfg.Sources["db"] = "env"
+		if err := resolveMCPDatabase(&options, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if options.db != "/tmp/env.db" {
+			t.Fatalf("db = %q, want env db", options.db)
+		}
+	})
+
+	t.Run("workspace keeps manifest index", func(t *testing.T) {
+		options := mcpCLIOptions{workspace: "/workspace"}
+		cfg := defaults
+		cfg.DB = "/tmp/config.db"
+		cfg.Sources["db"] = "file"
+		if err := resolveMCPDatabase(&options, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if options.db != "" {
+			t.Fatalf("workspace must keep manifest index, got %q", options.db)
+		}
+	})
+}
+
+func TestMCPBundleStartupRequiresDatabase(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("HOME", t.TempDir())
+	root := t.TempDir()
+	code, _, stderr := Invoke(t, "mcp", "--bundle", root, "--stdio")
+	if code != 2 {
+		t.Fatalf("mcp without database exit=%d, want 2; stderr=%q", code, stderr)
+	}
+	for _, want := range []string{"INVALID_REQUEST", "--db", "WEAVE_DB", "weave ingest"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr missing %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestMCPConfiguredDBLoadsConfigAndRejectsNoDB(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("HOME", t.TempDir())
+	root := t.TempDir()
+	db := filepath.Join(t.TempDir(), "config.db")
+	config := writeConfig(t, "db: "+db+"\n")
+	// A configured db must not make startup fail on the bundle database check;
+	// runMCP proceeds to serve, so exercise the resolution directly with the
+	// loaded config.
+	cfg, _, err := loadAppConfig(config, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options, err := parseMCPOptions([]string{"--bundle", root, "--stdio"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := resolveMCPDatabase(&options, cfg); err != nil {
+		t.Fatalf("configured db should resolve: %v", err)
+	}
+	if options.db != db {
+		t.Fatalf("db = %q, want %q", options.db, db)
+	}
+
+	removed := writeConfig(t, "db: "+db+"\nno_db: false\n")
+	code, _, stderr := Invoke(t, "mcp", "--bundle", root, "--config", removed, "--stdio")
+	if code != 2 || !strings.Contains(stderr, "CONFIG_INVALID") || !strings.Contains(stderr, "no_db") {
+		t.Fatalf("mcp with no_db config exit=%d stderr=%q", code, stderr)
+	}
 }

@@ -90,7 +90,11 @@ func TestSARIFLocations(t *testing.T) {
 	root := t.TempDir()
 	writeTypeSchema(t, root, "adr.schema.json", `{"type":"object","required":["status"]}`)
 	writeTypeDoc(t, root, "a.md", "type: adr\nkeywords:\n  - adr\n")
-	_, stdout, _ := InvokeRead(t, "audit", root, "--format", "sarif")
+	db := filepath.Join(t.TempDir(), "index.db")
+	if code, _, stderr := Invoke(t, "ingest", root, "--db", db, "--permissive", "--json"); code != 0 {
+		t.Fatalf("permissive ingest exit=%d stderr=%q", code, stderr)
+	}
+	_, stdout, _ := InvokeRead(t, "audit", root, "--db", db, "--format", "sarif")
 	document := decodeSARIF(t, stdout)
 	found := false
 	for _, result := range document.Runs[0].Results {

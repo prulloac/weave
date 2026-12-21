@@ -46,7 +46,7 @@ var errorPolicies = map[contractv1.ErrorCode]errorPolicy{
 	contractv1.ErrExtensionDataQuota:    {1, "remove unused extension data or reduce the artifact set"},
 	contractv1.ErrExtensionDataNotFound: {1, "run `weave extensions data list <path>`"},
 	contractv1.ErrAssetTypesRequired:    {2, "pass --asset-types or use an extension that advertises asset types"},
-	contractv1.ErrBlobsRequireDB:        {2, "remove --no-db or disable --assets"},
+	contractv1.ErrBlobsRequireDB:        {2, "disable --assets or use a SQLite database"},
 	contractv1.ErrCodecNotFound:         {2, "install weave-codec-<name> or choose a built-in codec"},
 	contractv1.ErrCodecUnavailable:      {1, "install the stored codec extension or rebuild the bundle"},
 	contractv1.ErrCodecFailed:           {1, "run the codec manually to see stderr"},

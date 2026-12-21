@@ -59,7 +59,7 @@ var commandHelpText = map[string]commandHelp{
 			"--where <field>:<value>            filter by type, status, tag or keyword (repeatable)",
 			"--source <alias=path>              add a bundle source (repeatable)",
 			"--timeout <duration>               extension timeout, default 5s (scorer: 10s)",
-			"--db <file> | --no-db              persistent or transient",
+			"--db <file>                        persistent SQLite database",
 			"--json                             one weave.cli/v1 envelope",
 		},
 		Examples: []string{
@@ -144,7 +144,7 @@ var commandHelpText = map[string]commandHelp{
 			"--tag <tag>                       optional; repeatable",
 			"--status draft|stable|deprecated  optional status",
 			"--frontmatter <json>              optional extra frontmatter JSON object",
-			"--db <file>                       persistent database; --no-db is unsupported",
+			"--db <file>                       persistent SQLite database",
 			"--json                             one weave.cli/v1 envelope",
 		},
 		Examples: []string{
@@ -286,7 +286,7 @@ var commandHelpText = map[string]commandHelp{
 		Summary: "Serve MCP tools and resources over stdio or TCP.",
 		Flags: []string{
 			"--source <alias=path>              additional bundle sources",
-			"--db <file>                        persistent database",
+			"--db <file>                        SQLite database (required unless configured)",
 			"--watch                            poll and sync; requires --db",
 			"--allow-sensitive                  decrypt encrypted show and concept/source resources",
 			"--allow-write                      expose weave_store; requires --db and one bundle target",
@@ -382,8 +382,7 @@ global flags:
   --quiet                 errors only; suppress human success output
   --verbose               print bundle, sources, database, cache and timing
   --ascii                 ASCII arrows and separators (NO_COLOR is accepted)
-  --db <file>             persistent database (~/.weave/index.db by default)
-  --no-db                 transient in-memory parsing
+  --db <file>             persistent SQLite database (~/.weave/index.db by default)
   --config <file>         global config file (WEAVE_CONFIG; see weave config show)
   --no-config             ignore the config file; environment still applies
   --strict-config         reject unknown config keys
@@ -418,7 +417,7 @@ func printCommandHelp(writer io.Writer, command string) {
 			fmt.Fprintf(writer, "  %s\n", example)
 		}
 	}
-	fmt.Fprint(writer, "\nglobal: --json --quiet --verbose --ascii --db <file> --no-db --config <file> --no-config --strict-config\n")
+	fmt.Fprint(writer, "\nglobal: --json --quiet --verbose --ascii --db <file> --config <file> --no-config --strict-config\n")
 }
 
 func printConfigHelp(writer io.Writer) {

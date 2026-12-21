@@ -26,6 +26,7 @@ type bddExplainResult struct {
 	Keyword bddExplainKeyword `json:"keyword"`
 	Fuzzy   bddExplainFuzzy   `json:"fuzzy"`
 	Hybrid  bddExplainHybrid  `json:"hybrid"`
+	Lexical bddExplainLexical `json:"lexical"`
 }
 
 type bddExplainKeyword struct {
@@ -65,8 +66,13 @@ type bddFuzzyToken struct {
 
 type bddExplainHybrid struct {
 	KeywordWeight float64 `json:"keyword_weight"`
+	LexicalWeight float64 `json:"lexical_weight"`
 	FuzzyWeight   float64 `json:"fuzzy_weight"`
 	Total         float64 `json:"total"`
+}
+
+type bddExplainLexical struct {
+	Score float64 `json:"score"`
 }
 
 func explainFixture() string {
@@ -176,9 +182,8 @@ func TestExplainBehavior(t *testing.T) {
 			t.Fatalf("rank=%d, want %d", result.Rank, want)
 		}
 
-		keyword, ok := keywordHit(search, "concepts/oauth")
-		if !ok {
-			t.Fatal("search keyword hit missing")
+		if len(search.Keyword) != 0 || result.Keyword.Score != 0 {
+			t.Fatalf("persistent hybrid must not use keyword scores: search=%+v explain=%+v", search.Keyword, result.Keyword)
 		}
 		fuzzy, ok := fuzzyHit(search, "concepts/oauth")
 		if !ok {
@@ -188,8 +193,19 @@ func TestExplainBehavior(t *testing.T) {
 		if !ok {
 			t.Fatal("search hybrid hit missing")
 		}
-		if !almostEqual(result.Keyword.Score, keyword.Score) {
-			t.Fatalf("keyword score=%f, want %f", result.Keyword.Score, keyword.Score)
+		var lexical contractv1.LexicalHit
+		foundLexical := false
+		for _, hit := range search.Lexical {
+			if hit.ID == "concepts/oauth" {
+				lexical = hit
+				foundLexical = true
+			}
+		}
+		if !foundLexical {
+			t.Fatal("search lexical hit missing")
+		}
+		if !almostEqual(result.Lexical.Score, lexical.Score) {
+			t.Fatalf("lexical score=%f, want %f", result.Lexical.Score, lexical.Score)
 		}
 		if !almostEqual(result.Fuzzy.Score, fuzzy.Score) {
 			t.Fatalf("fuzzy score=%f, want %f", result.Fuzzy.Score, fuzzy.Score)
@@ -197,13 +213,8 @@ func TestExplainBehavior(t *testing.T) {
 		if !almostEqual(result.Hybrid.Total, hybrid.TotalScore) {
 			t.Fatalf("hybrid total=%f, want %f", result.Hybrid.Total, hybrid.TotalScore)
 		}
-		if result.Hybrid.KeywordWeight != 0.5 || result.Hybrid.FuzzyWeight != 0.5 {
+		if result.Hybrid.KeywordWeight != 0 || result.Hybrid.LexicalWeight != 0.5 || result.Hybrid.FuzzyWeight != 0.5 {
 			t.Fatalf("unexpected hybrid weights: %+v", result.Hybrid)
-		}
-
-		exact, ok := findKeywordToken(result.Keyword.Tokens, "oauth")
-		if !ok || exact.Match != "exact" || !almostEqual(exact.Score, 1) {
-			t.Fatalf("unexpected oauth token evidence: %+v", result.Keyword.Tokens)
 		}
 	})
 
@@ -305,22 +316,27 @@ func TestExplainBehavior(t *testing.T) {
 	t.Run("known id outside top-K reports rank zero", func(t *testing.T) {
 		path := explainFixture()
 		search := runSearchJSON(t, path, "token", "hybrid", 10)
-		if hybridRank(search, "concepts/token") <= 1 {
-			t.Fatalf("fixture must rank token below the first hybrid result: %v", search.Hybrid)
+		if hybridRank(search, "concepts/oauth") <= 1 {
+			t.Fatalf("fixture must rank oauth below the first hybrid result: %v", search.Hybrid)
 		}
-		keyword, _ := keywordHit(search, "concepts/token")
-		fuzzy, _ := fuzzyHit(search, "concepts/token")
-		hybrid, _ := hybridHit(search, "concepts/token")
+		fuzzy, ok := fuzzyHit(search, "concepts/oauth")
+		if !ok {
+			t.Fatal("search fuzzy hit missing")
+		}
+		hybrid, ok := hybridHit(search, "concepts/oauth")
+		if !ok {
+			t.Fatal("search hybrid hit missing")
+		}
 
 		code, _, result := runExplainJSON(t,
-			path, "token", "--id", "concepts/token", "--top-k", "1", "--json")
+			path, "token", "--id", "concepts/oauth", "--top-k", "1", "--json")
 		if code != 0 {
 			t.Fatalf("expected exit 0, got %d", code)
 		}
 		if !result.Found || result.Rank != 0 {
 			t.Fatalf("expected found=true rank=0, got found=%t rank=%d", result.Found, result.Rank)
 		}
-		if !almostEqual(result.Keyword.Score, keyword.Score) ||
+		if result.Keyword.Score != 0 ||
 			!almostEqual(result.Fuzzy.Score, fuzzy.Score) ||
 			!almostEqual(result.Hybrid.Total, hybrid.TotalScore) {
 			t.Fatalf("outside-top-K scores do not match search: %+v", result)

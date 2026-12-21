@@ -23,7 +23,7 @@ func relationFixture(t *testing.T) string {
 
 func TestGraphRelationFilter(t *testing.T) {
 	root := relationFixture(t)
-	code, stdout, stderr := Invoke(t, "graph", root, "--no-db", "--relation", "link", "--json")
+	code, stdout, stderr := InvokeRead(t, "graph", root, "--relation", "link", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
 	}
@@ -45,11 +45,11 @@ func TestGraphRelationFilter(t *testing.T) {
 
 func TestPathRelationFilter(t *testing.T) {
 	root := relationFixture(t)
-	code, _, stderr := Invoke(t, "path", root, "b", "a", "--no-db", "--relation", "link", "--json")
+	code, _, stderr := InvokeRead(t, "path", root, "b", "a", "--relation", "link", "--json")
 	if code != 1 {
 		t.Fatalf("expected no link path, exit=%d stderr=%q", code, stderr)
 	}
-	code, stdout, stderr := Invoke(t, "path", root, "b", "a", "--no-db", "--relation", "related", "--json")
+	code, stdout, stderr := InvokeRead(t, "path", root, "b", "a", "--relation", "related", "--json")
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%q", code, stderr)
 	}
@@ -60,7 +60,7 @@ func TestPathRelationFilter(t *testing.T) {
 
 func TestRelationKindValidation(t *testing.T) {
 	root := relationFixture(t)
-	if code, _, _ := Invoke(t, "relate", root, "a", "--no-db", "--relation", "Not-A-Kind", "--json"); code != 2 {
+	if code, _, _ := InvokeRead(t, "relate", root, "a", "--relation", "Not-A-Kind", "--json"); code != 2 {
 		t.Fatalf("expected exit 2, got %d", code)
 	}
 }

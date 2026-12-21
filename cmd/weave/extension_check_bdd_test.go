@@ -199,7 +199,7 @@ func TestDeclaredRolesDoNotAutoSelect(t *testing.T) {
 	root := extensionFixture(t)
 	installExtension(t, root, "rerank", "check-rerank-marker.sh")
 
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--json")
 	if code != 0 {
 		t.Fatalf("expected exit 0, got %d stdout=%s stderr=%s", code, stdout, stderr)
 	}

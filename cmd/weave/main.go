@@ -35,6 +35,9 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		return 0
 	}
 
+	if hasNoDBFlag(args) {
+		return usageError(stdout, stderr, contains(args, "--json"), noDBRemovedMessage)
+	}
 	if args[0] == "--help" || args[0] == "-h" {
 		printHelp(stdout)
 		return 0
@@ -210,7 +213,6 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		}}
 	}
 	request.DB = flags.db
-	request.NoDB = flags.noDB
 	request.Strict = flags.strict
 	request.Permissive = flags.permissive
 	request.Codec = flags.codec
@@ -280,9 +282,6 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 	if request.NoAssets && (request.Assets || len(request.AssetTypes) > 0) {
 		return usageError(stdout, stderr, flags.json, "--no-assets conflicts with --assets and --asset-types")
 	}
-	if request.Assets && request.NoDB {
-		return usageError(stdout, stderr, flags.json, "BLOBS_REQUIRE_DB: asset ingestion requires persistent storage")
-	}
 	if len(flags.sources) > 0 {
 		switch request.Op {
 		case contractv1.OpParse, contractv1.OpGraph, contractv1.OpSearch, contractv1.OpList,
@@ -306,7 +305,7 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		if request.Op != contractv1.OpSync {
 			return usageError(stdout, stderr, flags.json, "--watch is only valid for sync")
 		}
-		if flags.noDB || !flags.explicit["--db"] {
+		if !flags.explicit["--db"] {
 			return usageError(stdout, stderr, flags.json, "--watch requires --db")
 		}
 		if flags.events && !flags.json {

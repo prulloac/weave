@@ -51,10 +51,10 @@ func multiBundleFixture(t *testing.T) (string, string) {
 
 func runMultiSearch(t *testing.T, rootA, rootB, query, mode string, extra ...string) bddMultiSearch {
 	t.Helper()
-	args := []string{"search", rootA, query, "--source", "b=" + rootB, "--mode", mode, "--no-db"}
+	args := []string{"search", rootA, query, "--source", "b=" + rootB, "--mode", mode}
 	args = append(args, extra...)
 	args = append(args, "--json")
-	code, stdout, stderr := Invoke(t, args...)
+	code, stdout, stderr := InvokeRead(t, args...)
 	if code != 0 {
 		t.Fatalf("search exit=%d stderr=%q", code, stderr)
 	}
@@ -89,7 +89,7 @@ func TestMultiBundleSearchMerge(t *testing.T) {
 
 func TestMultiBundleAmbiguousShow(t *testing.T) {
 	rootA, rootB := multiBundleFixture(t)
-	code, stdout, stderr := Invoke(t, "show", rootA, "shared", "--source", "b="+rootB, "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "show", rootA, "shared", "--source", "b="+rootB, "--json")
 	if code != 2 {
 		t.Fatalf("expected ambiguous target exit 2, got %d stderr=%q stdout=%s", code, stderr, stdout)
 	}
@@ -98,7 +98,7 @@ func TestMultiBundleAmbiguousShow(t *testing.T) {
 		t.Fatalf("expected INVALID_REQUEST, got %+v", envelope.Error)
 	}
 
-	code, stdout, stderr = Invoke(t, "show", rootA, "b:shared", "--source", "b="+rootB, "--no-db", "--json")
+	code, stdout, stderr = InvokeRead(t, "show", rootA, "b:shared", "--source", "b="+rootB, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("qualified show exit=%d stderr=%q", code, stderr)
 	}
@@ -113,7 +113,7 @@ func TestMultiBundleAmbiguousShow(t *testing.T) {
 
 func TestMultiBundleListAndAudit(t *testing.T) {
 	rootA, rootB := multiBundleFixture(t)
-	code, stdout, stderr := Invoke(t, "list", rootA, "--source", "b="+rootB, "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "list", rootA, "--source", "b="+rootB, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("list exit=%d stderr=%q", code, stderr)
 	}
@@ -130,7 +130,7 @@ func TestMultiBundleListAndAudit(t *testing.T) {
 		}
 	}
 
-	code, stdout, stderr = Invoke(t, "audit", rootA, "--source", "b="+rootB, "--no-db", "--fail-on", "none", "--json")
+	code, stdout, stderr = InvokeRead(t, "audit", rootA, "--source", "b="+rootB, "--fail-on", "none", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("audit exit=%d stderr=%q", code, stderr)
 	}
@@ -199,7 +199,7 @@ func TestMultiBundleWrites(t *testing.T) {
 
 func TestMultiBundleCrossSourcePathFails(t *testing.T) {
 	rootA, rootB := multiBundleFixture(t)
-	code, stdout, _ := Invoke(t, "path", rootA, "linker", "only-b", "--source", "b="+rootB, "--no-db", "--json")
+	code, stdout, _ := InvokeRead(t, "path", rootA, "linker", "only-b", "--source", "b="+rootB, "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2, got %d", code)
 	}
@@ -211,7 +211,7 @@ func TestMultiBundleCrossSourcePathFails(t *testing.T) {
 
 func TestMultiBundleParseShape(t *testing.T) {
 	rootA, rootB := multiBundleFixture(t)
-	code, stdout, stderr := Invoke(t, "parse", rootA, "--source", "b="+rootB, "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "parse", rootA, "--source", "b="+rootB, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("parse exit=%d stderr=%q", code, stderr)
 	}
@@ -247,7 +247,7 @@ func TestMultiBundleAliasValidation(t *testing.T) {
 
 func TestMultiBundleSingleSourceUnchanged(t *testing.T) {
 	rootA, _ := multiBundleFixture(t)
-	code, stdout, stderr := Invoke(t, "search", rootA, "common", "--mode", "keyword", "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "search", rootA, "common", "--mode", "keyword", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("search exit=%d stderr=%q", code, stderr)
 	}
@@ -266,7 +266,7 @@ func TestMultiBundleDerivedAliasCollisionSuffixes(t *testing.T) {
 		}
 		writeMultiDoc(t, roots[index], "doc-"+string(rune('a'+index)), "doc-"+string(rune('a'+index)), "shared", "body")
 	}
-	code, stdout, stderr := Invoke(t, "list", roots[0], "--source", roots[1], "--source", roots[2], "--no-db", "--json")
+	code, stdout, stderr := InvokeRead(t, "list", roots[0], "--source", roots[1], "--source", roots[2], "--json")
 	if code != 0 {
 		t.Fatalf("list exit=%d stderr=%q stdout=%s", code, stderr, stdout)
 	}

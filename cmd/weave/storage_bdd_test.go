@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
@@ -223,19 +224,6 @@ func TestStorageBehavior(t *testing.T) {
 		}
 	})
 
-	t.Run("--no-db uses transient in-memory parsing", func(t *testing.T) {
-		home := storageHome(t)
-		bundle := storageFixture("bundle-a")
-
-		parsed := runParseBundle(t, bundle, "--no-db", "--json")
-		if len(parsed.Concepts) != 3 {
-			t.Fatalf("expected 3 concepts, got %d", len(parsed.Concepts))
-		}
-		if _, err := os.Stat(defaultStorageDB(home)); !os.IsNotExist(err) {
-			t.Fatalf("expected no default database, got %v", err)
-		}
-	})
-
 	t.Run("--db overrides the default path", func(t *testing.T) {
 		home := storageHome(t)
 		bundle := storageFixture("bundle-a")
@@ -257,15 +245,16 @@ func TestStorageBehavior(t *testing.T) {
 		}
 	})
 
-	t.Run("database-backed reads match in-memory reads", func(t *testing.T) {
+	t.Run("rebuild preserves database-backed search results", func(t *testing.T) {
 		storageHome(t)
 		bundle := storageFixture("bundle-a")
 		runStorageJSON(t, "ingest", bundle, "--strict", "--json")
 
-		persisted := runStorageSearch(t, bundle)
-		source := runStorageSearch(t, bundle, "--no-db")
-		if !reflect.DeepEqual(persisted, source) {
-			t.Fatalf("search mismatch:\npersisted: %+v\nsource:    %+v", persisted, source)
+		before := runStorageSearch(t, bundle)
+		runStorageJSON(t, "rebuild", bundle, "--strict", "--json")
+		after := runStorageSearch(t, bundle)
+		if !reflect.DeepEqual(before, after) {
+			t.Fatalf("search mismatch after rebuild:\nbefore: %+v\nafter:  %+v", before, after)
 		}
 	})
 
@@ -339,10 +328,10 @@ func TestStorageBehavior(t *testing.T) {
 		}
 	})
 
-	t.Run("--db and --no-db are mutually exclusive", func(t *testing.T) {
+	t.Run("--no-db is rejected even with --db", func(t *testing.T) {
 		storageHome(t)
 		custom := filepath.Join(t.TempDir(), "custom.db")
-		code, stdout, _ := InvokePersistent(t, "parse", storageFixture("bundle-a"),
+		code, stdout, stderr := InvokePersistent(t, "parse", storageFixture("bundle-a"),
 			"--db", custom, "--no-db", "--json")
 
 		if code != 2 {
@@ -351,17 +340,23 @@ func TestStorageBehavior(t *testing.T) {
 		if failure := storageFailure(t, stdout); failure.Code != "INVALID_REQUEST" {
 			t.Fatalf("expected INVALID_REQUEST, got %s", failure.Code)
 		}
+		if !strings.Contains(stderr, "--no-db was removed") || !strings.Contains(stderr, "SQLite") {
+			t.Fatalf("missing migration guidance: %q", stderr)
+		}
 	})
 
 	t.Run("ingest rejects --no-db", func(t *testing.T) {
 		storageHome(t)
-		code, stdout, _ := InvokePersistent(t, "ingest", storageFixture("bundle-a"), "--no-db", "--json")
+		code, stdout, stderr := InvokePersistent(t, "ingest", storageFixture("bundle-a"), "--no-db", "--json")
 
 		if code != 2 {
 			t.Fatalf("expected exit 2, got %d", code)
 		}
 		if failure := storageFailure(t, stdout); failure.Code != "INVALID_REQUEST" {
 			t.Fatalf("expected INVALID_REQUEST, got %s", failure.Code)
+		}
+		if !strings.Contains(stderr, "--no-db was removed") || !strings.Contains(stderr, "SQLite") {
+			t.Fatalf("missing migration guidance: %q", stderr)
 		}
 	})
 
@@ -377,4 +372,34 @@ func TestStorageBehavior(t *testing.T) {
 			t.Fatalf("expected INVALID_ROOT, got %s", failure.Code)
 		}
 	})
+}
+
+func TestNoDBFlagRejectedAcrossCommands(t *testing.T) {
+	storageHome(t)
+	for _, command := range []string{
+		"parse", "graph", "search", "list", "show", "backlinks", "path", "relate",
+		"explain", "audit", "ingest", "rebuild", "sync", "store", "mv", "config", "mcp",
+	} {
+		code, _, stderr := Invoke(t, command, "--no-db")
+		if code != 2 {
+			t.Fatalf("%s --no-db exit=%d, want 2; stderr=%q", command, code, stderr)
+		}
+		for _, want := range []string{"INVALID_REQUEST", "--no-db was removed", "SQLite", "weave ingest"} {
+			if !strings.Contains(stderr, want) {
+				t.Fatalf("%s --no-db stderr missing %q: %q", command, want, stderr)
+			}
+		}
+	}
+
+	code, stdout, stderr := Invoke(t, "parse", storageFixture("bundle-a"), "--no-db", "--json")
+	if code != 2 {
+		t.Fatalf("JSON --no-db exit=%d, want 2; stderr=%q", code, stderr)
+	}
+	failure := storageFailure(t, stdout)
+	if failure.Code != "INVALID_REQUEST" {
+		t.Fatalf("expected INVALID_REQUEST envelope, got %s", failure.Code)
+	}
+	if !strings.Contains(failure.Message, "--no-db was removed") || !strings.Contains(failure.Message, "weave ingest") {
+		t.Fatalf("unexpected migration message: %q", failure.Message)
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -188,13 +189,16 @@ Alpha content after sync.
 
 	t.Run("BM25 requires persistent storage", func(t *testing.T) {
 		storageHome(t)
-		code, stdout, _ := InvokePersistent(t, "search", bm25Fixture(), "alpha",
+		code, stdout, stderr := InvokePersistent(t, "search", bm25Fixture(), "alpha",
 			"--mode", "bm25", "--no-db", "--json")
 		if code != 2 {
 			t.Fatalf("expected exit 2, got %d", code)
 		}
 		if failure := storageFailure(t, stdout); failure.Code != "INVALID_REQUEST" {
 			t.Fatalf("expected INVALID_REQUEST, got %s", failure.Code)
+		}
+		if !strings.Contains(stderr, "--no-db was removed") || !strings.Contains(stderr, "SQLite") {
+			t.Fatalf("expected migration guidance, got %q", stderr)
 		}
 	})
 

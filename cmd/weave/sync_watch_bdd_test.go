@@ -49,9 +49,9 @@ func TestSyncWatchRequiresDB(t *testing.T) {
 	if code != 2 {
 		t.Fatalf("expected exit 2 without --db, got %d", code)
 	}
-	code, _, _ = Invoke(t, "sync", root, "--watch", "--no-db", "--json")
-	if code != 2 {
-		t.Fatalf("expected exit 2 with --no-db, got %d", code)
+	code, _, stderr := Invoke(t, "sync", root, "--watch", "--no-db", "--json")
+	if code != 2 || !strings.Contains(stderr, "--no-db was removed") {
+		t.Fatalf("expected migration error with --no-db, got %d %q", code, stderr)
 	}
 }
 

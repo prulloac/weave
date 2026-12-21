@@ -50,7 +50,8 @@ func TestCommandHelp(t *testing.T) {
 
 func TestFlagEqualsSyntax(t *testing.T) {
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
-	code, stdout, stderr := Invoke(t, "list", root, "--no-db", "--type=Concept", "--limit=1", "--json")
+	db := mustIngest(t, root, "--strict")
+	code, stdout, stderr := Invoke(t, "list", root, "--db", db, "--type=Concept", "--limit=1", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("list exit=%d stderr=%q", code, stderr)
 	}
@@ -66,8 +67,9 @@ func TestFlagEqualsSyntax(t *testing.T) {
 func TestConfigEqualsSyntax(t *testing.T) {
 	clearConfigEnv(t)
 	root := copyStorageBundle(t, storageFixture("bundle-a"))
+	db := mustIngest(t, root, "--strict")
 	config := writeConfig(t, "top_k: 3\n")
-	code, _, stderr := Invoke(t, "list", root, "--no-db", "--config="+config, "--json")
+	code, _, stderr := Invoke(t, "list", root, "--db", db, "--config="+config, "--json")
 	if code != 0 {
 		t.Fatalf("list exit=%d stderr=%q", code, stderr)
 	}

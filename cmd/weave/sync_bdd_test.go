@@ -238,13 +238,16 @@ Added during sync.
 
 	t.Run("sync rejects --no-db", func(t *testing.T) {
 		storageHome(t)
-		code, stdout, _ := InvokePersistent(t, "sync", storageFixture("bundle-a"), "--no-db", "--json")
+		code, stdout, stderr := InvokePersistent(t, "sync", storageFixture("bundle-a"), "--no-db", "--json")
 
 		if code != 2 {
 			t.Fatalf("expected exit 2, got %d", code)
 		}
 		if failure := storageFailure(t, stdout); failure.Code != "INVALID_REQUEST" {
 			t.Fatalf("expected INVALID_REQUEST, got %s", failure.Code)
+		}
+		if !strings.Contains(stderr, "--no-db was removed") || !strings.Contains(stderr, "SQLite") {
+			t.Fatalf("expected migration guidance, got %q", stderr)
 		}
 	})
 

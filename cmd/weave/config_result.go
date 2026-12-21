@@ -12,9 +12,7 @@ import (
 
 func configPathsResult(cfg appConfig) contractv1.ConfigPaths {
 	database := cfg.DB
-	if cfg.NoDB {
-		database = ""
-	} else if database == "" {
+	if database == "" {
 		if path, err := sqlitestore.DefaultPath(); err == nil {
 			database = path
 		}
@@ -96,8 +94,6 @@ func configValue(cfg appConfig, key string) any {
 	switch key {
 	case "db":
 		return cfg.DB
-	case "no_db":
-		return cfg.NoDB
 	case "cache":
 		return cfg.Cache
 	case "cache_dir":

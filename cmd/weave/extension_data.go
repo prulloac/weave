@@ -42,9 +42,6 @@ func runExtensionData(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, warning)
 	}
 	applyConfigToFlags(&flags, cfg, "extensions")
-	if flags.noDB {
-		return usageError(stdout, stderr, flags.json, "extension data requires persistent storage")
-	}
 	dbPath := flags.db
 	if dbPath == "" {
 		dbPath, err = sqlitestore.DefaultPath()

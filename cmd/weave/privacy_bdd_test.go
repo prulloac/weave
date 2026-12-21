@@ -200,9 +200,12 @@ func hasListedTitle(bundle contractv1.ListResults, title string) bool {
 }
 
 func TestPrivacyParseDeclarations(t *testing.T) {
+	privacyKeys(t)
 	root := privacyFixture(t)
+	db := privacyDB(t)
+	privacyIngest(t, root, db)
 
-	code, stdout, stderr := Invoke(t, "parse", root, "--no-db", "--json")
+	code, stdout, stderr := Invoke(t, "parse", root, "--db", db, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("parse exit=%d stderr=%q", code, stderr)
 	}
@@ -232,8 +235,8 @@ func TestPrivacyParseDeclarations(t *testing.T) {
 		secret.Privacy.KeyID != "ops-prod-key" {
 		t.Fatalf("unexpected declaration: %+v", secret.Privacy)
 	}
-	if !strings.Contains(secret.Body, "zanzibar-secret") {
-		t.Fatalf("parse must not transform content: %q", secret.Body)
+	if !strings.HasPrefix(secret.Body, "enc:v1:") || strings.Contains(secret.Body, "zanzibar-secret") {
+		t.Fatalf("persisted parse must read the encrypted body: %q", secret.Body)
 	}
 }
 
@@ -253,7 +256,8 @@ privacy:
 Untouched content.
 `)
 
-	code, stdout, stderr := Invoke(t, "parse", root, "--no-db", "--json")
+	db := mustIngest(t, root, "--strict")
+	code, stdout, stderr := Invoke(t, "parse", root, "--db", db, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("parse exit=%d stderr=%q", code, stderr)
 	}

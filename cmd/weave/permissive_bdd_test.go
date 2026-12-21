@@ -190,7 +190,7 @@ func TestPermissiveIngestionBehavior(t *testing.T) {
 
 	t.Run("permissive audit downgrades synthetic findings", func(t *testing.T) {
 		storageHome(t)
-		code, report := permissiveAudit(t, "--permissive", "--no-db", "--json")
+		code, report := permissiveAudit(t, "--permissive", "--json")
 
 		if code != 0 {
 			t.Fatalf("expected exit 0, got %d", code)
@@ -210,7 +210,7 @@ func TestPermissiveIngestionBehavior(t *testing.T) {
 
 	t.Run("strict audit reports synthetic findings as errors", func(t *testing.T) {
 		storageHome(t)
-		code, report := permissiveAudit(t, "--no-db", "--json")
+		code, report := permissiveAudit(t, "--json")
 
 		if code != 1 {
 			t.Fatalf("expected exit 1, got %d", code)
@@ -225,7 +225,7 @@ func TestPermissiveIngestionBehavior(t *testing.T) {
 	t.Run("permissive audit can fail on warnings", func(t *testing.T) {
 		storageHome(t)
 		code, report := permissiveAudit(t,
-			"--permissive", "--fail-on", "warning", "--no-db", "--json")
+			"--permissive", "--fail-on", "warning", "--json")
 
 		if code != 1 {
 			t.Fatalf("expected exit 1, got %d", code)
@@ -256,7 +256,17 @@ func permissiveSearch(t *testing.T, path, query string, extra ...string) contrac
 func permissiveAudit(t *testing.T, extra ...string) (int, bddAuditReport) {
 	t.Helper()
 
-	args := []string{"audit", permissiveFixture()}
+	db := filepath.Join(t.TempDir(), "index.db")
+	ingestArgs := []string{"ingest", permissiveFixture(), "--db", db, "--json"}
+	if contains(extra, "--permissive") {
+		ingestArgs = append(ingestArgs, "--permissive")
+	} else {
+		ingestArgs = append(ingestArgs, "--strict")
+	}
+	// Strict ingest reports validation errors in its exit code but still
+	// persists the indexed bundle and its findings.
+	_, _, _ = InvokePersistent(t, ingestArgs...)
+	args := []string{"audit", permissiveFixture(), "--db", db}
 	args = append(args, extra...)
 	code, stdout, stderr := InvokePersistent(t, args...)
 	if stderr != "" {

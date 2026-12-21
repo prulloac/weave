@@ -49,9 +49,77 @@ func InvokePersistent(t *testing.T, args ...string) (int, string, string) {
 	return Invoke(t, args...)
 }
 
+// InvokeRead runs a knowledge read command against a temporary SQLite fixture.
+// The fixture ingests the command's bundle root (and any --source bundles) so
+// read commands are exercised through the same persisted path as production.
 func InvokeRead(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
-	return Invoke(t, withInMemory(args)...)
+	provisioned, ok := provisionReadDB(t, args)
+	if !ok {
+		return Invoke(t, args...)
+	}
+	args = append(append([]string(nil), args...), "--db", provisioned)
+	return Invoke(t, args...)
+}
+
+func provisionReadDB(t *testing.T, args []string) (string, bool) {
+	t.Helper()
+	if len(args) == 0 {
+		return "", false
+	}
+	switch args[0] {
+	case "parse", "graph", "search", "list", "show", "backlinks", "path", "relate", "explain", "audit":
+	default:
+		return "", false
+	}
+	if contains(args, "--db") || hasFlagPrefix(args, "--db=") {
+		return "", false
+	}
+	flags, err := parseFlags(args[1:], args[0])
+	if err != nil || flags.help || flags.workspace != "" || len(flags.positionals) == 0 {
+		return "", false
+	}
+	root := flags.positionals[0]
+	db := filepath.Join(t.TempDir(), "read.db")
+	ingestArgs := []string{"ingest", root, "--db", db, "--json"}
+	if flags.permissive {
+		ingestArgs = append(ingestArgs, "--permissive")
+	} else {
+		ingestArgs = append(ingestArgs, "--strict")
+	}
+	if flags.noCache {
+		ingestArgs = append(ingestArgs, "--no-cache")
+	}
+	if flags.configPath != "" {
+		ingestArgs = append(ingestArgs, "--config", flags.configPath)
+	}
+	if flags.noConfig {
+		ingestArgs = append(ingestArgs, "--no-config")
+	}
+	if flags.strictConfig {
+		ingestArgs = append(ingestArgs, "--strict-config")
+	}
+	for _, source := range flags.sources {
+		ingestArgs = append(ingestArgs, "--source", source)
+	}
+	if os.Getenv("WEAVE_CACHE_DIR") == "" {
+		t.Setenv("WEAVE_CACHE_DIR", t.TempDir())
+	}
+	if os.Getenv("WEAVE_TRUST_FILE") == "" {
+		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	}
+	var stdout, stderr bytes.Buffer
+	_ = run(ingestArgs, &stdout, &stderr)
+	return db, true
+}
+
+func hasFlagPrefix(args []string, prefix string) bool {
+	for _, arg := range args {
+		if strings.HasPrefix(arg, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func InvokeBinary(t *testing.T, binary string, args ...string) (int, string, string) {
@@ -90,20 +158,16 @@ func Decode[T any](t *testing.T, data []byte) T {
 	return value
 }
 
-func withInMemory(args []string) []string {
-	if len(args) == 0 {
-		return args
+// mustIngest ingests a fixture bundle into a fresh temporary SQLite database.
+func mustIngest(t *testing.T, root string, extra ...string) string {
+	t.Helper()
+	db := filepath.Join(t.TempDir(), "index.db")
+	args := append([]string{"ingest", root, "--db", db, "--json"}, extra...)
+	code, stdout, stderr := Invoke(t, args...)
+	if code != 0 {
+		t.Fatalf("ingest %s exit=%d stderr=%q stdout=%s", root, code, stderr, stdout)
 	}
-	switch args[0] {
-	case "ingest", "rebuild", "sync":
-		return args
-	}
-	for _, arg := range args {
-		if arg == "--db" || arg == "--no-db" {
-			return args
-		}
-	}
-	return append(args, "--no-db")
+	return db
 }
 
 var (

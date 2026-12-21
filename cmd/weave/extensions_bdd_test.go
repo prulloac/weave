@@ -92,9 +92,9 @@ func extensionIngestReport(t *testing.T, stdout string) contractv1.IngestReport 
 	return report
 }
 
-func extensionShow(t *testing.T, root, id string) contractv1.ShowResult {
+func extensionShow(t *testing.T, root, db, id string) contractv1.ShowResult {
 	t.Helper()
-	code, stdout, stderr := Invoke(t, "show", root, id, "--no-db", "--json")
+	code, stdout, stderr := Invoke(t, "show", root, id, "--db", db, "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("show exit=%d stderr=%q", code, stderr)
 	}
@@ -115,7 +115,7 @@ func extensionSearchKeyword(t *testing.T, root, query string, extra ...string) b
 		}
 	}
 	if !hasDB {
-		args = append(args, "--no-db")
+		args = append(args, "--db", mustIngest(t, root, "--strict"))
 	}
 	args = append(args, extra...)
 	args = append(args, "--json")
@@ -210,7 +210,7 @@ func TestExtensionsListShort(t *testing.T) {
 func TestExtensionsShortOnlyForList(t *testing.T) {
 	root := extensionFixture(t)
 
-	code, stdout, _ := Invoke(t, "list", root, "--no-db", "--short", "--json")
+	code, stdout, _ := Invoke(t, "list", root, "--short", "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2, got %d", code)
 	}
@@ -302,7 +302,7 @@ func TestExtensionsEnrichmentFailureFallsBack(t *testing.T) {
 	if !strings.Contains(stderr, "fail") {
 		t.Fatalf("stderr must name the extension: %q", stderr)
 	}
-	view := extensionShow(t, root, "a")
+	view := extensionShow(t, root, db, "a")
 	if len(view.Keywords) != 1 || view.Keywords[0] != "alpha" {
 		t.Fatalf("keywords must stay unchanged: %v", view.Keywords)
 	}
@@ -320,7 +320,7 @@ func TestExtensionsEnrichmentProtocolFallsBack(t *testing.T) {
 	if report := extensionIngestReport(t, stdout); report.Warnings < 1 {
 		t.Fatalf("expected warning count, got %+v", report)
 	}
-	view := extensionShow(t, root, "a")
+	view := extensionShow(t, root, db, "a")
 	if len(view.Keywords) != 1 || view.Keywords[0] != "alpha" {
 		t.Fatalf("malformed response must not change keywords: %v", view.Keywords)
 	}
@@ -355,10 +355,14 @@ func TestExtensionsReadOnlyCommandsNeverInvoke(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "invoked")
 	t.Setenv("WEAVE_EXT_MARKER", marker)
 
+	readDB := filepath.Join(t.TempDir(), "index.db")
+	if code, _, stderr := Invoke(t, "ingest", root, "--db", readDB, "--strict", "--json"); code != 0 {
+		t.Fatalf("ingest exit=%d stderr=%q", code, stderr)
+	}
 	for _, args := range [][]string{
-		{"parse", root, "--no-db", "--json"},
-		{"show", root, "a", "--no-db", "--json"},
-		{"search", root, "alpha", "--no-db", "--mode", "keyword", "--json"},
+		{"parse", root, "--db", readDB, "--json"},
+		{"show", root, "a", "--db", readDB, "--json"},
+		{"search", root, "alpha", "--db", readDB, "--mode", "keyword", "--json"},
 	} {
 		code, _, stderr := Invoke(t, args...)
 		if code != 0 {
@@ -418,11 +422,11 @@ func TestExtensionsRerankDeterministic(t *testing.T) {
 	root := extensionFixture(t)
 	installExtension(t, root, "rerank", "rerank.sh")
 
-	code, first, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--rerank", "rerank", "--json")
+	code, first, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--rerank", "rerank", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("search exit=%d stderr=%q", code, stderr)
 	}
-	code, second, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--rerank", "rerank", "--json")
+	code, second, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--rerank", "rerank", "--json")
 	if code != 0 || stderr != "" {
 		t.Fatalf("search exit=%d stderr=%q", code, stderr)
 	}
@@ -435,7 +439,7 @@ func TestExtensionsRerankFailureKeepsCoreOrder(t *testing.T) {
 	root := extensionFixture(t)
 	installExtension(t, root, "fail", "fail.sh")
 
-	code, stdout, stderr := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--rerank", "fail", "--json")
+	code, stdout, stderr := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--rerank", "fail", "--json")
 	if code != 0 {
 		t.Fatalf("search exit=%d stderr=%q", code, stderr)
 	}
@@ -484,7 +488,7 @@ func TestExtensionsRerankTimeoutKeepsCoreOrder(t *testing.T) {
 
 func TestExtensionsRerankMissingFails(t *testing.T) {
 	root := extensionFixture(t)
-	code, stdout, _ := Invoke(t, "search", root, "alpha", "--no-db", "--mode", "keyword", "--rerank", "ghost", "--json")
+	code, stdout, _ := InvokeRead(t, "search", root, "alpha", "--mode", "keyword", "--rerank", "ghost", "--json")
 	if code != 2 {
 		t.Fatalf("expected exit 2, got %d", code)
 	}

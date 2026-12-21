@@ -6,6 +6,17 @@ import (
 	"strings"
 )
 
+const noDBRemovedMessage = "--no-db was removed; Weave always uses SQLite. Run `weave ingest <path> --db <file>` (or use the default database) before reading."
+
+func hasNoDBFlag(args []string) bool {
+	for _, arg := range args {
+		if arg == "--no-db" || strings.HasPrefix(arg, "--no-db=") {
+			return true
+		}
+	}
+	return false
+}
+
 func timeoutAllowed(result flags, command string) bool {
 	if result.enricher != "" || result.rerank != "" || result.scorer != "" ||
 		result.withEmbedder != "" || result.embedder != "" || result.tokenizer != "" ||

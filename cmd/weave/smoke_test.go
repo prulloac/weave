@@ -157,10 +157,15 @@ See [A](a.md).
 	smokeJSONSchema(t, binary, env, "show.schema.json", "show", bundle, "a-renamed", "--db", db, "--json")
 	smokeFailureCode(t, binary, env, "CONCEPT_NOT_FOUND", "show", bundle, "a", "--db", db, "--json")
 
-	withDB := smokeJSONSchema(t, binary, env, "search.schema.json", "search", bundle, "beta", "--mode", "keyword", "--db", db, "--json")
-	withoutDB := smokeJSONSchema(t, binary, env, "search.schema.json", "search", bundle, "beta", "--mode", "keyword", "--no-db", "--json")
-	if got, want := smokeHitIDs(withDB, "keyword"), smokeHitIDs(withoutDB, "keyword"); strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Fatalf("db and no-db keyword results differ: db=%v no-db=%v", got, want)
+	removed := smokeRun(t, binary, env, "search", bundle, "beta", "--mode", "keyword", "--no-db", "--json")
+	if removed.code != 2 || !strings.Contains(removed.stderr, "--no-db was removed") || !strings.Contains(removed.stderr, "SQLite") {
+		t.Fatalf("--no-db should fail with migration guidance: code=%d stderr=%q stdout=%s", removed.code, removed.stderr, removed.stdout)
+	}
+	validateCLIJSON(t, removed.stdout, "")
+	removedEnvelope := smokeEnvelope(t, []string{"search", "--no-db"}, removed.stdout)
+	removedError, _ := removedEnvelope["error"].(map[string]any)
+	if removedError == nil || removedError["code"] != "INVALID_REQUEST" {
+		t.Fatalf("--no-db error = %+v, want INVALID_REQUEST", removedError)
 	}
 
 	exportDir := filepath.Join(root, "export")
@@ -224,14 +229,16 @@ See [A](a.md).
 	}
 
 	smokeExtensions(t, binary, env, root)
-	smokeMCP(t, binary, env, bundle)
+	smokeMCP(t, binary, env, bundle, db)
+	smokeMCPMissingDB(t, binary, env, bundle)
 	smokeMCPRedacted(t, binary, privacyEnv, privacy, privacyDB)
 
 	smokeFailure(t, binary, env, "unknown")
 	smokeFailure(t, binary, env, "version", "--unknown-flag")
 	smokeFailureCode(t, binary, env, "INVALID_REQUEST", "search", bundle, "alpha", "--mode", "nope", "--db", db, "--json")
 	smokeFailureCode(t, binary, env, "CONCEPT_NOT_FOUND", "show", bundle, "missing", "--db", db, "--json")
-	smokeFailureCode(t, binary, env, "INVALID_ROOT", "show", filepath.Join(root, "missing-bundle"), "a", "--no-db", "--json")
+	smokeFailureCode(t, binary, env, "BUNDLE_NOT_INDEXED", "show", filepath.Join(root, "missing-bundle"), "a", "--db", db, "--json")
+	smokeFailureCode(t, binary, env, "INVALID_REQUEST", "search", bundle, "beta", "--db", filepath.Join(root, "missing.db"), "--json")
 	smokeFailureCode(t, binary, env, "BUNDLE_NOT_INDEXED", "show", secondary, "p", "--db", db, "--json")
 	missingKeyEnv := env
 	smokeFailureCode(t, binary, missingKeyEnv, "PRIVACY_KEY_UNAVAILABLE",
@@ -395,7 +402,7 @@ func smokeCopy(t *testing.T, source, destination string) {
 	}
 }
 
-func smokeMCP(t *testing.T, binary string, env []string, bundle string) {
+func smokeMCP(t *testing.T, binary string, env []string, bundle, db string) {
 	t.Helper()
 	lines := []string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}`,
@@ -409,7 +416,7 @@ func smokeMCP(t *testing.T, binary string, env []string, bundle string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary, "mcp", "--bundle", bundle, "--stdio")
+	command := exec.CommandContext(ctx, binary, "mcp", "--bundle", bundle, "--db", db, "--stdio")
 	command.Env = env
 	command.Stdin = strings.NewReader(strings.Join(lines, "\n") + "\n")
 	var stdout, stderr bytes.Buffer
@@ -614,6 +621,27 @@ func smokeExtensions(t *testing.T, binary string, env []string, root string) {
 		"ingest", slowBundle, "--strict", "--with-enricher", "slow", "--timeout", "50ms", "--db", filepath.Join(root, "slow2.db"), "--json")
 	if timeoutReport["warnings"].(float64) < 1 {
 		t.Fatalf("enrichment timeout did not count a warning: %+v", timeoutReport)
+	}
+}
+
+func smokeMCPMissingDB(t *testing.T, binary string, env []string, bundle string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	command := exec.CommandContext(ctx, binary, "mcp", "--bundle", bundle, "--stdio")
+	command.Env = env
+	var stdout, stderr bytes.Buffer
+	command.Stdout = &stdout
+	command.Stderr = &stderr
+	err := command.Run()
+	exit, ok := err.(*exec.ExitError)
+	if !ok || exit.ExitCode() != 2 {
+		t.Fatalf("mcp without db must exit 2: err=%v stdout=%s stderr=%s", err, stdout.String(), stderr.String())
+	}
+	for _, want := range []string{"--db", "db", "weave ingest"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Fatalf("mcp missing-db stderr missing %q: %q", want, stderr.String())
+		}
 	}
 }
 

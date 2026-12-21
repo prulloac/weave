@@ -127,8 +127,8 @@ func TestErrorEnvelopesValidate(t *testing.T) {
 	exportRoot, exportDB := exportFixture(t)
 
 	commands := [][]string{
-		{"show", root, "missing", "--no-db", "--json"},
-		{"search", root, "alpha", "--mode", "bogus", "--no-db", "--json"},
+		{"show", root, "missing", "--json"},
+		{"search", root, "alpha", "--mode", "bogus", "--json"},
 		{"config", "get", "nope", "--json"},
 		{"export", exportRoot, "--out", filepath.Join(t.TempDir(), "export"),
 			"--format", "raw", "--no-input", "--db", exportDB, "--json"},
@@ -136,7 +136,7 @@ func TestErrorEnvelopesValidate(t *testing.T) {
 			filepath.Join(t.TempDir(), "store-error.db"), "--json"},
 	}
 	for _, args := range commands {
-		code, stdout, stderr := Invoke(t, args...)
+		code, stdout, stderr := InvokeRead(t, args...)
 		if code == 0 {
 			t.Fatalf("%v: expected a failure, stderr=%q", args, stderr)
 		}
