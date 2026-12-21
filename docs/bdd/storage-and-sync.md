@@ -3,8 +3,9 @@
 Human-readable behavior cases for the mandatory SQLite storage foundation.
 
 **Spec reference:** [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md)
-**Go tests:** `cmd/weave/storage_bdd_test.go`, `storage/sqlite/schema_v14_test.go`,
-`storage/sqlite/schema_v13_test.go`, `engine/operations/operations_test.go`
+**Go tests:** `cmd/weave/storage_bdd_test.go`, `storage/sqlite/schema_v15_test.go`,
+`storage/sqlite/schema_v14_test.go`, `storage/sqlite/schema_v13_test.go`,
+`engine/operations/operations_test.go`, `engine/operations/read_cache_test.go`
 
 Incremental `sync` and watch mode are out of scope for this slice.
 
@@ -114,36 +115,41 @@ As a user with several projects, I want one index database without projects over
 
 ## Feature: Schema Migration and Derived Index
 
-### Scenario: New databases use schema v14 and the current derived-index marker
+### Scenario: New databases use schema v15 with derived-index marker and generation
 
 - **Given** a new SQLite database
-- **Then** `PRAGMA user_version` is `14`
+- **Then** `PRAGMA user_version` is `15`
 - **When** I ingest a bundle
 - **Then** its `derived_index_version` equals the current derived-index version
+- **And** its `generation` is at least `1`
 
-Executable coverage: `TestSchemaV14DerivedIndexMarkerColumn`.
+Executable coverage: `TestSchemaV14DerivedIndexMarkerColumn`,
+`TestSchemaV15BundleGenerationColumn`.
 
 ### Scenario: Migrated v13 databases require a rebuild before serving
 
 - **Given** a schema v13 database containing an indexed bundle
 - **When** the current binary opens it
-- **Then** the schema migrates to v14
+- **Then** the schema migrates through v14 to v15
 - **And** the existing bundle records `derived_index_version` `0`
 - **And** bundle reads fail with an incomplete derived-index error naming the bundle and `weave rebuild`
 - **When** I run `weave rebuild <bundle> --strict`
 - **Then** the marker is current and reads return the bundle
 
 Executable coverage: `TestMigrateV13ToV14MarksBundlesIncomplete`,
-`TestSchemaV13DropsVocabularyAndAddsIndexes`, `TestSchemaV12OriginMigration`.
+`TestMigrateV14ToV15AddsGeneration`, `TestSchemaV13DropsVocabularyAndAddsIndexes`,
+`TestSchemaV12OriginMigration`.
 
-### Scenario: Every write path sets the current derived-index marker
+### Scenario: Every write path sets the marker and increments generation
 
 - **Given** an indexed bundle whose marker was reset to `0`
 - **When** `ingest`, `rebuild`, `sync` or inline `store` writes the bundle
 - **Then** the bundle records the current derived-index version
 - **And** the completeness check succeeds
+- **And** committed bundle writes advance the generation
 
-Executable coverage: `TestDerivedIndexWritePathsSetMarker`.
+Executable coverage: `TestDerivedIndexWritePathsSetMarker`,
+`TestBundleGenerationWritePaths`.
 
 ### Scenario: Incomplete derived indexes fail reads with a rebuild hint
 

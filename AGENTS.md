@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Weave is a local-first related-document database for OKF bundles: a Go CLI, an in-memory engine and
-an optional SQLite index. There is no browser UI or HTTP API; `cmd/weave` is the integration
-boundary, and MCP is an additional foreground transport. Go 1.27.3+ (see `go.mod`); the
+Weave is a local-first related-document database for OKF bundles: a Go CLI, mandatory physical
+SQLite persistence and a bounded in-memory read cache/build pipeline. There is no browser UI or HTTP
+API; `cmd/weave` is the integration boundary, and MCP is an additional foreground transport. Go 1.27.3+ (see `go.mod`); the
 `.devcontainer/` pins Go 1.27. Project documentation (roadmap, backlog, specs, architecture, ADRs,
 knowledge and style) lives in the sibling `../weave-docs/` repository; this repo keeps end-user docs,
 BDD scenarios and tests.
@@ -73,11 +73,14 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
 3. **Documents:** the Weave profile requires `type` and `keywords`; missing keywords invalidate the
    document for keyword search but it remains available for graph/fuzzy. `contract/v1` is
    authoritative; do not invent fields.
-4. **Storage:** bundle reads default to the bundle-scoped `~/.weave/index.db`; `--no-db` forces
-   transient in-memory parsing and is mutually exclusive with `--db`.
+4. **Storage:** every knowledge read/write requires physical SQLite (`--db`, `WEAVE_DB`, config
+   `db`, or the bundle-scoped `~/.weave/index.db`); `--no-db`, `no_db` and `WEAVE_NO_DB` are
+   removed and fail with explicit migration errors. In-memory structures are limited to the write
+   build pipeline and a bounded, generation-validated read cache; SQLite is the only query backend.
 5. **Search:** keyword is exact + prefix with AND semantics; fuzzy weights are title 1.00,
-   description 0.60, body 0.30; persistent hybrid is 50/50 BM25 + fuzzy, while `--no-db` keeps
-   keyword + fuzzy; default K=10, max 100. `search` replaced `find`. BM25 requires the database.
+   description 0.60, body 0.30; explicit persistent hybrid is 50/50 BM25 + fuzzy; default K=10, max
+   100. `search` replaced `find`. BM25 requires the database. Privacy-bearing documents use
+   privacy-safe persisted search tokens; there is no in-memory query fallback.
 6. **Calibration:** ranking changes must pass the labeled corpus and must not lower the committed
    baseline without explicit review. See `engine/search/testdata/calibration.json`.
 7. **Commits:** atomic conventional commits (`feat:`, `fix:`, `docs(spec):`, `test:`, `perf:`).

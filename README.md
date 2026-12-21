@@ -28,6 +28,10 @@ Weave is CLI-first, local and offline. It has **no browser UI**.
   There is no transient or in-memory mode. Reads use the committed snapshot and never parse
   Markdown. Older schemas migrate automatically; bundles indexed by an older derived-index version
   require `weave rebuild <path>` before they are served again.
+- **In-memory read cache**: long-lived processes reuse bounded, generation-validated SQLite read
+  models (default 16 entries / 64 MiB); every hit checks committed generation, schema/derived marker
+  and tokenizer identity, and writes invalidate affected roots. Query responses and decrypted
+  projections are never cached.
 - **Workspaces and multiple sources**: persisted source registry, `--workspace` writes and
   `weave mcp --workspace` with runtime re-reconciliation.
 - **Blob assets**: opaque documents with content metadata; `weave-image` adds OCR, EXIF and vision.
@@ -241,8 +245,9 @@ does). Key material is never stored in SQLite or config: keep `WEAVE_KEY_*` or
   raw --yes` (or `--format encrypted --key-id <id>`), then re-ingest the exported bundle into a
   fresh database. Raw export includes inline documents and blobs and writes plaintext.
 - Restoring an older database is safe for reads once its schema is supported. Databases created
-  before schema v14 migrate with an outdated derived-index marker and require `weave rebuild
-  <path>` before reads; see [Troubleshooting](#troubleshooting).
+  before schema v14 migrate through the v14 derived-index marker and v15 bundle-generation column;
+  bundles with an outdated derived-index marker require `weave rebuild <path>` before reads; see
+  [Troubleshooting](#troubleshooting).
 
 ### Shipped commands
 
@@ -516,7 +521,8 @@ Incrementally update one bundle from SHA-256 content hashes: add, update, remove
 with cascading edge reconciliation. The database must already exist and contain the bundle; a
 missing database exits `2` with `INVALID_REQUEST` and an unindexed bundle exits `1` with
 `BUNDLE_NOT_INDEXED`. Updated binary documents keep their stored body codec unless `--codec` is
-given; text-readable bodies stay raw. Sync writes a fresh derived-index version with each commit.
+given; text-readable bodies stay raw. Sync writes a fresh derived-index version and increments the
+bundle generation with each committing change.
 
 ```sh
 weave sync ~/notes --json
