@@ -599,8 +599,10 @@ func TestStoredKnowledgeMCPHelpAndUsage(t *testing.T) {
 		if code != 0 || stderr != "" {
 			t.Fatalf("%v exit=%d stderr=%q", args, code, stderr)
 		}
-		if !strings.Contains(stdout, "--allow-write") || !strings.Contains(stdout, "weave_store") {
-			t.Fatalf("%v missing allow-write help:\n%s", args, stdout)
+		for _, want := range []string{"--allow-write", "--read-only", "weave_store"} {
+			if !strings.Contains(stdout, want) {
+				t.Fatalf("%v missing %q help:\n%s", args, want, stdout)
+			}
 		}
 	}
 }
@@ -623,31 +625,27 @@ func TestStoredKnowledgeHumanOutput(t *testing.T) {
 }
 func TestStoredKnowledgeMCPStartupConstraints(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv("HOME", t.TempDir())
 	root := filepath.Join(t.TempDir(), "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
-	options, err := parseMCPOptions([]string{"--bundle", root, "--db", db, "--allow-write"})
-	if err != nil || !options.allowWrite {
-		t.Fatalf("expected valid write options, got %+v err=%v", options, err)
+	options, err := parseMCPOptions([]string{"--bundle", root, "--db", db})
+	if err != nil || options.readOnly {
+		t.Fatalf("expected default write-enabled options, got %+v err=%v", options, err)
+	}
+	options, err = parseMCPOptions([]string{"--bundle", root, "--db", db, "--allow-write"})
+	if err != nil || options.readOnly {
+		t.Fatalf("deprecated --allow-write must remain accepted as a no-op, got %+v err=%v", options, err)
+	}
+	options, err = parseMCPOptions([]string{"--bundle", root, "--db", db, "--read-only"})
+	if err != nil || !options.readOnly {
+		t.Fatalf("expected read-only options, got %+v err=%v", options, err)
 	}
 	for _, args := range [][]string{
 		{"--bundle", root, "--allow-write"},
-		{"--bundle", root, "--workspace", t.TempDir(), "--db", db, "--allow-write"},
+		{"--workspace", t.TempDir(), "--allow-write"},
 		{"--bundle", root, "--source", "other=" + root, "--db", db, "--allow-write"},
 	} {
-		if _, err := parseMCPOptions(args); err == nil {
-			t.Fatalf("expected option error for %v", args)
-		}
-	}
-	cases := [][]string{
-		{"--bundle", root, "--allow-write"},
-		{"--bundle", root, "--db", db, "--source", "other=" + root, "--allow-write"},
-		{"--bundle", root, "--db", db, "--workspace", t.TempDir(), "--allow-write"},
-	}
-	for _, args := range cases {
-		code, stdout, stderr := Invoke(t, append([]string{"mcp"}, args...)...)
-		if code != 2 || stdout != "" || !strings.Contains(stderr, "weave mcp:") {
-			t.Fatalf("mcp %v exit=%d stdout=%q stderr=%q, want exit 2 usage error", args, code, stdout, stderr)
+		if _, err := parseMCPOptions(args); err != nil {
+			t.Fatalf("deprecated --allow-write must not reject %v: %v", args, err)
 		}
 	}
 }
