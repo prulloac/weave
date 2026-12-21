@@ -79,7 +79,7 @@ func TestMCPToolDiscovery(t *testing.T) {
 	want := []string{
 		"weave_audit", "weave_backlinks", "weave_contract", "weave_explain",
 		"weave_list", "weave_path", "weave_relate", "weave_search", "weave_show",
-		"weave_sources",
+		"weave_sources", "weave_store",
 	}
 	slices.Sort(names)
 	if !slices.Equal(names, want) {
@@ -101,6 +101,7 @@ func TestMCPToolDiscovery(t *testing.T) {
 	assertRequired(t, tools, "weave_show", "id")
 	assertRequired(t, tools, "weave_backlinks", "id")
 	assertRequired(t, tools, "weave_path", "from", "to")
+	assertRequired(t, tools, "weave_store", "content", "type", "keywords")
 }
 
 func assertRequired(t *testing.T, tools []mcp.ToolDescriptor, name string, fields ...string) {

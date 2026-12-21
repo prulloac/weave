@@ -2,7 +2,7 @@ package mcp
 
 import ()
 
-func toolDescriptors(allowWrite bool) []ToolDescriptor {
+func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	tools := []ToolDescriptor{
 		{
 			Name:        "weave_search",
@@ -115,10 +115,10 @@ func toolDescriptors(allowWrite bool) []ToolDescriptor {
 		}
 		properties["source"] = map[string]any{"type": "string"}
 	}
-	if allowWrite {
+	if writeEnabled {
 		tools = append(tools, ToolDescriptor{
 			Name:        "weave_store",
-			Description: "Store a Markdown knowledge document inline in the persistent index.",
+			Description: "Store a Markdown knowledge document inline in the persistent SQLite database. Enabled by default on single-bundle servers; start the server with --read-only to disable. Never writes Markdown files.",
 			InputSchema: objectSchema(
 				map[string]any{
 					"content":     map[string]any{"type": "string"},

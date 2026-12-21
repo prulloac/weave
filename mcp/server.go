@@ -27,7 +27,13 @@ type Options struct {
 	DB               string
 	TopKDefault      int
 	AllowSensitive   bool
-	AllowWrite       bool
+	// ReadOnly disables weave_store discovery and dispatch. Bundle servers
+	// enable writes by default; workspace and multi-source servers stay
+	// read-only regardless of this option.
+	ReadOnly bool
+	// AllowWrite is retained as a deprecated compatibility no-op. Writes are
+	// enabled by default for single-bundle servers; use ReadOnly to opt out.
+	AllowWrite bool
 }
 
 // ToolDescriptor describes one MCP tool.
@@ -82,7 +88,7 @@ type Server struct {
 	db             string
 	topKDefault    int
 	allowSensitive bool
-	allowWrite     bool
+	readOnly       bool
 	tools          []ToolDescriptor
 }
 
@@ -133,14 +139,7 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 			statuses[source.Alias] = "active"
 		}
 	}
-	if options.AllowWrite {
-		if options.Workspace {
-			return nil, fmt.Errorf("--allow-write is not supported with --workspace")
-		}
-		if len(sources) > 0 {
-			return nil, fmt.Errorf("--allow-write requires a single bundle target and does not support --source")
-		}
-	}
+	readOnly := options.ReadOnly || options.Workspace || len(sources) > 0
 	provenance := make(map[string]SourceProvenance, len(options.SourceProvenance))
 	for alias, value := range options.SourceProvenance {
 		provenance[alias] = value
@@ -156,8 +155,8 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 		db:             options.DB,
 		topKDefault:    topK,
 		allowSensitive: options.AllowSensitive,
-		allowWrite:     options.AllowWrite,
-		tools:          toolDescriptors(options.AllowWrite),
+		readOnly:       readOnly,
+		tools:          toolDescriptors(!readOnly),
 	}, nil
 }
 

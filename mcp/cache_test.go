@@ -58,7 +58,7 @@ func TestMCPCacheExternalWriterAndStoreInvalidation(t *testing.T) {
 	mcpCacheIngest(t, exec, contractv1.OperationRequest{
 		Op: contractv1.OpIngest, Path: root, DB: db, Strict: true,
 	})
-	server, err := mcp.New(exec, mcp.Options{Bundle: root, DB: db, AllowWrite: true})
+	server, err := mcp.New(exec, mcp.Options{Bundle: root, DB: db})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestMCPCacheConcurrentCalls(t *testing.T) {
 	mcpCacheIngest(t, exec, contractv1.OperationRequest{
 		Op: contractv1.OpIngest, Path: root, DB: db, Strict: true,
 	})
-	server, err := mcp.New(exec, mcp.Options{Bundle: root, DB: db, AllowWrite: true})
+	server, err := mcp.New(exec, mcp.Options{Bundle: root, DB: db})
 	if err != nil {
 		t.Fatal(err)
 	}
