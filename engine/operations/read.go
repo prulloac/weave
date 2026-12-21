@@ -42,30 +42,7 @@ func (e *Executor) readSearch(ctx context.Context, eng *engine.Engine, request c
 		mode = contractv1.SearchHybrid
 	}
 	limit := searchLimit(request, topK)
-	var (
-		tokenizer *sqlitestore.Tokenizer
-		groups    [][]string
-		tokenized bool
-	)
-	if request.NoDB {
-		tokenizer, groups, tokenized = e.transientSearchTokenizer(ctx, request, extensionTimeout(request))
-	}
-	var result contractv1.SearchResponse
-	var err error
-	if tokenized {
-		index, buildErr := eng.SearchIndexWithKeywordTokenizer(func(text string) ([]string, error) {
-			terms, _, termErr := tokenizer.Terms(ctx, text, "index")
-			return terms, termErr
-		})
-		if buildErr != nil {
-			return failure(extensionErrorCode(buildErr), buildErr.Error(), map[string]any{
-				"tokenizer": request.Tokenizer,
-			})
-		}
-		result, err = search.SearchWithFiltersAndKeywordGroups(index, request.Query, mode, limit, request.Filters, groups)
-	} else {
-		result, err = eng.SearchWithFilters(request.Query, mode, limit, request.Filters)
-	}
+	result, err := eng.SearchWithFilters(request.Query, mode, limit, request.Filters)
 	if err != nil {
 		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{
 			"query": request.Query,
@@ -175,16 +152,14 @@ func (e *Executor) readAudit(ctx context.Context, eng *engine.Engine, request co
 		failOn = contractv1.AuditFailOnError
 	}
 	extraFindings := make([]contractv1.AuditFinding, 0)
-	if !request.NoDB {
-		if dbPath, err := resolveDBPath(request.DB); err == nil {
-			if store, err := sqlitestore.OpenExisting(dbPath); err == nil {
-				findings, err := store.EmbeddingFindings(ctx, request.Path)
-				store.Close()
-				if err != nil {
-					return failure(contractv1.ErrInternal, err.Error(), map[string]any{"path": request.Path})
-				}
-				extraFindings = findings
+	if dbPath, err := resolveDBPath(request.DB); err == nil {
+		if store, err := sqlitestore.OpenExisting(dbPath); err == nil {
+			findings, err := store.EmbeddingFindings(ctx, request.Path)
+			store.Close()
+			if err != nil {
+				return failure(contractv1.ErrInternal, err.Error(), map[string]any{"path": request.Path})
 			}
+			extraFindings = findings
 		}
 	}
 	provider, err := e.resolveProvider(request.Path, request.Provider)
@@ -198,11 +173,9 @@ func (e *Executor) readAudit(ctx context.Context, eng *engine.Engine, request co
 		defer provider.Close()
 	}
 	installedCodecs := make([]string, 0)
-	if !request.NoDB {
-		if infos, err := codecs.New(request.Path, extensionTimeout(request)).List(ctx); err == nil {
-			for _, info := range infos {
-				installedCodecs = append(installedCodecs, info.Name)
-			}
+	if infos, err := codecs.New(request.Path, extensionTimeout(request)).List(ctx); err == nil {
+		for _, info := range infos {
+			installedCodecs = append(installedCodecs, info.Name)
 		}
 	}
 	return success(audit.Build(eng.Bundle(), eng.Graph(), audit.Options{

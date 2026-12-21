@@ -171,7 +171,6 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 
 	request.Path = s.bundle
 	request.DB = s.db
-	request.NoDB = s.db == ""
 
 	if name != "weave_contract" {
 		sourceName, err := optionalString(arguments, "source")
@@ -275,7 +274,6 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 		Op:          contractv1.OpStore,
 		Path:        s.bundle,
 		DB:          s.db,
-		NoDB:        false,
 		ID:          id,
 		Type:        storeType,
 		Keywords:    keywords,
@@ -379,41 +377,17 @@ func (s *Server) execute(ctx context.Context, request contractv1.OperationReques
 	if request.Path == "" {
 		request.Path = s.bundle
 	}
-	if request.Op == contractv1.OpStore {
-		if !s.allowWrite || s.db == "" {
-			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "weave_store is not enabled"}
-		}
-		request.DB = s.db
-		request.NoDB = false
-	} else {
-		request.DB = s.db
-		request.NoDB = s.db == ""
+	if request.Op == contractv1.OpStore && !s.allowWrite {
+		return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "weave_store is not enabled"}
 	}
+	request.DB = s.db
 	value := s.executor.Execute(ctx, request)
 	switch envelope := value.(type) {
 	case contractv1.SuccessEnvelope:
-		return s.sanitize(envelope.Result), nil
+		return envelope.Result, nil
 	case contractv1.FailureEnvelope:
 		return nil, &Error{Code: envelope.Error.Code, Message: envelope.Error.Message}
 	default:
 		return nil, &Error{Code: contractv1.ErrInternal, Message: "internal tool error"}
 	}
-}
-
-// sanitize redacts untransformed tokenized/hashed bodies in in-memory mode,
-// where privacy directives are not applied by storage.
-func (s *Server) sanitize(value any) any {
-	if s.db != "" {
-		return value
-	}
-	view, ok := value.(*contractv1.ShowResult)
-	if !ok || view.Privacy == nil {
-		return value
-	}
-	switch view.Privacy.Policy {
-	case contractv1.PrivacyTokenize, contractv1.PrivacyHash, contractv1.PrivacyMixed:
-		view.Body = ""
-		view.Privacy.Redacted = true
-	}
-	return view
 }

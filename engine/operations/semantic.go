@@ -15,9 +15,6 @@ func (e *Executor) searchSemantic(ctx context.Context, request contractv1.Operat
 	if err := validateFilters(request.Filters); err != nil {
 		return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
 	}
-	if request.NoDB {
-		return failure(contractv1.ErrInvalidRequest, "semantic search requires persistent storage", nil)
-	}
 	if request.Embedder == "" {
 		return failure(contractv1.ErrInvalidRequest, "semantic search requires --embedder <name>", nil)
 	}

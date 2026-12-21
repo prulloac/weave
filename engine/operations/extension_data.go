@@ -3,7 +3,6 @@ package operations
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
@@ -14,9 +13,6 @@ func (e *Executor) ExtensionDataList(
 	ctx context.Context,
 	request contractv1.OperationRequest,
 ) ([]contractv1.ExtensionDataRef, error) {
-	if request.NoDB {
-		return nil, nil
-	}
 	dbPath, err := resolveDBPath(request.DB)
 	if err != nil {
 		return nil, err
@@ -44,9 +40,6 @@ func (e *Executor) ExtensionDataRead(
 	extension string,
 	key string,
 ) ([]byte, contractv1.ExtensionDataRef, error) {
-	if request.NoDB {
-		return nil, contractv1.ExtensionDataRef{}, errors.New("extension data requires persistent storage")
-	}
 	dbPath, err := resolveDBPath(request.DB)
 	if err != nil {
 		return nil, contractv1.ExtensionDataRef{}, err

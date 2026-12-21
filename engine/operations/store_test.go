@@ -365,7 +365,6 @@ func TestStoreValidationErrors(t *testing.T) {
 		{"oversized frontmatter", func(r *contractv1.OperationRequest) {
 			r.Frontmatter = json.RawMessage(`{"pad":"` + strings.Repeat("x", 65536) + `"}`)
 		}},
-		{"no db", func(r *contractv1.OperationRequest) { r.NoDB = true }},
 		{"source target", func(r *contractv1.OperationRequest) {
 			r.Sources = []contractv1.SourceSpec{{Alias: "x", Path: "/x"}}
 		}},

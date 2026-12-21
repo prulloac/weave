@@ -2,8 +2,13 @@ package operations_test
 
 import (
 	"context"
+	"database/sql"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	_ "modernc.org/sqlite"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
 	"github.com/prulloac/weave/engine"
@@ -42,8 +47,26 @@ func fixture() string {
 	return filepath.Join("..", "..", "contract/v1/golden/bundles/okf-bundle")
 }
 
+func indexedExecutor(t *testing.T, roots ...string) (*operations.Executor, string) {
+	t.Helper()
+	dbPath := filepath.Join(t.TempDir(), "index.db")
+	exec := executor()
+	for _, root := range roots {
+		result := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
+			Op:     contractv1.OpIngest,
+			Path:   root,
+			DB:     dbPath,
+			Strict: true,
+		}))
+		if _, ok := result.(contractv1.IngestReport); !ok {
+			t.Fatalf("expected IngestReport, got %T", result)
+		}
+	}
+	return exec, dbPath
+}
+
 func TestContractDiscovery(t *testing.T) {
-	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{
 		Op: contractv1.OpContract,
 	}))
 	info, ok := result.(contractv1.ContractInfo)
@@ -62,9 +85,11 @@ func TestContractDiscovery(t *testing.T) {
 }
 
 func TestAudit(t *testing.T) {
-	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	exec, dbPath := indexedExecutor(t, fixture())
+	result := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
 		Op:     contractv1.OpAudit,
 		Path:   fixture(),
+		DB:     dbPath,
 		FailOn: contractv1.AuditFailOnError,
 	}))
 	report, ok := result.(contractv1.AuditReport)
@@ -89,10 +114,13 @@ func TestAudit(t *testing.T) {
 }
 
 func TestRelate(t *testing.T) {
+	root := filepath.Join("..", "..", "cmd/weave/testdata/relate/chain")
+	exec, dbPath := indexedExecutor(t, root)
 	depth := 2
-	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	result := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
 		Op:        contractv1.OpRelate,
-		Path:      filepath.Join("..", "..", "cmd/weave/testdata/relate/chain"),
+		Path:      root,
+		DB:        dbPath,
 		Target:    "concepts/x",
 		Depth:     &depth,
 		Direction: contractv1.RelateBoth,
@@ -110,10 +138,13 @@ func TestRelate(t *testing.T) {
 }
 
 func TestExplain(t *testing.T) {
+	root := filepath.Join("..", "search", "testdata", "bundle")
+	exec, dbPath := indexedExecutor(t, root)
 	topK := 10
-	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	result := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
 		Op:     contractv1.OpExplain,
-		Path:   filepath.Join("..", "search", "testdata", "bundle"),
+		Path:   root,
+		DB:     dbPath,
 		Query:  "oauth",
 		Target: "oauth-token-rotation",
 		Mode:   contractv1.SearchHybrid,
@@ -161,11 +192,12 @@ func TestIngestAndReadFromDB(t *testing.T) {
 }
 
 func TestParseAndGraph(t *testing.T) {
-	exec := executor()
+	exec, dbPath := indexedExecutor(t, fixture())
 
-	bundleResult := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	bundleResult := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
 		Op:   contractv1.OpParse,
 		Path: fixture(),
+		DB:   dbPath,
 	}))
 	bundle, ok := bundleResult.(*contractv1.Bundle)
 	if !ok {
@@ -175,9 +207,10 @@ func TestParseAndGraph(t *testing.T) {
 		t.Fatalf("expected 5 concepts, got %d", len(bundle.Concepts))
 	}
 
-	graphResult := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	graphResult := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
 		Op:   contractv1.OpGraph,
 		Path: fixture(),
+		DB:   dbPath,
 	}))
 	graph, ok := graphResult.(contractv1.Graph)
 	if !ok {
@@ -192,12 +225,12 @@ func TestParseAndGraph(t *testing.T) {
 }
 
 func TestNavigationOperations(t *testing.T) {
-	exec := executor()
+	exec, dbPath := indexedExecutor(t, fixture())
 	ctx := context.Background()
 	path := fixture()
 
-	searchResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpSearch, Path: path, Query: "graph", Mode: contractv1.SearchHybrid,
+	searchResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpSearch, Path: path, DB: dbPath, Query: "graph", Mode: contractv1.SearchHybrid,
 	}))
 	response, ok := searchResult.(contractv1.SearchResponse)
 	if !ok {
@@ -210,8 +243,8 @@ func TestNavigationOperations(t *testing.T) {
 		t.Fatalf("unexpected top result: %+v", response.Hybrid[0])
 	}
 
-	listResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpList, Path: path, Types: []string{"Concept"},
+	listResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpList, Path: path, DB: dbPath, Types: []string{"Concept"},
 	}))
 	listResults, ok := listResult.([]contractv1.ListResult)
 	if !ok {
@@ -221,8 +254,8 @@ func TestNavigationOperations(t *testing.T) {
 		t.Fatalf("expected 3 concepts, got %d", len(listResults))
 	}
 
-	showResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpShow, Path: path, Target: "concepts/okf-bundle",
+	showResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpShow, Path: path, DB: dbPath, Target: "concepts/okf-bundle",
 	}))
 	show, ok := showResult.(*contractv1.ShowResult)
 	if !ok {
@@ -232,8 +265,8 @@ func TestNavigationOperations(t *testing.T) {
 		t.Fatalf("unexpected show id: %s", show.ID)
 	}
 
-	backlinksResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpBacklinks, Path: path, Target: "concepts/search-index",
+	backlinksResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpBacklinks, Path: path, DB: dbPath, Target: "concepts/search-index",
 	}))
 	backlinks, ok := backlinksResult.(*contractv1.BacklinksResult)
 	if !ok {
@@ -243,8 +276,8 @@ func TestNavigationOperations(t *testing.T) {
 		t.Fatalf("expected 1 backlink, got %d", len(backlinks.Backlinks))
 	}
 
-	pathResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpPath, Path: path, From: "concepts/okf-bundle", To: "tables/users",
+	pathResult := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpPath, Path: path, DB: dbPath, From: "concepts/okf-bundle", To: "tables/users",
 	}))
 	route, ok := pathResult.(*contractv1.PathResult)
 	if !ok {
@@ -256,43 +289,115 @@ func TestNavigationOperations(t *testing.T) {
 }
 
 func TestOperationErrors(t *testing.T) {
-	exec := executor()
+	exec, dbPath := indexedExecutor(t, fixture())
 	ctx := context.Background()
 	path := fixture()
 
-	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpShow, Path: path, Target: "missing",
+	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpShow, Path: path, DB: dbPath, Target: "missing",
 	})); err.Code != contractv1.ErrConceptNotFound {
 		t.Fatalf("expected CONCEPT_NOT_FOUND, got %s", err.Code)
 	}
 
-	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpPath, Path: path, From: "concepts/okf-bundle", To: "concepts/missing-type",
+	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpPath, Path: path, DB: dbPath, From: "concepts/okf-bundle", To: "concepts/missing-type",
 	})); err.Code != contractv1.ErrPathNotFound {
 		t.Fatalf("expected PATH_NOT_FOUND, got %s", err.Code)
 	}
 
-	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
+	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
 		Op: contractv1.OpParse,
 	})); err.Code != contractv1.ErrInvalidRequest {
 		t.Fatalf("expected INVALID_REQUEST, got %s", err.Code)
 	}
 
-	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OperationName("nope"), Path: path,
+	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OperationName("nope"), Path: path, DB: dbPath,
 	})); err.Code != contractv1.ErrInvalidRequest {
 		t.Fatalf("expected INVALID_REQUEST, got %s", err.Code)
 	}
 
-	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{NoDB: true,
-		Op: contractv1.OpParse, Path: filepath.Join("..", "does-not-exist"),
-	})); err.Code != contractv1.ErrInvalidRoot {
-		t.Fatalf("expected INVALID_ROOT, got %s", err.Code)
+	if err := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpParse, Path: filepath.Join("..", "does-not-exist"), DB: dbPath,
+	})); err.Code != contractv1.ErrBundleNotIndexed {
+		t.Fatalf("expected BUNDLE_NOT_INDEXED, got %s", err.Code)
+	}
+}
+
+func TestMissingDatabaseFailsReads(t *testing.T) {
+	exec := executor()
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "missing.db")
+	requests := []contractv1.OperationRequest{
+		{Op: contractv1.OpParse, Path: fixture(), DB: dbPath},
+		{Op: contractv1.OpSearch, Path: fixture(), DB: dbPath, Query: "graph"},
+		{Op: contractv1.OpShow, Path: fixture(), DB: dbPath, Target: "concepts/okf-bundle"},
+	}
+	for _, request := range requests {
+		failure := failureResult(t, exec.Execute(ctx, request))
+		if failure.Code != contractv1.ErrInvalidRequest {
+			t.Fatalf("%s: expected INVALID_REQUEST, got %s", request.Op, failure.Code)
+		}
+		if !strings.Contains(failure.Message, "database does not exist") {
+			t.Fatalf("%s: unexpected message %q", request.Op, failure.Message)
+		}
+		if _, err := os.Stat(dbPath); !os.IsNotExist(err) {
+			t.Fatalf("%s: read created database: %v", request.Op, err)
+		}
+	}
+}
+
+func TestNoDBFieldDoesNotSelectInMemoryMode(t *testing.T) {
+	ctx := context.Background()
+	exec, dbPath := indexedExecutor(t, fixture())
+
+	result := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		NoDB: true, Op: contractv1.OpParse, Path: fixture(), DB: dbPath,
+	}))
+	bundle, ok := result.(*contractv1.Bundle)
+	if !ok || len(bundle.Concepts) != 5 {
+		t.Fatalf("expected indexed bundle, got %T %+v", result, result)
+	}
+
+	missing := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		NoDB: true, Op: contractv1.OpParse, Path: fixture(),
+		DB: filepath.Join(t.TempDir(), "missing.db"),
+	}))
+	if missing.Code != contractv1.ErrInvalidRequest {
+		t.Fatalf("expected INVALID_REQUEST without a database, got %s", missing.Code)
+	}
+}
+
+func TestSearchIndexUnavailableReturnsRebuildHint(t *testing.T) {
+	ctx := context.Background()
+	exec, dbPath := indexedExecutor(t, fixture())
+	raw, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec("DELETE FROM search_tokens"); err != nil {
+		raw.Close()
+		t.Fatal(err)
+	}
+	raw.Close()
+
+	searchFailure := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpSearch, Path: fixture(), DB: dbPath, Query: "graph", Mode: contractv1.SearchFuzzy,
+	}))
+	if searchFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(searchFailure.Message, "weave rebuild") {
+		t.Fatalf("unexpected search failure: %+v", searchFailure)
+	}
+
+	explainFailure := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
+		Op: contractv1.OpExplain, Path: fixture(), DB: dbPath, Query: "graph", Mode: contractv1.SearchHybrid,
+	}))
+	if explainFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(explainFailure.Message, "weave rebuild") {
+		t.Fatalf("unexpected explain failure: %+v", explainFailure)
 	}
 }
 
 func TestVersion(t *testing.T) {
-	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{NoDB: true,
+	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{
 		Op: contractv1.OpVersion,
 	}))
 	version, ok := result.(contractv1.VersionInfo)

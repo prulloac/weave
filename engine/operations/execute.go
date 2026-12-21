@@ -83,24 +83,17 @@ var operationErrors = []contractv1.ErrorCode{
 	contractv1.ErrInternal,
 }
 
-// OpenFunc loads an engine for a bundle path.
-type OpenFunc func(ctx context.Context, path string) (*engine.Engine, error)
-
 // Executor dispatches transport-neutral operations.
 type Executor struct {
 	Version string
-	Open    OpenFunc
 	Options engine.Options
 	Warn    func(message string)
 }
 
-// New creates an executor with the default engine loader.
+// New creates an executor with the default options.
 func New(version string, options engine.Options) *Executor {
 	return &Executor{
 		Version: version,
-		Open: func(ctx context.Context, path string) (*engine.Engine, error) {
-			return engine.Open(ctx, path, options)
-		},
 		Options: options,
 	}
 }
@@ -169,16 +162,14 @@ func (e *Executor) Execute(ctx context.Context, request contractv1.OperationRequ
 
 	request = e.resolveReadPath(ctx, request)
 
-	if request.Op == contractv1.OpSearch && !request.NoDB && request.Rerank == "" {
+	if request.Op == contractv1.OpSearch && request.Rerank == "" {
 		switch request.Mode {
 		case "", contractv1.SearchFuzzy, contractv1.SearchHybrid:
-			if result, ok := e.searchPersistent(ctx, request); ok {
-				return result
-			}
+			return e.searchPersistent(ctx, request)
 		}
 	}
 	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchKeyword &&
-		!request.NoDB && request.Rerank == "" {
+		request.Rerank == "" {
 		return e.searchKeywordStore(ctx, request)
 	}
 	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchBM25 {
@@ -187,7 +178,7 @@ func (e *Executor) Execute(ctx context.Context, request contractv1.OperationRequ
 	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchSemantic {
 		return e.searchSemantic(ctx, request)
 	}
-	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchHybrid && !request.NoDB {
+	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchHybrid {
 		return e.searchHybridBM25(ctx, request)
 	}
 	if request.Op == contractv1.OpExplain {
@@ -198,7 +189,7 @@ func (e *Executor) Execute(ctx context.Context, request contractv1.OperationRequ
 		if mode == contractv1.SearchBM25 {
 			return e.explainBM25(ctx, request)
 		}
-		if mode == contractv1.SearchHybrid && !request.NoDB {
+		if mode == contractv1.SearchHybrid {
 			return e.explainHybridBM25(ctx, request)
 		}
 	}
@@ -240,22 +231,17 @@ func (e *Executor) extensionList(_ context.Context, request contractv1.Operation
 }
 
 func openFailure(request contractv1.OperationRequest, err error) any {
-	switch {
-	case errors.Is(err, sqlitestore.ErrBundleNotIndexed):
+	if errors.Is(err, sqlitestore.ErrBundleNotIndexed) {
 		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
-	case request.NoDB:
-		code, message := mapOpenError(err)
-		return failure(code, message, map[string]any{"path": request.Path})
-	default:
-		code, message := mapStorageError(err)
-		return failure(code, message, map[string]any{"path": request.Path})
 	}
+	code, message := mapStorageError(err)
+	return failure(code, message, map[string]any{"path": request.Path})
 }
 
 func (e *Executor) resolveReadPath(ctx context.Context, request contractv1.OperationRequest) contractv1.OperationRequest {
-	if request.NoDB || request.Path == "" {
+	if request.Path == "" {
 		return request
 	}
 	input := CanonicalSourceIdentity(request.Path)
@@ -279,18 +265,6 @@ func (e *Executor) openEngine(
 	ctx context.Context,
 	request contractv1.OperationRequest,
 ) (*engine.Engine, func(), error) {
-	if request.NoDB {
-		options := e.Options
-		if request.Op == contractv1.OpAudit {
-			options.Permissive = request.Permissive
-		}
-		eng, err := engine.Open(ctx, request.Path, options)
-		if err != nil {
-			return nil, func() {}, err
-		}
-		return eng, func() { _ = eng.Close() }, nil
-	}
-
 	dbPath, err := resolveDBPath(request.DB)
 	if err != nil {
 		return nil, func() {}, err

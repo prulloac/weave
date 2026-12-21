@@ -43,9 +43,16 @@ func multiFixture(t *testing.T) (string, string, []contractv1.SourceSpec) {
 
 func multiServer(t *testing.T, rootA string, sources []contractv1.SourceSpec) *mcp.Server {
 	t.Helper()
+	roots := []string{rootA}
+	for _, source := range sources {
+		if source.Path != rootA {
+			roots = append(roots, source.Path)
+		}
+	}
 	server, err := mcp.New(operations.New("test", engine.Options{}), mcp.Options{
 		Bundle:  rootA,
 		Sources: sources,
+		DB:      indexedDB(t, roots...),
 	})
 	if err != nil {
 		t.Fatalf("server: %v", err)

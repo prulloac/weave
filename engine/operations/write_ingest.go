@@ -15,11 +15,6 @@ import (
 )
 
 func (e *Executor) ingest(ctx context.Context, request contractv1.OperationRequest) any {
-	if request.NoDB {
-		return failure(contractv1.ErrInvalidRequest, "--no-db cannot be used with ingest or rebuild", map[string]any{
-			"op": request.Op,
-		})
-	}
 	if request.Strict && request.Permissive {
 		return failure(contractv1.ErrInvalidRequest, "--strict and --permissive are mutually exclusive", map[string]any{
 			"op": request.Op,

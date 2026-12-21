@@ -94,6 +94,9 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 	if options.Bundle == "" && len(options.Sources) == 0 {
 		return nil, fmt.Errorf("bundle is required")
 	}
+	if options.DB == "" {
+		return nil, fmt.Errorf("database is required; pass --db <file> or configure db")
+	}
 	topK := options.TopKDefault
 	if topK == 0 {
 		topK = 10
@@ -131,9 +134,6 @@ func New(executor *operations.Executor, options Options) (*Server, error) {
 		}
 	}
 	if options.AllowWrite {
-		if options.DB == "" {
-			return nil, fmt.Errorf("--allow-write requires --db")
-		}
 		if options.Workspace {
 			return nil, fmt.Errorf("--allow-write is not supported with --workspace")
 		}

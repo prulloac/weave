@@ -23,16 +23,14 @@ func (e *Executor) traversalOptions(ctx context.Context, request contractv1.Oper
 	if request.Source != nil && request.Source.SnapshotPath != "" {
 		root = request.Source.SnapshotPath
 	}
-	if request.DB != "" {
-		if dbPath, err := resolveDBPath(request.DB); err == nil {
-			if store, err := sqlitestore.OpenExisting(dbPath); err == nil {
-				if defaults, err := store.ListRelationDefaults(ctx, root); err == nil {
-					for _, kind := range defaults {
-						relations = append(relations, contractv1.RelationKind(kind))
-					}
+	if dbPath, err := resolveDBPath(request.DB); err == nil {
+		if store, err := sqlitestore.OpenExisting(dbPath); err == nil {
+			if defaults, err := store.ListRelationDefaults(ctx, root); err == nil {
+				for _, kind := range defaults {
+					relations = append(relations, contractv1.RelationKind(kind))
 				}
-				store.Close()
 			}
+			store.Close()
 		}
 	}
 	seen := make(map[contractv1.RelationKind]bool, len(relations))

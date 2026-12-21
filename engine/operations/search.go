@@ -11,9 +11,9 @@ import (
 	sqlitestore "github.com/prulloac/weave/storage/sqlite"
 )
 
-func (e *Executor) searchPersistent(ctx context.Context, request contractv1.OperationRequest) (any, bool) {
+func (e *Executor) searchPersistent(ctx context.Context, request contractv1.OperationRequest) any {
 	if err := validateFilters(request.Filters); err != nil {
-		return failure(contractv1.ErrInvalidRequest, err.Error(), nil), true
+		return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
 	}
 	topK := 10
 	if request.TopK != nil {
@@ -22,39 +22,41 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 	if topK < 1 || topK > 100 {
 		return failure(contractv1.ErrInvalidRequest, "top_k must be between 1 and 100", map[string]any{
 			"top_k": topK,
-		}), true
+		})
 	}
 	dbPath, err := resolveDBPath(request.DB)
 	if err != nil {
-		return failure(contractv1.ErrInvalidRequest, err.Error(), nil), true
+		return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
 	}
 	store, err := sqlitestore.OpenExisting(dbPath)
 	if err != nil {
 		code, message := mapStorageError(err)
-		return failure(code, message, map[string]any{"db": dbPath}), true
+		return failure(code, message, map[string]any{"db": dbPath})
 	}
 	defer store.Close()
 	indexed, err := store.HasBundle(ctx, request.Path)
 	if err != nil {
 		code, message := mapStorageError(err)
-		return failure(code, message, map[string]any{"path": request.Path}), true
+		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !indexed {
 		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
 			"path": request.Path,
-		}), true
+		})
 	}
 	if err := e.searchTokenizer(ctx, store, request, extensionTimeout(request)); err != nil {
-		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer}), true
+		return failure(extensionErrorCode(err), err.Error(), map[string]any{"tokenizer": request.Tokenizer})
 	}
 	limit := searchLimit(request, topK)
 	fuzzy, err := store.FuzzyHitsWithFilters(ctx, request.Path, request.Query, limit, request.Filters)
 	if err != nil {
 		if errors.Is(err, sqlitestore.ErrSearchIndexUnavailable) {
-			return nil, false
+			return failure(contractv1.ErrInvalidRequest,
+				"search index is unavailable; run: weave rebuild "+request.Path,
+				map[string]any{"path": request.Path})
 		}
 		code, message := mapStorageError(err)
-		return failure(code, message, map[string]any{"path": request.Path}), true
+		return failure(code, message, map[string]any{"path": request.Path})
 	}
 
 	explicitHybrid := request.Mode == contractv1.SearchHybrid
@@ -66,9 +68,9 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 		lexical, err := store.SearchBM25WithFilters(ctx, request.Path, request.Query, limit, request.Filters)
 		if err != nil {
 			if errors.Is(err, search.ErrInvalidTopK) {
-				return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"top_k": topK}), true
+				return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"top_k": topK})
 			}
-			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path}), true
+			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
 		}
 		response := contractv1.SearchResponse{
 			Query:   request.Query,
@@ -83,15 +85,15 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 		if err := e.applyScorerFromStore(ctx, request, store, &response); err != nil {
 			return failure(extensionErrorCode(err), err.Error(), map[string]any{
 				"scorer": request.Scorer,
-			}), true
+			})
 		}
-		return success(response), true
+		return success(response)
 	}
 
 	keyword, err := store.KeywordHitsWithFilters(ctx, request.Path, request.Query, limit, request.Filters)
 	if err != nil {
 		code, message := mapStorageError(err)
-		return failure(code, message, map[string]any{"path": request.Path}), true
+		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	response := contractv1.SearchResponse{
 		Query:   request.Query,
@@ -105,9 +107,9 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 	if err := e.applyScorerFromStore(ctx, request, store, &response); err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{
 			"scorer": request.Scorer,
-		}), true
+		})
 	}
-	return success(response), true
+	return success(response)
 }
 
 func (e *Executor) searchKeywordStore(ctx context.Context, request contractv1.OperationRequest) any {
@@ -186,11 +188,6 @@ func (e *Executor) searchKeywordStore(ctx context.Context, request contractv1.Op
 func (e *Executor) searchBM25(ctx context.Context, request contractv1.OperationRequest) any {
 	if err := validateFilters(request.Filters); err != nil {
 		return failure(contractv1.ErrInvalidRequest, err.Error(), nil)
-	}
-	if request.NoDB {
-		return failure(contractv1.ErrInvalidRequest, "bm25 requires persistent storage; remove --no-db", map[string]any{
-			"mode": request.Mode,
-		})
 	}
 	topK := 10
 	if request.TopK != nil {

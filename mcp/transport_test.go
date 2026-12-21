@@ -19,7 +19,7 @@ import (
 func stdioServer(t *testing.T, token string) *mcp.Transport {
 	t.Helper()
 	executor := operations.New("test", engine.Options{})
-	server, err := mcp.New(executor, mcp.Options{Bundle: fixture()})
+	server, err := mcp.New(executor, mcp.Options{Bundle: fixture(), DB: indexedDB(t, fixture())})
 	if err != nil {
 		t.Fatal(err)
 	}
