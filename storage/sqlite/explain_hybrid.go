@@ -12,12 +12,13 @@ import (
 type HybridExplanation struct {
 	Target  string
 	Rank    int
+	Keyword contractv1.ExplainKeyword
 	Lexical contractv1.ExplainLexical
 	Fuzzy   contractv1.ExplainFuzzy
 }
 
-// ExplainHybrid computes the hybrid top-K ranking once and reuses its lexical
-// and fuzzy data to explain the target document.
+// ExplainHybrid computes the hybrid top-K ranking once and reuses its keyword,
+// lexical and fuzzy data to explain the target document.
 func (s *Store) ExplainHybrid(
 	ctx context.Context,
 	root string,
@@ -37,6 +38,14 @@ func (s *Store) ExplainHybrid(
 	if effectiveTopK == 0 {
 		effectiveTopK = 10
 	}
+	keywordHits, err := s.KeywordHitsWithFilters(ctx, root, query, effectiveTopK, nil)
+	if err != nil {
+		return HybridExplanation{}, err
+	}
+	queryGroups, err := s.queryGroups(ctx, query)
+	if err != nil {
+		return HybridExplanation{}, err
+	}
 
 	queryTokens := search.Tokenize(query)
 	var data *fuzzyQueryData
@@ -52,7 +61,7 @@ func (s *Store) ExplainHybrid(
 		}
 	}
 
-	hybrid := search.HybridBM25(lexical, fuzzyHits, effectiveTopK)
+	hybrid := search.Hybrid(keywordHits, lexical, fuzzyHits, effectiveTopK)
 	resolvedTarget := target
 	rank := 0
 	if resolvedTarget == "" {
@@ -87,9 +96,14 @@ func (s *Store) ExplainHybrid(
 	if err != nil {
 		return HybridExplanation{Target: resolvedTarget}, err
 	}
+	keywordExplanation, err := s.explainKeywordFromGroups(ctx, root, queryGroups, resolvedTarget)
+	if err != nil {
+		return HybridExplanation{Target: resolvedTarget}, err
+	}
 	return HybridExplanation{
 		Target:  resolvedTarget,
 		Rank:    rank,
+		Keyword: keywordExplanation,
 		Lexical: lexicalExplanation.Lexical,
 		Fuzzy:   fuzzyExplanation,
 	}, nil

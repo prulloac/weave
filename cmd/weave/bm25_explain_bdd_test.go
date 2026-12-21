@@ -22,6 +22,16 @@ type bddBM25Explain struct {
 		FuzzyWeight   float64 `json:"fuzzy_weight"`
 		Total         float64 `json:"total"`
 	} `json:"hybrid"`
+	Keyword struct {
+		Score           float64  `json:"score"`
+		MatchedKeywords []string `json:"matched_keywords"`
+		Tokens          []struct {
+			QueryToken     string  `json:"query_token"`
+			MatchedKeyword string  `json:"matched_keyword"`
+			Match          string  `json:"match"`
+			Score          float64 `json:"score"`
+		} `json:"tokens"`
+	} `json:"keyword"`
 	Fuzzy struct {
 		Score float64 `json:"score"`
 	} `json:"fuzzy"`
@@ -212,10 +222,10 @@ func TestBM25ExplainBehavior(t *testing.T) {
 			!almostEqual(result.Fuzzy.Score, hit.FuzzyScore) {
 			t.Fatalf("component mismatch: explain=%+v search=%+v", result, hit)
 		}
-		if result.Hybrid.LexicalWeight != 0.5 || result.Hybrid.FuzzyWeight != 0.5 {
+		if result.Hybrid.KeywordWeight != 0.2 || result.Hybrid.LexicalWeight != 0.4 || result.Hybrid.FuzzyWeight != 0.4 {
 			t.Fatalf("unexpected weights: %+v", result.Hybrid)
 		}
-		want := math.Round((0.5*result.Lexical.Score+0.5*result.Fuzzy.Score)*10000) / 10000
+		want := math.Round((0.2*result.Keyword.Score+0.4*result.Lexical.Score+0.4*result.Fuzzy.Score)*10000) / 10000
 		if !almostEqual(result.Hybrid.Total, want) {
 			t.Fatalf("hybrid total=%f, want %f", result.Hybrid.Total, want)
 		}

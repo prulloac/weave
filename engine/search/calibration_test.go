@@ -15,15 +15,22 @@ import (
 )
 
 type calibration struct {
-	Version  int               `json:"version"`
-	Bundle   string            `json:"bundle"`
-	Baseline baseline          `json:"baseline"`
-	Cases    []calibrationCase `json:"cases"`
+	Version       int               `json:"version"`
+	Bundle        string            `json:"bundle"`
+	Baseline      baseline          `json:"baseline"`
+	HybridWeights hybridWeights     `json:"hybrid_weights"`
+	Cases         []calibrationCase `json:"cases"`
 }
 
 type baseline struct {
 	NDCG float64 `json:"ndcg@10"`
 	MRR  float64 `json:"mrr@10"`
+}
+
+type hybridWeights struct {
+	Keyword float64 `json:"keyword"`
+	Lexical float64 `json:"lexical"`
+	Fuzzy   float64 `json:"fuzzy"`
 }
 
 type calibrationCase struct {
@@ -47,6 +54,15 @@ func TestCalibration(t *testing.T) {
 	var spec calibration
 	if err := json.Unmarshal(data, &spec); err != nil {
 		t.Fatal(err)
+	}
+	if spec.HybridWeights.Keyword != search.HybridKeywordWeight ||
+		spec.HybridWeights.Lexical != search.HybridLexicalWeight ||
+		spec.HybridWeights.Fuzzy != search.HybridFuzzyWeight {
+		t.Fatalf("calibration weights %+v differ from hybrid constants %+v", spec.HybridWeights, hybridWeights{
+			Keyword: search.HybridKeywordWeight,
+			Lexical: search.HybridLexicalWeight,
+			Fuzzy:   search.HybridFuzzyWeight,
+		})
 	}
 
 	bundle, err := okf.ParseBundle(context.Background(), "testdata/"+spec.Bundle, okf.Options{})

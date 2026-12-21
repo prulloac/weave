@@ -179,7 +179,8 @@ func (e *Executor) Execute(ctx context.Context, request contractv1.OperationRequ
 	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchSemantic {
 		return e.searchSemantic(ctx, request)
 	}
-	if request.Op == contractv1.OpSearch && request.Mode == contractv1.SearchHybrid {
+	if request.Op == contractv1.OpSearch &&
+		(request.Mode == contractv1.SearchHybrid || request.Mode == "") {
 		return e.searchHybridBM25(ctx, request)
 	}
 	if request.Op == contractv1.OpExplain {

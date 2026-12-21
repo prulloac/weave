@@ -58,28 +58,24 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 
-	explicitHybrid := request.Mode == contractv1.SearchHybrid
 	mode := request.Mode
 	if mode == "" {
 		mode = contractv1.SearchHybrid
 	}
-	if explicitHybrid {
-		lexical, err := store.SearchBM25WithFilters(ctx, request.Path, request.Query, limit, request.Filters)
+	if mode == contractv1.SearchFuzzy {
+		keyword, err := store.KeywordHitsWithFilters(ctx, request.Path, request.Query, limit, request.Filters)
 		if err != nil {
-			if errors.Is(err, search.ErrInvalidTopK) {
-				return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"top_k": topK})
-			}
-			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
+			code, message := mapStorageError(err)
+			return failure(code, message, map[string]any{"path": request.Path})
 		}
 		response := contractv1.SearchResponse{
 			Query:   request.Query,
-			Mode:    contractv1.SearchHybrid,
+			Mode:    mode,
 			TopK:    topK,
 			Filters: request.Filters,
-			Keyword: []contractv1.KeywordHit{},
+			Keyword: keyword,
 			Fuzzy:   fuzzy,
-			Hybrid:  search.HybridBM25(lexical, fuzzy, limit),
-			Lexical: lexical,
+			Hybrid:  search.CombineHybrid(keyword, fuzzy, limit),
 		}
 		if err := e.applyScorerFromStore(ctx, request, store, &response); err != nil {
 			return failure(extensionErrorCode(err), err.Error(), map[string]any{
@@ -94,14 +90,22 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
+	lexical, err := store.SearchBM25WithFilters(ctx, request.Path, request.Query, limit, request.Filters)
+	if err != nil {
+		if errors.Is(err, search.ErrInvalidTopK) {
+			return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"top_k": topK})
+		}
+		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
+	}
 	response := contractv1.SearchResponse{
 		Query:   request.Query,
-		Mode:    mode,
+		Mode:    contractv1.SearchHybrid,
 		TopK:    topK,
 		Filters: request.Filters,
 		Keyword: keyword,
 		Fuzzy:   fuzzy,
-		Hybrid:  search.CombineHybrid(keyword, fuzzy, limit),
+		Hybrid:  search.Hybrid(keyword, lexical, fuzzy, limit),
+		Lexical: lexical,
 	}
 	if err := e.applyScorerFromStore(ctx, request, store, &response); err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{
@@ -284,19 +288,12 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 			"path": request.Path,
 		})
 	}
-	eng, err := e.loadCachedEngine(ctx, store, dbPath, root, request)
+
+	limit := searchLimit(request, topK)
+	keyword, err := store.KeywordHitsWithFilters(ctx, root, request.Query, limit, request.Filters)
 	if err != nil {
 		code, message := mapStorageError(err)
 		return failure(code, message, map[string]any{"path": request.Path})
-	}
-
-	limit := searchLimit(request, topK)
-	fuzzyResponse, err := eng.SearchWithFilters(request.Query, contractv1.SearchFuzzy, limit, request.Filters)
-	if err != nil {
-		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{
-			"query": request.Query,
-			"top_k": topK,
-		})
 	}
 	lexical, err := store.SearchBM25WithFilters(ctx, root, request.Query, limit, request.Filters)
 	if err != nil {
@@ -305,14 +302,24 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 		}
 		return failure(contractv1.ErrInvalidRequest, err.Error(), map[string]any{"path": request.Path})
 	}
-	hybrid := search.HybridBM25(lexical, fuzzyResponse.Fuzzy, limit)
+	fuzzy, err := store.FuzzyHitsWithFilters(ctx, root, request.Query, limit, request.Filters)
+	if err != nil {
+		if errors.Is(err, sqlitestore.ErrSearchIndexUnavailable) {
+			return failure(contractv1.ErrInvalidRequest,
+				"search index is unavailable; run: weave rebuild "+request.Path,
+				map[string]any{"path": request.Path})
+		}
+		code, message := mapStorageError(err)
+		return failure(code, message, map[string]any{"path": request.Path})
+	}
+	hybrid := search.Hybrid(keyword, lexical, fuzzy, limit)
 	response := contractv1.SearchResponse{
 		Query:   request.Query,
 		Mode:    contractv1.SearchHybrid,
 		TopK:    topK,
 		Filters: request.Filters,
-		Keyword: []contractv1.KeywordHit{},
-		Fuzzy:   fuzzyResponse.Fuzzy,
+		Keyword: keyword,
+		Fuzzy:   fuzzy,
 		Hybrid:  hybrid,
 		Lexical: lexical,
 	}
@@ -321,7 +328,7 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 			"extension": request.Rerank,
 		})
 	}
-	if err := e.applyScorer(ctx, request, eng, &response); err != nil {
+	if err := e.applyScorerFromStore(ctx, request, store, &response); err != nil {
 		return failure(extensionErrorCode(err), err.Error(), map[string]any{
 			"scorer": request.Scorer,
 		})

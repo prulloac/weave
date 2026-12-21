@@ -3,17 +3,16 @@
 // The in-memory read cache stores only loaded *engine.Engine read models built
 // from committed SQLite snapshots. Cached paths are openEngine-based bundle
 // reads (parse, graph, list, show, backlinks, path, audit, relate, fuzzy
-// explain and rerank search), searchHybridBM25, semantic metadata lookup,
-// applyScorerFromStore and export bundle loading. Every hit validates the
-// current SQLite generation, schema/derived marker and tokenizer identity
-// before serving; own writes invalidate affected roots and generation bumps
-// make external commits visible.
+// explain and rerank search), semantic metadata lookup, applyScorerFromStore
+// and export bundle loading. Every hit validates the current SQLite generation,
+// schema/derived marker and tokenizer identity before serving; own writes
+// invalidate affected roots and generation bumps make external commits visible.
 //
 // Persistent search fast paths (searchPersistent, searchKeywordStore,
-// searchBM25, explainBM25, explainHybridBM25), embedding and extension-data
-// queries, write preconditions and dry-run validation remain direct SQLite
-// queries and are not cached. Query responses and per-request decrypted
-// projections are never cached.
+// searchBM25, searchHybridBM25, explainBM25, explainHybridBM25), embedding and
+// extension-data queries, write preconditions and dry-run validation remain
+// direct SQLite queries and are not cached. Query responses and per-request
+// decrypted projections are never cached.
 package operations
 
 import (

@@ -140,7 +140,11 @@ func (e *Executor) explainPersistent(
 		}
 		return failure(contractv1.ErrInvalidRequest, err.Error(), details)
 	}
-	total := search.RoundScore(keywordWeightForExplain*explanation.Lexical.Score + fuzzyWeightForExplain*explanation.Fuzzy.Score)
+	total := search.RoundScore(
+		search.HybridKeywordWeight*explanation.Keyword.Score +
+			search.HybridLexicalWeight*explanation.Lexical.Score +
+			search.HybridFuzzyWeight*explanation.Fuzzy.Score,
+	)
 	result := contractv1.ExplainResult{
 		Query: request.Query,
 		Mode:  contractv1.SearchHybrid,
@@ -149,14 +153,15 @@ func (e *Executor) explainPersistent(
 		Rank:  explanation.Rank,
 		Found: true,
 		Keyword: contractv1.ExplainKeyword{
-			MatchedKeywords: []string{},
-			Tokens:          []contractv1.ExplainKeywordToken{},
+			Score:           explanation.Keyword.Score,
+			MatchedKeywords: explanation.Keyword.MatchedKeywords,
+			Tokens:          explanation.Keyword.Tokens,
 		},
 		Fuzzy: explanation.Fuzzy,
 		Hybrid: contractv1.ExplainHybrid{
-			KeywordWeight: 0,
-			LexicalWeight: keywordWeightForExplain,
-			FuzzyWeight:   fuzzyWeightForExplain,
+			KeywordWeight: search.HybridKeywordWeight,
+			LexicalWeight: search.HybridLexicalWeight,
+			FuzzyWeight:   search.HybridFuzzyWeight,
 			Total:         total,
 		},
 		Lexical: &explanation.Lexical,
@@ -166,8 +171,3 @@ func (e *Executor) explainPersistent(
 	}
 	return success(result)
 }
-
-const (
-	keywordWeightForExplain = 0.50
-	fuzzyWeightForExplain   = 0.50
-)

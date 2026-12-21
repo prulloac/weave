@@ -8,10 +8,17 @@ import (
 )
 
 type bddHybridResponse struct {
-	Query  string         `json:"query"`
-	Mode   string         `json:"mode"`
-	TopK   int            `json:"top_k"`
-	Hybrid []bddHybridHit `json:"hybrid"`
+	Query   string          `json:"query"`
+	Mode    string          `json:"mode"`
+	TopK    int             `json:"top_k"`
+	Keyword []bddKeywordHit `json:"keyword"`
+	Hybrid  []bddHybridHit  `json:"hybrid"`
+	Lexical []bddLexicalHit `json:"lexical"`
+}
+
+type bddKeywordHit struct {
+	ID    string  `json:"id"`
+	Score float64 `json:"score"`
 }
 
 type bddHybridHit struct {
@@ -43,7 +50,7 @@ func runHybrid(t *testing.T, bundle, query string, extra ...string) bddHybridRes
 }
 
 func TestBM25CalibrationBehavior(t *testing.T) {
-	t.Run("persistent hybrid uses normalized BM25 plus fuzzy", func(t *testing.T) {
+	t.Run("persistent hybrid blends keyword, normalized BM25 and fuzzy", func(t *testing.T) {
 		bundle := bm25Fixture()
 		ingestBM25(t, bundle)
 
@@ -59,16 +66,34 @@ func TestBM25CalibrationBehavior(t *testing.T) {
 			if hit.LexicalScore > 0 {
 				hasLexical = true
 			}
-			want := math.Round((0.5*hit.LexicalScore+0.5*hit.FuzzyScore)*10000) / 10000
+			want := math.Round((0.2*hit.KeywordScore+0.4*hit.LexicalScore+0.4*hit.FuzzyScore)*10000) / 10000
 			if !almostEqual(hit.TotalScore, want) {
 				t.Fatalf("total=%f, want %f for %+v", hit.TotalScore, want, hit)
-			}
-			if hit.KeywordScore != 0 {
-				t.Fatalf("persistent hybrid should not use keyword scores: %+v", hit)
 			}
 		}
 		if !hasLexical {
 			t.Fatalf("expected at least one lexical contribution: %+v", response.Hybrid)
+		}
+
+		keywordResponse := runHybrid(t, bundle, "alpha")
+		if len(keywordResponse.Keyword) == 0 {
+			t.Fatal("expected hybrid search keyword evidence")
+		}
+		keywordScores := make(map[string]float64, len(keywordResponse.Keyword))
+		for _, hit := range keywordResponse.Keyword {
+			keywordScores[hit.ID] = hit.Score
+		}
+		hasKeyword := false
+		for _, hit := range keywordResponse.Hybrid {
+			if want, ok := keywordScores[hit.ID]; ok {
+				hasKeyword = true
+				if !almostEqual(hit.KeywordScore, want) {
+					t.Fatalf("keyword score for %s = %f, want %f", hit.ID, hit.KeywordScore, want)
+				}
+			}
+		}
+		if !hasKeyword {
+			t.Fatalf("expected a keyword component in hybrid results: %+v", keywordResponse.Hybrid)
 		}
 	})
 

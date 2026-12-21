@@ -15,11 +15,12 @@ import (
 )
 
 type bm25Calibration struct {
-	Bundle         string     `json:"bundle"`
-	BM25Baseline   baseline   `json:"bm25_baseline"`
-	BM25Cases      []bm25Case `json:"bm25_cases"`
-	HybridBaseline baseline   `json:"hybrid_baseline"`
-	HybridCases    []bm25Case `json:"hybrid_cases"`
+	Bundle         string        `json:"bundle"`
+	BM25Baseline   baseline      `json:"bm25_baseline"`
+	BM25Cases      []bm25Case    `json:"bm25_cases"`
+	HybridBaseline baseline      `json:"hybrid_baseline"`
+	HybridCases    []bm25Case    `json:"hybrid_cases"`
+	HybridWeights  hybridWeights `json:"hybrid_weights"`
 }
 
 type bm25Case struct {
@@ -52,7 +53,6 @@ func TestBM25Calibration(t *testing.T) {
 	if _, err := store.Ingest(ctx, bundle, sqlitestore.IngestOptions{Mode: "permissive"}); err != nil {
 		t.Fatal(err)
 	}
-	index := search.Build(bundle, graph.Build(bundle))
 
 	bm25NDCG, bm25MRR := measureBM25(t, store, bundle.Root, spec.BM25Cases)
 	t.Logf("bm25 calibration: ndcg=%.4f mrr=%.4f", bm25NDCG, bm25MRR)
@@ -63,7 +63,7 @@ func TestBM25Calibration(t *testing.T) {
 		t.Fatalf("bm25 mrr %.4f below baseline %.4f", bm25MRR, spec.BM25Baseline.MRR)
 	}
 
-	hybridNDCG, hybridMRR := measureHybrid(t, store, index, bundle.Root, spec.HybridCases)
+	hybridNDCG, hybridMRR := measureHybrid(t, store, bundle.Root, spec.HybridCases)
 	t.Logf("hybrid calibration: ndcg=%.4f mrr=%.4f", hybridNDCG, hybridMRR)
 	if hybridNDCG < spec.HybridBaseline.NDCG {
 		t.Fatalf("hybrid ndcg %.4f below baseline %.4f", hybridNDCG, spec.HybridBaseline.NDCG)
@@ -149,7 +149,6 @@ func measureBM25(
 func measureHybrid(
 	t *testing.T,
 	store *sqlitestore.Store,
-	index *search.Index,
 	root string,
 	cases []bm25Case,
 ) (float64, float64) {
@@ -158,15 +157,19 @@ func measureHybrid(
 	for _, testCase := range cases {
 		testCase := testCase
 		t.Run("hybrid/"+testCase.Name, func(t *testing.T) {
+			keyword, err := store.KeywordHits(context.Background(), root, testCase.Query, testCase.TopK)
+			if err != nil {
+				t.Fatal(err)
+			}
 			lexical, err := store.SearchBM25(context.Background(), root, testCase.Query, testCase.TopK)
 			if err != nil {
 				t.Fatal(err)
 			}
-			fuzzyResponse, err := search.Search(index, testCase.Query, contractv1.SearchFuzzy, testCase.TopK)
+			fuzzy, err := store.FuzzyHits(context.Background(), root, testCase.Query, testCase.TopK)
 			if err != nil {
 				t.Fatal(err)
 			}
-			hybrid := search.HybridBM25(lexical, fuzzyResponse.Fuzzy, testCase.TopK)
+			hybrid := search.Hybrid(keyword, lexical, fuzzy, testCase.TopK)
 			ranked := hybridIDs(hybrid)
 			metrics := caseMetrics(t, ranked, testCase)
 			totalNDCG += metrics.ndcg

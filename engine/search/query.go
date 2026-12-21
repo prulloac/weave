@@ -16,9 +16,12 @@ const (
 	fieldThreshold = 0.05
 	keywordExact   = 1.0
 	keywordPrefix  = 0.75
-	keywordWeight  = 0.50
-	fuzzyWeight    = 0.50
-	fieldWeightSum = 1.90
+	// legacyKeywordWeight and legacyFuzzyWeight preserve the auxiliary hybrid
+	// list returned by explicit keyword and fuzzy modes; hybrid/default mode
+	// uses the calibrated weights in hybrid_bm25.go.
+	legacyKeywordWeight = 0.50
+	legacyFuzzyWeight   = 0.50
+	fieldWeightSum      = 1.90
 
 	// FuzzyThreshold is the minimum token similarity for a fuzzy candidate.
 	FuzzyThreshold = fuzzyThreshold
@@ -120,7 +123,11 @@ func SearchWithFiltersAndKeywordGroups(
 	fuzzyHits := fuzzySearch(index, tokens, topK, filterSet)
 	response.Keyword = keywordHits
 	response.Fuzzy = fuzzyHits
-	response.Hybrid = hybridSearch(index, keywordHits, fuzzyHits, topK)
+	if mode == contractv1.SearchHybrid {
+		response.Hybrid = Hybrid(keywordHits, nil, fuzzyHits, topK)
+	} else {
+		response.Hybrid = legacyHybridSearch(index, keywordHits, fuzzyHits, topK)
+	}
 	return response, nil
 }
 
@@ -360,7 +367,7 @@ func fuzzyCandidates(index *Index, field contractv1.SearchField, queryToken stri
 	return candidates
 }
 
-func hybridSearch(
+func legacyHybridSearch(
 	index *Index,
 	keywordHits []contractv1.KeywordHit,
 	fuzzyHits []contractv1.FuzzyHit,
@@ -405,7 +412,7 @@ func hybridSearch(
 			Type:            document.Type,
 			KeywordScore:    keywordScore,
 			FuzzyScore:      fuzzyScore,
-			TotalScore:      RoundScore(keywordWeight*keywordScore + fuzzyWeight*fuzzyScore),
+			TotalScore:      RoundScore(legacyKeywordWeight*keywordScore + legacyFuzzyWeight*fuzzyScore),
 			MatchedKeywords: []string{},
 			MatchedFields:   []contractv1.SearchField{},
 		}
@@ -447,7 +454,9 @@ func Snippet(body string, terms []string) *string {
 	return snippet(body, terms)
 }
 
-// CombineHybrid merges keyword and fuzzy hits using the v1 0.5/0.5 formula.
+// CombineHybrid merges keyword and fuzzy hits for the auxiliary hybrid list of
+// explicit keyword/fuzzy modes using the legacy 0.5/0.5 formula. Hybrid and
+// default search use Hybrid instead.
 func CombineHybrid(
 	keywordHits []contractv1.KeywordHit,
 	fuzzyHits []contractv1.FuzzyHit,
@@ -490,7 +499,7 @@ func CombineHybrid(
 			Type:            identity.kind,
 			KeywordScore:    keywordScore,
 			FuzzyScore:      fuzzyScore,
-			TotalScore:      RoundScore(keywordWeight*keywordScore + fuzzyWeight*fuzzyScore),
+			TotalScore:      RoundScore(legacyKeywordWeight*keywordScore + legacyFuzzyWeight*fuzzyScore),
 			MatchedKeywords: []string{},
 			MatchedFields:   []contractv1.SearchField{},
 		}

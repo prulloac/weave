@@ -182,8 +182,13 @@ func TestExplainBehavior(t *testing.T) {
 			t.Fatalf("rank=%d, want %d", result.Rank, want)
 		}
 
-		if len(search.Keyword) != 0 || result.Keyword.Score != 0 {
-			t.Fatalf("persistent hybrid must not use keyword scores: search=%+v explain=%+v", search.Keyword, result.Keyword)
+		keyword, ok := keywordHit(search, "concepts/oauth")
+		if !ok {
+			t.Fatal("search keyword hit missing")
+		}
+		if !almostEqual(result.Keyword.Score, keyword.Score) ||
+			!reflect.DeepEqual(result.Keyword.MatchedKeywords, keyword.MatchedKeywords) {
+			t.Fatalf("keyword evidence mismatch: search=%+v explain=%+v", keyword, result.Keyword)
 		}
 		fuzzy, ok := fuzzyHit(search, "concepts/oauth")
 		if !ok {
@@ -213,7 +218,7 @@ func TestExplainBehavior(t *testing.T) {
 		if !almostEqual(result.Hybrid.Total, hybrid.TotalScore) {
 			t.Fatalf("hybrid total=%f, want %f", result.Hybrid.Total, hybrid.TotalScore)
 		}
-		if result.Hybrid.KeywordWeight != 0 || result.Hybrid.LexicalWeight != 0.5 || result.Hybrid.FuzzyWeight != 0.5 {
+		if result.Hybrid.KeywordWeight != 0.2 || result.Hybrid.LexicalWeight != 0.4 || result.Hybrid.FuzzyWeight != 0.4 {
 			t.Fatalf("unexpected hybrid weights: %+v", result.Hybrid)
 		}
 	})
@@ -316,27 +321,32 @@ func TestExplainBehavior(t *testing.T) {
 	t.Run("known id outside top-K reports rank zero", func(t *testing.T) {
 		path := explainFixture()
 		search := runSearchJSON(t, path, "token", "hybrid", 10)
-		if hybridRank(search, "concepts/oauth") <= 1 {
-			t.Fatalf("fixture must rank oauth below the first hybrid result: %v", search.Hybrid)
+		topOne := runSearchJSON(t, path, "token", "hybrid", 1)
+		if hybridRank(topOne, "concepts/token") != 0 {
+			t.Fatalf("fixture must exclude token from top-1 hybrid results: %v", topOne.Hybrid)
 		}
-		fuzzy, ok := fuzzyHit(search, "concepts/oauth")
+		keyword, ok := keywordHit(search, "concepts/token")
+		if !ok {
+			t.Fatal("search keyword hit missing")
+		}
+		fuzzy, ok := fuzzyHit(search, "concepts/token")
 		if !ok {
 			t.Fatal("search fuzzy hit missing")
 		}
-		hybrid, ok := hybridHit(search, "concepts/oauth")
+		hybrid, ok := hybridHit(search, "concepts/token")
 		if !ok {
 			t.Fatal("search hybrid hit missing")
 		}
 
 		code, _, result := runExplainJSON(t,
-			path, "token", "--id", "concepts/oauth", "--top-k", "1", "--json")
+			path, "token", "--id", "concepts/token", "--top-k", "1", "--json")
 		if code != 0 {
 			t.Fatalf("expected exit 0, got %d", code)
 		}
 		if !result.Found || result.Rank != 0 {
 			t.Fatalf("expected found=true rank=0, got found=%t rank=%d", result.Found, result.Rank)
 		}
-		if result.Keyword.Score != 0 ||
+		if !almostEqual(result.Keyword.Score, keyword.Score) ||
 			!almostEqual(result.Fuzzy.Score, fuzzy.Score) ||
 			!almostEqual(result.Hybrid.Total, hybrid.TotalScore) {
 			t.Fatalf("outside-top-K scores do not match search: %+v", result)
