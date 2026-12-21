@@ -85,14 +85,17 @@ Executable coverage: `TestTokenizerLanguageHintOmitted`.
 
 Executable coverage: `TestTokenizerProtocol`, `TestTokenizerTimeout`.
 
-## Scenario: --no-db search falls back
+## Scenario: removed `--no-db` is rejected
 
-- Given a tokenizer that fails
+- Given a tokenizer would be selected for search
 - When I run `weave search --no-db --tokenizer <name>`
-- Then the search uses the built-in tokenizer
-- And one warning is emitted
+- Then the command exits `2`
+- And the error reports `INVALID_REQUEST`
+- And the message says `--no-db was removed` and names SQLite
 
-Executable coverage: `TestTokenizerNoDB`, `TestTokenizerNoDBFallback`.
+Tokenization always applies to the persisted SQLite index; there is no transient fallback.
+
+Executable coverage: `TestNoDBFlagRejectedAcrossCommands`.
 
 ## Scenario: privacy applies before tokenization
 

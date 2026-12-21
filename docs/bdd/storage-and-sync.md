@@ -1,13 +1,15 @@
 # BDD: SQLite Storage Foundation
 
-Human-readable behavior cases for the persistent storage foundation.
+Human-readable behavior cases for the mandatory SQLite storage foundation.
 
 **Spec reference:** [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md)
-**Go tests:** `cmd/weave/storage_bdd_test.go`
+**Go tests:** `cmd/weave/storage_bdd_test.go`, `storage/sqlite/schema_v14_test.go`,
+`storage/sqlite/schema_v13_test.go`, `engine/operations/operations_test.go`
 
 Incremental `sync` and watch mode are out of scope for this slice.
 
-All scenarios use `--strict`; permissive mode is covered by its own BDD suite.
+All scenarios use `--strict`; permissive mode is covered by its own BDD suite. Every knowledge read
+and write uses SQLite; there is no transient or in-memory mode.
 
 ---
 
@@ -41,9 +43,9 @@ As a knowledge worker, I want my bundle indexed once so that reads do not repars
 
 ---
 
-## Feature: Persistence Is On by Default
+## Feature: SQLite Is Mandatory
 
-As a CLI user, I want reads to use the database unless I explicitly opt out.
+As a CLI user, I want every read to use the database so that reads never reparse Markdown.
 
 ### Scenario: A read uses the database after the sources are removed
 
@@ -54,12 +56,15 @@ As a CLI user, I want reads to use the database unless I explicitly opt out.
 - **And** the result still contains three concepts
 - **And** the command does not reparse Markdown sources
 
-### Scenario: `--no-db` uses the transient in-memory parser
+### Scenario: Removed `--no-db` is rejected with migration guidance
 
-- **Given** a bundle that has not been ingested
 - **When** I run `weave parse <bundle> --no-db --json`
-- **Then** the process exits `0`
-- **And** the default database is not created
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** the message says `--no-db was removed` and names SQLite and `weave ingest`
+- **And** no database is opened or created
+
+Executable coverage: `TestNoDBFlagRejectedAcrossCommands`, `TestStorageBehavior`.
 
 ### Scenario: `--db` overrides the default path
 
@@ -71,12 +76,13 @@ As a CLI user, I want reads to use the database unless I explicitly opt out.
 - **When** I run `weave parse <bundle> --db <custom> --json`
 - **Then** the result contains three concepts
 
-### Scenario: Database-backed reads match in-memory reads
+### Scenario: Rebuild preserves database-backed search results
 
 - **Given** a bundle ingested into the default database
 - **When** I run `weave search <bundle> alpha --json`
-- **And** I run `weave search <bundle> alpha --no-db --json`
-- **Then** both results are identical
+- **And** I run `weave rebuild <bundle> --strict --json`
+- **And** I run `weave search <bundle> alpha --json` again
+- **Then** both search responses are identical
 
 ---
 
@@ -106,6 +112,60 @@ As a user with several projects, I want one index database without projects over
 
 ---
 
+## Feature: Schema Migration and Derived Index
+
+### Scenario: New databases use schema v14 and the current derived-index marker
+
+- **Given** a new SQLite database
+- **Then** `PRAGMA user_version` is `14`
+- **When** I ingest a bundle
+- **Then** its `derived_index_version` equals the current derived-index version
+
+Executable coverage: `TestSchemaV14DerivedIndexMarkerColumn`.
+
+### Scenario: Migrated v13 databases require a rebuild before serving
+
+- **Given** a schema v13 database containing an indexed bundle
+- **When** the current binary opens it
+- **Then** the schema migrates to v14
+- **And** the existing bundle records `derived_index_version` `0`
+- **And** bundle reads fail with an incomplete derived-index error naming the bundle and `weave rebuild`
+- **When** I run `weave rebuild <bundle> --strict`
+- **Then** the marker is current and reads return the bundle
+
+Executable coverage: `TestMigrateV13ToV14MarksBundlesIncomplete`,
+`TestSchemaV13DropsVocabularyAndAddsIndexes`, `TestSchemaV12OriginMigration`.
+
+### Scenario: Every write path sets the current derived-index marker
+
+- **Given** an indexed bundle whose marker was reset to `0`
+- **When** `ingest`, `rebuild`, `sync` or inline `store` writes the bundle
+- **Then** the bundle records the current derived-index version
+- **And** the completeness check succeeds
+
+Executable coverage: `TestDerivedIndexWritePathsSetMarker`.
+
+### Scenario: Incomplete derived indexes fail reads with a rebuild hint
+
+- **Given** an indexed bundle whose derived-index marker is outdated
+- **When** I run search or explain against it
+- **Then** the failure reports `INVALID_REQUEST` naming the bundle and `weave rebuild`
+- **And** no in-memory or transient search fallback runs
+
+Executable coverage: `TestSearchIndexUnavailableReturnsRebuildHint`,
+`TestDerivedIndexIncompleteRejectsReads`.
+
+### Scenario: Newer database schema versions are refused
+
+- **Given** a database whose schema version is newer than the binary supports
+- **When** the binary opens it
+- **Then** it fails with an unsupported database schema version error
+- **And** it does not downgrade or rewrite the database
+
+Executable coverage: `TestSchemaV12OriginMigration`.
+
+---
+
 ## Feature: Explicit Persistence Errors
 
 ### Scenario: Missing database is a usage error
@@ -114,6 +174,9 @@ As a user with several projects, I want one index database without projects over
 - **When** I run `weave parse <bundle> --db <missing> --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** no database file is created
+
+Executable coverage: `TestStorageBehavior`, `TestMissingDatabaseFailsReads`.
 
 ### Scenario: Unindexed bundle is reported explicitly
 
@@ -123,17 +186,24 @@ As a user with several projects, I want one index database without projects over
 - **Then** the process exits `1`
 - **And** the failure envelope reports `BUNDLE_NOT_INDEXED`
 
-### Scenario: `--db` and `--no-db` are mutually exclusive
+### Scenario: `--no-db` is rejected even with `--db`
 
+- **Given** a custom database path
 - **When** I run `weave parse <bundle> --db <file> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestStorageBehavior`.
 
 ### Scenario: Ingest rejects `--no-db`
 
 - **When** I run `weave ingest <bundle> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestStorageBehavior`.
 
 ### Scenario: Invalid root is rejected
 

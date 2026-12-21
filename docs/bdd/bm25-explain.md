@@ -38,11 +38,22 @@ Human-readable behavior cases for lexical and persistent-hybrid explanations.
 - **When** I run BM25 explain with an empty query
 - **Then** the process exits `1`
 
-### Scenario: BM25 explain requires persistence
+### Scenario: Removed `--no-db` is rejected for BM25 explain
 
-- **When** I run BM25 explain with `--no-db`
+- **When** I run `weave explain <bundle> alpha --mode bm25 --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestBM25ExplainBehavior`, `TestNoDBFlagRejectedAcrossCommands`.
+
+### Scenario: Outdated derived indexes fail explain with a rebuild hint
+
+- **Given** an indexed bundle whose derived-index marker is outdated
+- **When** I run explain in bm25 or hybrid mode
+- **Then** the failure reports `INVALID_REQUEST` naming `weave rebuild`
+
+Executable coverage: `TestSearchIndexUnavailableReturnsRebuildHint`.
 
 ### Scenario: BM25 explain is deterministic
 

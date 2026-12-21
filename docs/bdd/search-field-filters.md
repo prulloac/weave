@@ -50,13 +50,14 @@ Executable coverage: `TestSearchFilterUnknownField`, `TestSearchFilterEmptyValue
 
 Executable coverage: `TestSearchFiltersBeforeTopK`.
 
-## Scenario: filters work without a database
+## Scenario: filters work on the persistent SQLite index
 
-- When I run `weave search <bundle> "storage" --where type:Concept --no-db --json`
+- Given the fixture bundle is ingested permissively into a SQLite database
+- When I run `weave search <bundle> "storage" --where type:Concept --json`
 - Then every returned hit has `type: Concept`
-- And the output shape matches the persistent run
+- And the output shape matches the unfiltered run apart from the filter list
 
-Executable coverage: `TestSearchFiltersNoDatabase`.
+Executable coverage: `TestSearchFiltersPersistent`.
 
 ## Scenario: output lists only the filters that were applied
 

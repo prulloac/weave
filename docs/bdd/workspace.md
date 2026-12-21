@@ -110,8 +110,8 @@ client-provided path.
 
 ### Scenario: MCP serves the workspace
 
-- **Given** `weave mcp --workspace .`
-- **When** the server starts
+- **Given** a workspace manifest and its SQLite index (or an explicit `--db` override)
+- **When** `weave mcp --workspace <dir>` starts
 - **Then** tools read the active sources
 - **And** the advertised tools are unchanged
 
@@ -207,11 +207,12 @@ client-provided path.
 
 ---
 
-## Feature: Ephemeral Mode Parity
+## Feature: Bundle and Source Flag Parity
 
 ### Scenario: Bundle and source flags keep working
 
-- **When** I run `weave mcp --bundle a --source b=/notes/b`
+- **Given** an indexed SQLite database
+- **When** I run `weave mcp --bundle a --source b=/notes/b --db <file>`
 - **Then** behavior matches the multi-bundle contract
 - **And** no manifest or registry is created
 

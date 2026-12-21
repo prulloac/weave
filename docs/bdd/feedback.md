@@ -45,9 +45,12 @@ Human-readable behavior cases for quiet, verbose, progress and ASCII output.
 
 - **When** I run a command with `--verbose`
 - **Then** stderr names the bundle
-- **And** names the database or `--no-db`
+- **And** names the database path
 - **And** names the cache state
 - **And** prints elapsed time
+- **And** does not mention the removed `--no-db` flag or a disabled database
+
+Executable coverage: `TestVerboseShowsPathsAndTiming`.
 
 ### Scenario: Sources are listed
 

@@ -185,12 +185,16 @@ These scenarios run in `weave-docs`; they are not part of `cmd/docs-lint`.
 
 ### Scenario: MCP stdio serves the same operations
 
-- **Given** the built binary started with `mcp --stdio`
+- **Given** the built binary started with `mcp --bundle <path> --db <file> --stdio` over an
+  ingested database
 - **When** the client sends `initialize`, `tools/list` and `weave_search`
 - **Then** the responses use the MCP protocol
 - **And** encrypted fields are redacted by default
 - **When** `resources/list` is called
 - **Then** the bundle resources are returned
+- **When** the binary starts `mcp --bundle <path> --stdio` without `--db` or configured database
+- **Then** it exits `2` with `INVALID_REQUEST`
+- **And** it does not fall back to an in-memory server
 
 ### Scenario: A smoke step failure is diagnostic
 

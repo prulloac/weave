@@ -25,12 +25,17 @@ BM25 explain evidence is a follow-up explain slice.
 - **When** I run the same hybrid search twice
 - **Then** the hybrid result lists are identical
 
-### Scenario: `--no-db` keeps the legacy hybrid fallback
+### Scenario: Removed `--no-db` is rejected for hybrid search
 
 - **Given** a bundle that has not been indexed
 - **When** I run `weave search <bundle> alpha --mode hybrid --no-db --json`
-- **Then** the search succeeds
-- **And** hybrid hits use keyword and fuzzy scores, with `lexical_score` absent or zero
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestNoDBFlagRejectedAcrossCommands`.
+
+Hybrid search has no in-memory fallback: it always combines persisted BM25 and fuzzy data.
 
 ---
 

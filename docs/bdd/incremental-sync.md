@@ -101,6 +101,10 @@ Watch mode and extension enrichment are out of scope for this slice.
 - **When** I run `weave sync <bundle> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+- **And** no database is created
+
+Executable coverage: `TestIncrementalSyncBehavior`, `TestNoDBFlagRejectedAcrossCommands`.
 
 ### Scenario: Sync preserves the stored permissive mode
 

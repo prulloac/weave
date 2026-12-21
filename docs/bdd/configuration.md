@@ -53,11 +53,26 @@ Precedence: explicit CLI flag → `WEAVE_*` environment variable → config file
 
 ### Scenario: Booleans accept yes and no
 
-- **When** the file sets `cache: no` and `no_db: yes`
-- **Then** booleans parse case-insensitively
+- **When** the file sets `cache: no`
+- **Then** the boolean parses case-insensitively
 - **And** invalid values fail with `CONFIG_INVALID`
 
 Executable coverage: `TestConfigBooleanYesNo`.
+
+### Scenario: Removed `no_db` config key and `WEAVE_NO_DB` fail
+
+- **Given** a config file containing `no_db` as `true`, `false` or `yes`
+- **When** I run `config show`, `config get db` or a read command with that config
+- **Then** the command exits `2`
+- **And** the error is `CONFIG_INVALID` naming `no_db` as removed
+- **And** `config get no_db` exits `2` as an unknown key
+- **When** `WEAVE_NO_DB` is set
+- **Then** config and read commands exit `2`
+- **And** the error is `CONFIG_INVALID` naming `WEAVE_NO_DB` as removed
+- **And** `config init` writes a template without `no_db`
+
+Executable coverage: `TestConfigRejectsRemovedNoDB`,
+`TestConfigInitTemplateOmitsRemovedNoDB`.
 
 ### Scenario: WEAVE_STRICT_CONFIG enables strict mode
 

@@ -9,17 +9,17 @@ Human-readable behavior cases for write-command previews and `--no-input`.
 
 ## Feature: Dry Run
 
-### Scenario: Ingest previews without a database
+### Scenario: Ingest previews without creating the database
 
-- **When** I run `weave ingest --dry-run --json`
+- **When** I run `weave ingest <path> --db <file> --dry-run --json`
 - **Then** the report has `dry_run: true`
 - **And** document and edge counts are present
-- **And** no database file is created
+- **And** the resolved database file is not created or modified
 
 ### Scenario: Sync previews without writing
 
 - **Given** an indexed bundle and a modified document
-- **When** I run `weave sync --dry-run`
+- **When** I run `weave sync <path> --db <file> --dry-run`
 - **Then** the report has `dry_run: true`
 - **And** the stored document is unchanged
 
@@ -30,6 +30,8 @@ Human-readable behavior cases for write-command previews and `--no-input`.
 - **And** no target directory is created
 - **When** I preview encrypted export without a key
 - **Then** it still succeeds
+
+Executable coverage: `TestDryRunIngest`, `TestDryRunSyncDoesNotWrite`, `TestDryRunExport`.
 
 ### Scenario: Human output labels previews
 

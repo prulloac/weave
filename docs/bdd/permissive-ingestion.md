@@ -119,8 +119,8 @@ As a user with an existing Markdown tree, I want to index it without converting 
 
 ### Scenario: Permissive audit downgrades synthetic findings to warnings
 
-- **Given** the source bundle is not indexed
-- **When** I run `weave audit <bundle> --permissive --no-db --json`
+- **Given** the permissive fixture bundle is ingested permissively into SQLite
+- **When** I run `weave audit <bundle> --permissive --db <file> --json`
 - **Then** the process exits `0`
 - **And** missing frontmatter, type and keywords are warnings
 - **And** there are no error-severity findings
@@ -128,14 +128,16 @@ As a user with an existing Markdown tree, I want to index it without converting 
 
 ### Scenario: Strict audit reports the same findings as errors
 
-- **Given** the source bundle is not indexed
-- **When** I run `weave audit <bundle> --no-db --json`
+- **Given** the permissive fixture bundle is ingested with `--strict` into SQLite
+- **When** I run `weave audit <bundle> --db <file> --json`
 - **Then** the process exits `1`
 - **And** missing frontmatter, type and keywords are errors
 
 ### Scenario: Permissive audit can still fail on warnings
 
-- **Given** the source bundle is not indexed
-- **When** I run `weave audit <bundle> --permissive --fail-on warning --no-db --json`
+- **Given** the permissive fixture bundle is ingested permissively into SQLite
+- **When** I run `weave audit <bundle> --permissive --fail-on warning --db <file> --json`
 - **Then** the process exits `1`
 - **And** the report still contains only warning-severity synthetic findings
+
+Executable coverage: `TestPermissiveIngestionBehavior`.

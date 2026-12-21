@@ -6,8 +6,9 @@ CLI and MCP.
 **Spec reference:** [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md)
 **Go tests:** `cmd/weave/stored_knowledge_bdd_test.go`, `cmd/weave/output_schema_bdd_test.go`, `mcp/stored_knowledge_test.go`
 
-Stored documents live only in SQLite. Storing never creates or edits bundle files, and it requires
-persistent storage. Delete, workspace/git sources and binary knowledge blobs are out of scope.
+Stored documents live only in SQLite. Storing always requires a SQLite database, never creates or
+edits bundle files, and has no non-persistent mode. Delete, workspace/git sources and binary
+knowledge blobs are out of scope.
 
 ---
 
@@ -93,14 +94,21 @@ Executable coverage: `TestStoredKnowledgeRejectsMalformedFrontmatter`.
 
 Executable coverage: `TestStoredKnowledgeContentStoredVerbatim`.
 
-### Scenario: Store requires persistent storage
+### Scenario: Store requires SQLite and rejects removed or unrelated flags
 
 - **When** I run `weave store <bundle> --type note --keyword alpha --content "Body" --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** the message says `--no-db was removed` and names SQLite
 - **And** nothing is written
+- **When** I pass `--workspace`, `--source`, `--mode`, `--strict`, `--permissive`, `--format`,
+  `--limit`, `--out`, `--with-enricher`, `--codec`, `--assets` or `--top-k`
+- **Then** the process exits `2`
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** no document or database is written
 
-Executable coverage: `TestStoredKnowledgeRejectsNonPersistentAndUnrelatedFlags`, `TestStoredKnowledgeRejectsDuplicateSingleUseFlags`.
+Executable coverage: `TestStoredKnowledgeRejectsNonPersistentAndUnrelatedFlags`,
+`TestStoredKnowledgeRejectsDuplicateSingleUseFlags`, `TestNoDBFlagRejectedAcrossCommands`.
 
 ---
 
@@ -294,3 +302,13 @@ Executable coverage: `TestMCPStoreUnavailableWithoutAllowWrite`, `TestMCPStoreTo
 - **And** no server session starts
 
 Executable coverage: `TestStoredKnowledgeMCPStartupConstraints`, `TestMCPStoreToolDiscoveryAndStartupValidation`.
+
+### Scenario: Bundle MCP requires a database before any read
+
+- **When** I start `weave mcp --bundle <root> --stdio` without `--db`, configured `db` or
+  `WEAVE_DB`
+- **Then** the process exits `2`
+- **And** the error reports `INVALID_REQUEST` naming `--db`, `WEAVE_DB` and `weave ingest`
+- **And** the server does not enter an in-memory mode
+
+Executable coverage: `TestMCPBundleStartupRequiresDatabase`.

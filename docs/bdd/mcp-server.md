@@ -3,9 +3,11 @@
 Human-readable behavior cases for the M1 in-process MCP tool layer.
 
 **Spec reference:** [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md)
-**Go tests:** `mcp/server_test.go`
+**Go tests:** `mcp/server_test.go`, `mcp/sensitive_test.go`, `cmd/weave/mcp_test.go`,
+`cmd/weave/mcp_watch_bdd_test.go`
 
-TCP, stdio, auth, resources and watch mode are transport-slice features.
+TCP, stdio, auth, resources and watch mode are transport-slice features. Every server binds to a
+SQLite database; there is no in-memory server mode.
 
 ---
 
@@ -13,7 +15,7 @@ TCP, stdio, auth, resources and watch mode are transport-slice features.
 
 ### Scenario: All MCP tools are advertised
 
-- **Given** an in-process MCP server bound to a bundle
+- **Given** an in-process MCP server bound to a bundle and its SQLite database
 - **When** I list its tools
 - **Then** the names are `weave_search`, `weave_explain`, `weave_relate`, `weave_audit`,
   `weave_show`, `weave_backlinks`, `weave_path` and `weave_contract`
@@ -40,11 +42,55 @@ TCP, stdio, auth, resources and watch mode are transport-slice features.
 
 ---
 
+## Feature: SQLite Requirement
+
+### Scenario: Bundle MCP startup requires a database
+
+- **Given** no `--db`, no configured `db` in the config file and no `WEAVE_DB`
+- **When** I start `weave mcp --bundle <root> --stdio`
+- **Then** the process exits `2`
+- **And** the error reports `INVALID_REQUEST`
+- **And** it names `--db`, `WEAVE_DB` and `weave ingest`
+- **And** no server session starts
+
+Executable coverage: `TestMCPBundleStartupRequiresDatabase`.
+
+### Scenario: Configured database is resolved and removed no_db fails
+
+- **Given** a config file with `db: <file>`
+- **When** I resolve bundle MCP options
+- **Then** the configured database is used
+- **When** the config file also contains `no_db`
+- **Then** startup exits `2` with `CONFIG_INVALID` naming `no_db` as removed
+
+Executable coverage: `TestMCPConfiguredDBLoadsConfigAndRejectsNoDB`,
+`TestResolveMCPDatabasePolicy`.
+
+### Scenario: In-memory server construction is rejected
+
+- **When** server construction is attempted without a database
+- **Then** it fails with `database is required`
+- **And** no tokenized or sensitive document can be served from an in-memory mode
+
+Executable coverage: `TestMCPRequiresDatabase`,
+`TestMCPRequiresDatabaseForTokenizedBodies`.
+
+### Scenario: Missing database fails reads without creating one
+
+- **Given** a database path that does not exist
+- **When** an MCP client calls a read tool
+- **Then** the call fails with `INVALID_REQUEST`
+- **And** no database file is created
+
+Executable coverage: `TestMCPMissingDatabaseFailsReads`.
+
+---
+
 ## Feature: Tool Dispatch Matches Operations
 
 ### Scenario: Search matches the operations layer
 
-- **Given** an in-process server over the standard fixture bundle
+- **Given** an in-process server over the standard fixture bundle and its database
 - **When** I call `weave_search` with `graph`
 - **Then** the result equals the direct search operation payload
 - **And** the default top-K is used
@@ -110,7 +156,7 @@ TCP, stdio, auth, resources and watch mode are transport-slice features.
 
 ### Scenario: Persistent binding reads and reloads the index
 
-- **Given** an MCP server configured with a persistent `--db`
+- **Given** an MCP server configured with a SQLite `--db`
 - **When** the source changes without a sync
 - **Then** tool reads still return the stored index snapshot
 - **When** another process syncs the database
