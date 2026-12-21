@@ -3,7 +3,8 @@
 Human-readable behavior cases for `weave mv`.
 
 **Spec reference:** [document-move.md](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md)
-**Go tests:** `cmd/weave/document_move_bdd_test.go`
+**Go tests:** `cmd/weave/document_move_bdd_test.go`, `engine/move/rewrite_test.go`,
+`engine/operations/store_test.go`
 
 `weave mv` moves one Markdown document inside a bundle and repairs the references that name its old
 path. Nothing outside links and `related` ids changes.
@@ -140,12 +141,24 @@ path. Nothing outside links and `related` ids changes.
 - **And** the error code is `MOVE_FAILED`
 - **And** the moved document and every rewritten file are restored
 
-### Scenario: Without a database the move still succeeds
+### Scenario: Without an existing index the move still succeeds
 
-- **Given** a bundle with no database
+- **Given** a bundle with no database at the resolved `--db` path
 - **When** I move a document
 - **Then** the process exits `0`
+- **And** no database file is created
 - **And** the next `weave sync` or `weave ingest` indexes the new path
+
+Executable coverage: `TestMoveWithoutDatabase`.
+
+### Scenario: Inline documents cannot be moved
+
+- **Given** a bundle with a stored inline document and an indexed database
+- **When** I try to move the inline document's path
+- **Then** the process exits `2` with `INVALID_REQUEST`
+- **And** no source or destination file is created or changed
+
+Executable coverage: `TestMoveRefusesInlineDocument`.
 
 ### Scenario: Unreadable protected links refuse the move
 

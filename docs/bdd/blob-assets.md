@@ -40,11 +40,16 @@ text and kind-specific attributes. No core behavior is specific to images, video
 - **And** the error code is `ASSET_TYPES_REQUIRED`
 - **And** no blob document is stored
 
-### Scenario: Blob ingestion requires persistence
+### Scenario: Removed `--no-db` is rejected for blob ingestion
 
-- **When** I run `weave ingest <path> --assets --asset-types image/png --no-db`
+- **Given** no database is selected without SQLite
+- **When** I run `weave ingest <path> --assets --asset-types image/png --no-db --json`
 - **Then** the command exits `2`
-- **And** the error code is `BLOBS_REQUIRE_DB`
+- **And** the error code is `INVALID_REQUEST`
+- **And** the message says `--no-db was removed` and names SQLite
+- **And** no blob document is stored
+
+Executable coverage: `TestNoDBFlagRejectedAcrossCommands`.
 
 ### Scenario: Unrelated files and symlink escapes are ignored
 

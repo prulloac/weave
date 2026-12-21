@@ -6,7 +6,9 @@ Human-readable behavior cases for serving several bundle roots through one MCP s
 **Go tests:** `mcp/multi_test.go`, `cmd/weave/mcp_test.go`
 
 MCP sources mirror the CLI: repeatable `--source`, deterministic merged reads, qualified targets and
-`source` tool arguments. Resources add a `weave://source/<alias>/...` namespace.
+`source` tool arguments. Every source root must be indexed in the selected SQLite database, which
+bundle MCP startup requires explicitly or through configured `db`/`WEAVE_DB`. Resources add a
+`weave://source/<alias>/...` namespace.
 
 ---
 
@@ -14,9 +16,10 @@ MCP sources mirror the CLI: repeatable `--source`, deterministic merged reads, q
 
 ### Scenario: Multiple sources are configured
 
-- **Given** `weave mcp --bundle a --source b=/notes/b`
-- **When** the server starts
+- **Given** an indexed database containing bundles `a` and `b`
+- **When** I start `weave mcp --bundle a --source b=/notes/b --db <file>`
 - **Then** tools can read both sources
+- **And** bundle MCP startup without a database exits `2`
 
 ### Scenario: Source flags are repeatable
 

@@ -147,6 +147,12 @@ failure after a successful index marks the source `degraded` and keeps its last 
 
 ## 5. Start the MCP server
 
+MCP always reads SQLite; there is no in-memory server mode. In workspace mode the server uses the
+manifest `index` (default `<workspace>/.weave/index.db`) unless `--db` overrides it. Bundle MCP
+mode (`weave mcp --bundle`) instead requires an explicit `--db`, a configured `db` in the config
+file, or `WEAVE_DB`; the built-in `~/.weave/index.db` default does not implicitly enable bundle
+MCP persistence, and startup exits `2` if none is configured.
+
 For a local agent that speaks MCP over stdio:
 
 ```sh
@@ -168,8 +174,11 @@ weave mcp --workspace ~/weave-workspace --listen 127.0.0.1:7331 --token change-m
 - `--workspace` accepts a directory or the manifest file.
 - `--db` overrides the index declared in the manifest.
 - `--watch` requires a writable index and reconciles the manifest and every active source root.
+  Bundle `--watch` requires an explicit `--db`; workspace watch uses the manifest index.
 - Non-loopback `--listen` requires `--token`.
 - The server is read-only to clients: they cannot add bundles or choose filesystem paths.
+- The removed `--no-db` flag is rejected with exit `2`; a config file containing `no_db` or a set
+  `WEAVE_NO_DB` fails startup with `CONFIG_INVALID` (exit `2`).
 
 Only one process writes the index at a time. `weave mcp --workspace --watch` acquires the writer lock
 at startup; if another writer holds it, startup exits `1` with `INDEX_LOCKED`. Non-watch readers are
@@ -282,7 +291,9 @@ must qualify it as `alias:id`.
 | Source status `degraded` | A later sync failed after a successful index; the last snapshot stays served. Fix the root and sync again. |
 | Source status `indexing` with a running server | The first sync has not completed or failed; the source is not served. Fix the root and run `weave ingest --workspace <dir> --json`. |
 | Agent sees no keyword hits | Documents lack `type`/`keywords`, or the bundle was indexed permissively. Fix the frontmatter and re-ingest. |
-| MCP server never starts | Check absolute paths, that the binary is on the agent's `PATH` (or use `wsl.exe`), and that `--stdio` is present. Diagnostics go to stderr. |
+| MCP server never starts | Check absolute paths, that the binary is on the agent's `PATH` (or use `wsl.exe`), and that `--stdio` is present. Bundle mode also needs `--db`, configured `db` or `WEAVE_DB`; workspace mode uses the manifest index unless `--db` overrides it. Diagnostics go to stderr. |
+| `INVALID_REQUEST: bundle derived index incomplete` | The index migrated from an older schema or has an outdated derived-index marker. Run `weave rebuild --workspace ~/weave-workspace --json` (or `weave rebuild <path> --db <file>` for a bundle) before serving. |
+| `CONFIG_INVALID: ... no_db ...` or `WEAVE_NO_DB ...` | Both were removed. Remove `no_db` from the config file and unset `WEAVE_NO_DB`; run `weave ingest` or `weave sync` to index before reading. |
 
 ## Related
 

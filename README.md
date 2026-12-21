@@ -3,10 +3,10 @@
 > To weave flat files into a living universe of knowledge.
 
 Weave is a **local-first related-document database** for
-[Open Knowledge Format (OKF)](#okf-bundles) bundles. It loads Markdown/YAML documents, builds
-concept nodes and link edges, and answers keyword, BM25 and weighted fuzzy searches with top-K
-results. Optional SQLite persistence, privacy directives, subprocess extensions and an MCP server
-are part of the same CLI-first product.
+[Open Knowledge Format (OKF)](#okf-bundles) bundles. It loads Markdown/YAML documents into a
+required local SQLite database, builds concept nodes and link edges, and answers keyword, BM25
+and weighted fuzzy searches with top-K results. Privacy directives, subprocess extensions and an
+MCP server are part of the same CLI-first product.
 
 Weave is CLI-first, local and offline. It has **no browser UI**.
 
@@ -23,7 +23,11 @@ Weave is CLI-first, local and offline. It has **no browser UI**.
 - **Search explain**: per-token keyword and per-field fuzzy breakdowns.
 - **Graph relate**: bounded depth/direction neighborhoods.
 - **Bundle audit**: conformance, link, orphan and index-quality findings.
-- **SQLite persistence**: bundle-scoped default database at `~/.weave/index.db`; `--no-db` opts out.
+- **Mandatory SQLite persistence**: every knowledge command reads and writes a local SQLite
+  database; the default is `~/.weave/index.db`, selected with `--db`, `WEAVE_DB` or config `db`.
+  There is no transient or in-memory mode. Reads use the committed snapshot and never parse
+  Markdown. Older schemas migrate automatically; bundles indexed by an older derived-index version
+  require `weave rebuild <path>` before they are served again.
 - **Workspaces and multiple sources**: persisted source registry, `--workspace` writes and
   `weave mcp --workspace` with runtime re-reconciliation.
 - **Blob assets**: opaque documents with content metadata; `weave-image` adds OCR, EXIF and vision.
@@ -97,8 +101,12 @@ weave ingest ~/notes --strict
 weave search ~/notes "token rotation"
 ```
 
-That is the two-command path from a clean install to first results. `weave config init` is optional
-and writes the global defaults with a next-step hint.
+That is the two-command path from a clean install to first results. `weave ingest` writes the
+bundle snapshot to `~/.weave/index.db`; every read reads that SQLite snapshot, so run
+`weave sync` after source edits or `weave rebuild` to refresh derived indexes. Pass `--db <file>`,
+set `WEAVE_DB`, or configure `db` to use another database. `weave config init` is optional and
+writes the global defaults with a next-step hint without enabling or creating user state beyond
+the config file.
 
 ## Usage
 
@@ -114,8 +122,10 @@ Global flags:
 - `--ascii` replaces `→` and `·` with ASCII; `NO_COLOR` is accepted even though Weave is monochrome
   by default. Progress lines appear only on a TTY and never with `--json`.
 - `--no-cache` disables the parse cache, which is enabled by default.
-- `--no-db` forces transient in-memory parsing; otherwise reads use `~/.weave/index.db`.
-- `--db <file>` selects another database; it is mutually exclusive with `--no-db`.
+- `--db <file>` selects the SQLite database. Precedence is `--db` → `WEAVE_DB` → config `db` →
+  `~/.weave/index.db`. Every read and write uses that database; there is no transient or
+  in-memory mode. Read commands require a bundle that was already ingested into the selected
+  database.
 - `--strict` / `--permissive` select ingest mode; ingest defaults to permissive.
 - `--codec zstd|none|<name>` selects compression for binary blobs in ingest, rebuild and sync; default
   `zstd`. Text-readable content is always stored raw. LZ4 and other codecs require a
@@ -134,6 +144,12 @@ Global flags:
 - Diagnostics go to stderr.
 - Exit codes: `0` success, `1` runtime error or no match, `2` usage or invalid parameters,
   `3` permission, privacy key or decryption failure.
+- `--no-db`, the config key `no_db` and `WEAVE_NO_DB` were removed. They fail with explicit
+  migration errors rather than being ignored; see [Troubleshooting](#troubleshooting).
+
+Unless a command is documented as metadata-only, read examples below assume the bundle is already
+indexed in the selected database (for example via `weave ingest ~/notes --strict` or
+`weave sync ~/notes`).
 
 ### Configuration
 
@@ -145,7 +161,8 @@ weave config show --json          # values, sources and origins
 weave config get top_k --json     # one resolved key
 weave config paths --json         # config, DB, cache, keys and extensions
 weave config path --json
-weave --config ./weave.yaml list ~/notes --no-db
+weave ingest ~/notes --config ./weave.yaml --strict
+weave list ~/notes --config ./weave.yaml
 ```
 
 ```yaml
@@ -170,9 +187,14 @@ rerank: ""
   it. XDG state migration is deferred (see the
   [configuration-path decision](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0002-config-paths-and-db-location.md)).
 - `config show` and `config get` report every value with `source` and `origin`; `config paths`
-  names the config, database, cache, key and extension locations.
+  names the config, database, cache, key and extension locations. The removed `no_db` key is not
+  listed and `config init` does not write it.
 - Secrets are never read from configuration; keys stay in `WEAVE_KEY_*` or `.weave/security.yaml`.
 - Invalid or reserved keys exit `2`; unknown keys warn unless `--strict-config`.
+- Removed settings fail explicitly instead of being ignored: a config file containing `no_db`
+  (even `no_db: false`) or a set `WEAVE_NO_DB` exits `2` with `CONFIG_INVALID`, naming the removed
+  key or variable and telling you to remove it and run `weave ingest <path>` or `weave sync <path>`
+  before reading. `weave config get no_db` is an unknown key.
 
 Spec: [Configuration](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md).
 
@@ -200,6 +222,27 @@ Network access is opt-in and isolated to extensions you install:
   own network calls, so review it before installation.
 - `weave config paths` lists the config, database, cache, key-search and extension paths.
 - Privacy errors name the provider and key id when available; key material is never printed.
+- SQLite is local state: back it up and protect it like your source documents. See
+  [Backup and recovery](#backup-and-recovery).
+
+### Backup and recovery
+
+The SQLite database is the query and inline-document store; Markdown files remain the authoring
+source for file-origin documents. The database contains indexed metadata, links and stored bodies
+(plaintext where no privacy directive applies, and ciphertext or irreversible aliases where one
+does). Key material is never stored in SQLite or config: keep `WEAVE_KEY_*` or
+`.weave/security.yaml` separately and back them up according to your secret policy.
+
+- Stop watchers and other writers, then copy the database with SQLite's backup command, for example
+  `sqlite3 ~/.weave/index.db ".backup 'index-backup.db'"`. If you copy files manually, include the
+  `-wal` and `-shm` sidecars or copy while no writer is active; a lone copy of an actively written
+  WAL database can be inconsistent.
+- To move or archive knowledge as portable files, run `weave export <bundle> --out <dir> --format
+  raw --yes` (or `--format encrypted --key-id <id>`), then re-ingest the exported bundle into a
+  fresh database. Raw export includes inline documents and blobs and writes plaintext.
+- Restoring an older database is safe for reads once its schema is supported. Databases created
+  before schema v14 migrate with an outdated derived-index marker and require `weave rebuild
+  <path>` before reads; see [Troubleshooting](#troubleshooting).
 
 ### Shipped commands
 
@@ -214,10 +257,13 @@ weave contract --json
 
 #### `weave parse`
 
-Parse an OKF bundle into concepts, validation state and the frontmatter index, then report the
-concept count, detected `okf_version` and whether the bundle is valid.
+Read the persisted SQLite snapshot of an indexed OKF bundle into concepts, validation state and
+the frontmatter index, then report the concept count, detected `okf_version` and whether the
+bundle is valid. `parse` does not reparse source Markdown or mutate the database; run `ingest` or
+`sync` first.
 
 ```sh
+weave ingest ~/notes --strict
 weave parse ~/notes
 weave parse ~/notes --json
 weave parse ~/notes --no-cache
@@ -225,8 +271,9 @@ weave parse ~/notes --no-cache
 
 #### `weave graph`
 
-Build the concept graph from Markdown links and `related` entries, and report node and edge counts.
-`--relation` filters the edge list by relation kind.
+Build the concept graph from Markdown links and `related` entries stored in the persisted bundle
+snapshot, and report node and edge counts. `--relation` filters the edge list by relation kind.
+Run `ingest` or `sync` before reading.
 
 ```sh
 weave graph ~/notes
@@ -236,10 +283,12 @@ weave graph ~/notes --relation imports,declares --json
 
 #### `weave search`
 
-Rank matching concepts with keyword, fuzzy, hybrid or BM25 lexical search. Keyword uses exact and
-prefix matching with AND semantics; fuzzy tolerates typos; BM25 ranks multi-token lexical matches.
-Persistent hybrid search combines normalized BM25 and fuzzy at 50/50 (default); `--no-db` retains
-the legacy keyword + fuzzy fallback.
+Rank matching concepts from the indexed SQLite snapshot with keyword, fuzzy, hybrid, BM25 or
+semantic search. Keyword uses exact and prefix matching with AND semantics; fuzzy tolerates typos;
+BM25 ranks multi-token lexical matches. Persistent hybrid search combines normalized BM25 and
+fuzzy at 50/50 (default). Every search mode reads the SQLite index, so run `ingest` or `sync`
+first; missing databases, unindexed bundles and outdated derived indexes return explicit errors
+instead of falling back to in-memory parsing.
 
 - `--mode hybrid|keyword|fuzzy|bm25|semantic` — default `hybrid`.
 - `--top-k <n>` — default `10`, valid range `1..100`.
@@ -255,7 +304,8 @@ the legacy keyword + fuzzy fallback.
   `TOKENIZER_CHANGED` until `weave rebuild --tokenizer <name>` rebuilds the index.
 - `--timeout <duration>` — extension timeout, default `5s` (`10s` for a scorer).
 - Fuzzy field weights: **title 1.00, description 0.60, body 0.30**.
-- BM25 requires persistent storage; `--no-db` with `--mode bm25` is an error.
+- BM25 reads the persisted FTS index and semantic mode reads stored embedding spaces for the
+  selected `--embedder`; neither has a transient fallback.
 - In `--json` mode an empty result exits `1`.
 
 ```sh
@@ -273,12 +323,13 @@ weave search ~/notes "token rotation" --tokenizer stem --json
 Add sources with a repeatable `--source <alias=path>`; the positional path is always the first
 source. Aliases default to the directory name. Search, list and audit merge deterministically
 (`score`, then source, then id), targets accept `alias:id`, and ambiguity is an error. Graph and
-links stay bundle-scoped.
+links stay bundle-scoped. Every source root must be indexed in the selected database; an
+unindexed source fails with `BUNDLE_NOT_INDEXED` rather than being parsed transiently.
 
 ```sh
-weave search ~/notes --source work=~/work/notes "oauth"
-weave show ~/notes --source work=~/work/notes work:runbook
-weave ingest ~/notes --source work=~/work/notes --db ~/.weave/index.db
+weave ingest ~/notes --source work=~/work/notes --strict --db ~/.weave/index.db
+weave search ~/notes --source work=~/work/notes "oauth" --db ~/.weave/index.db
+weave show ~/notes --source work=~/work/notes work:runbook --db ~/.weave/index.db
 ```
 
 Spec: [Multiple Bundle Sources](https://github.com/prulloac/weave-docs/blob/main/specs/multi-bundle.md).
@@ -328,8 +379,9 @@ weave path ~/notes src/main.go src/server.go --relation imports,declares,calls -
 
 #### `weave audit`
 
-Audit a bundle as a knowledge base: conformance failures, missing keywords, broken links, orphan
-concepts and index gaps. Intended as a CI quality gate.
+Audit the indexed snapshot of a bundle as a knowledge base: conformance failures, missing
+keywords, broken links, orphan concepts and index gaps. Intended as a CI quality gate. Run
+`ingest` or `sync` first; live working-tree validation happens during writes, not reads.
 
 ```sh
 weave audit ~/notes --fail-on error --json
@@ -394,7 +446,9 @@ Spec: [Weave Explain](https://github.com/prulloac/weave-docs/blob/main/specs/wea
 
 Load a bundle into the default bundle-scoped database at `~/.weave/index.db`, or into `--db <file>`.
 Ingest defaults to permissive; use `--strict` to reject invalid OKF documents. Text-readable bodies
-are stored raw; binary blobs use zstd unless `--codec none|<name>` is given.
+are stored raw; binary blobs use zstd unless `--codec none|<name>` is given. One bundle transaction
+writes documents, edges, FTS, search tokens, enrichments, embeddings and artifacts, and commit
+makes the snapshot visible to every read and MCP surface. Run `ingest` or `sync` before reading.
 
 ```sh
 weave ingest ~/notes --permissive --json
@@ -407,6 +461,9 @@ Enrichment results are cached by enricher name, version, optional manifest `cach
 document request. Unchanged documents reuse the stored result without invoking the extension;
 `--force` bypasses the cache, and results that wrote workspace files are never reused.
 
+`--dry-run` validates parsing and per-type frontmatter schemas without writing bundle rows, files
+or the database file; an existing resolved database is left unchanged.
+
 Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md),
 [Permissive Ingestion](https://github.com/prulloac/weave-docs/blob/main/specs/permissive-ingestion.md), [Compression](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md).
 
@@ -414,10 +471,14 @@ Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/s
 
 Re-index one bundle's rows without touching other bundles in the shared database. `--codec`
 re-encodes binary blobs, so it is also the codec migration path; text-readable bodies stay raw.
+`rebuild` also refreshes every derived index (FTS, tokens, fuzzy/hybrid data, privacy predicates and
+embeddings) to the current version. Run it when a migrated database reports an incomplete derived
+index or after `TOKENIZER_CHANGED`.
 
 ```sh
 weave rebuild ~/notes --strict --json
 weave rebuild ~/notes --codec zstd --json
+weave rebuild ~/notes --db ~/.weave/index.db --strict --json
 ```
 
 Specs: [Storage & Sync](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md), [Compression](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md).
@@ -440,19 +501,22 @@ weave export ~/notes --out ./exported --format raw --yes --db ~/.weave/index.db 
 
 - `--type` and at least one `--keyword` are required; `--title`, `--description`, repeatable `--tag`,
   `--status` and `--frontmatter <json>` are optional.
-- `--no-db`, `--workspace` and `--source` are rejected; inline documents require persistent storage.
+- Inline documents live only in SQLite and require a database. `--no-db` is rejected with the
+  migration error; `--workspace` and `--source` are rejected as unrelated flags.
 - ID collisions with file-backed, blob or synthetic documents fail with `DOCUMENT_ID_CONFLICT` (exit
   `1`); source-backed documents are never overwritten.
-- MCP clients can store through `weave_store` only when the server starts with `--allow-write` and
-  persistent `--db`.
+- MCP clients can store through `weave_store` only when the server starts with `--allow-write`, an
+  explicit `--db` and a single bundle target.
 
 Spec: [Stored Knowledge](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md).
 
 #### `weave sync`
 
 Incrementally update one bundle from SHA-256 content hashes: add, update, remove and skip documents,
-with cascading edge reconciliation. Updated binary documents keep their stored body codec unless
-`--codec` is given; text-readable bodies stay raw.
+with cascading edge reconciliation. The database must already exist and contain the bundle; a
+missing database exits `2` with `INVALID_REQUEST` and an unindexed bundle exits `1` with
+`BUNDLE_NOT_INDEXED`. Updated binary documents keep their stored body codec unless `--codec` is
+given; text-readable bodies stay raw. Sync writes a fresh derived-index version with each commit.
 
 ```sh
 weave sync ~/notes --json
@@ -485,11 +549,12 @@ weave mv ~/notes notes/old.md notes/archive/old.md --dry-run --json
 ```
 
 Paths are bundle-relative POSIX paths ending in `.md`; directories, symlinks and cross-bundle paths
-are refused. An existing destination fails with `DESTINATION_EXISTS`, and a missing source fails with
-`CONCEPT_NOT_FOUND`. `--dry-run` reports the same rewrites without writing. When `--db` names an
-existing index that contains the bundle, the index updates in one transaction after the files move;
-an index failure restores every file and reports `MOVE_FAILED`. Without an index the move still
-succeeds and the next `ingest` or `sync` indexes the new path.
+are refused. Inline documents stored in SQLite cannot be moved. An existing destination fails with
+`DESTINATION_EXISTS`, and a missing source fails with `CONCEPT_NOT_FOUND`. `--dry-run` reports the
+same rewrites without writing. When `--db` resolves to an existing index that contains the bundle,
+the index updates in one transaction after the files move; an index failure restores every file and
+reports `MOVE_FAILED`. Without an existing index the move still succeeds without creating a
+database, and the next `ingest` or `sync` indexes the new path.
 
 Spec: [Document Move](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md).
 
@@ -680,8 +745,8 @@ weave search ~/notes "token rotation" --rerank keywords --json
   tokenizer name, version and optional `cache_key`; search uses the recorded identity and refuses a
   mismatch with `TOKENIZER_CHANGED` (exit `1`) until the bundle is rebuilt. Encrypted bodies are
   skipped, and malformed or timed-out responses fail the write with `TOKENIZER_PROTOCOL` or
-  `TOKENIZER_TIMEOUT`. A `--no-db` search applies the selected tokenizer to the transient index; if
-  it fails, search falls back to the built-in tokenizer with one warning.
+  `TOKENIZER_TIMEOUT`. Tokenization always applies to the persisted SQLite index with no transient
+  fallback; a bundle indexed without a tokenizer records the built-in tokenizer.
 - `--short` prints only extension names, one per line; it does not change `--json` output.
 - Enrichment failures add a warning and keep core results; writes still succeed.
 - [Build a Weave extension](docs/guides/extension-authoring.md) covers the manifest, transport, roles,
@@ -725,29 +790,44 @@ Spec: [Weave AI Extension](https://github.com/prulloac/weave-docs/blob/main/spec
 
 #### `weave mcp`
 
-Serve read-only MCP tools and resources over stdio or TCP, using in-memory or persistent storage.
-`--watch` keeps the persistent index current so tool and resource reads see edits without a restart.
+Serve read-only MCP tools and resources over stdio or TCP from SQLite. Bundle mode requires a
+SQLite database: pass `--db <file>`, or configure `db` in the config file or `WEAVE_DB`. The
+built-in CLI default `~/.weave/index.db` does not implicitly enable bundle MCP persistence; if no
+database is configured, startup exits `2` with `INVALID_REQUEST` telling you to pass `--db` or
+configure `db`, and to ingest first. Workspace mode uses the workspace manifest `index` unless
+`--db` overrides it. There is no in-memory server mode. `--watch` keeps the persisted index
+current so tool and resource reads see edits without a restart; bundle `--watch` requires an
+explicit `--db`.
 
 ```sh
-weave mcp --bundle ~/notes --stdio
-weave mcp --bundle ~/notes --listen 127.0.0.1:7331 --token secret
-weave mcp --bundle ~/notes --db ~/.weave/index.db
+weave ingest ~/notes --strict --db ~/.weave/index.db
+weave mcp --bundle ~/notes --db ~/.weave/index.db --stdio
+weave mcp --bundle ~/notes --db ~/.weave/index.db --listen 127.0.0.1:7331 --token secret
 weave mcp --bundle ~/notes --source work=~/work/notes --db ~/.weave/index.db --watch
 weave mcp --workspace ~/weave-workspace --watch --stdio
 ```
 
-- `--source` adds bundle sources; tools accept an optional `source` alias and resources expose
-  `weave://source/<alias>/...`.
-- `--workspace` serves a workspace manifest read-only; `--watch` acquires the writer lock, watches
-  the manifest and every active source root, reconciles added and removed sources without restarting
-  the server and keeps serving the previous healthy set on failure.
+Ingest every source into the selected database before serving it, for example
+`weave ingest ~/notes --source work=~/work/notes --strict --db ~/.weave/index.db`.
+
+- Without a database in bundle mode, startup fails before serving with exit `2`; there is no
+  in-memory or transient fallback.
+- `--source` adds bundle sources; every source must be indexed in the selected database and tools
+  accept an optional `source` alias; resources expose `weave://source/<alias>/...`.
+- `--workspace` serves a workspace manifest read-only from the manifest index (or `--db` override);
+  `--watch` acquires the writer lock, watches the manifest and every active source root, reconciles
+  added and removed sources without restarting the server and keeps serving the previous healthy set
+  on failure.
 - `--watch` with a held writer lock reports `INDEX_LOCKED` and exits `1`; non-watch readers are
   unaffected. Manifest-removed aliases are marked `removed`; sources whose first index fails stay
   `indexing` and are not served.
 - Encrypted bodies are redacted by default; `--allow-sensitive` decrypts `weave_show` and concept
   and source resources without making encrypted documents searchable.
-- `--allow-write` requires persistent `--db` and a single bundle target; it adds the `weave_store`
-  tool while read-only servers keep the default read-only tool list.
+- `--allow-write` requires an explicit `--db` and a single bundle target (not `--workspace` or
+  `--source`); it adds the `weave_store` tool while read-only servers keep the default read-only
+  tool list.
+- `--no-db` is rejected with the migration error; `config` containing `no_db` or `WEAVE_NO_DB` set
+  fails startup with `CONFIG_INVALID` (exit `2`).
 - Without `source`, tools merge sources and reject ambiguous targets.
 
 Specs: [MCP Server](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md), [Watch Mode](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md),
@@ -762,6 +842,35 @@ Print the binary version and the contract it targets.
 weave version
 weave version --json
 ```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `INVALID_REQUEST: --no-db was removed; Weave always uses SQLite...` (exit `2`) | `--no-db` is no longer accepted by any command. Pass `--db <file>` or use the configured/default database, and run `weave ingest <path>` or `weave sync <path>` before reading. |
+| `CONFIG_INVALID: WEAVE_NO_DB was removed...` (exit `2`) | Unset `WEAVE_NO_DB` and ingest/sync the bundle before reading. `WEAVE_NO_DB` is no longer in the environment key set. |
+| `CONFIG_INVALID: config key "no_db" was removed...` (exit `2`) | Remove `no_db` from your config file, including `no_db: false`; it is not silently ignored. `weave config get no_db` is an unknown key, and `config init` no longer writes it. |
+| `INVALID_REQUEST: database does not exist: ...` (exit `2`) | The selected database file is missing. Reads and `sync` never create it; run `weave ingest <path>` (or point `--db`/`WEAVE_DB`/`db` at an existing database). |
+| `BUNDLE_NOT_INDEXED` (exit `1`) | The database exists but the bundle (or one `--source` root) is not indexed. Run `weave ingest <path>` for that bundle/root. |
+| `INVALID_REQUEST: bundle derived index incomplete: bundle <path>; run: weave rebuild <path>` (exit `2`) | The database was migrated from an older schema or its derived index marker is outdated/incomplete. Reads refuse to fall back; run `weave rebuild <path>` (with the same `--db`) before serving. |
+| `unsupported database schema version` (exit `2`) | The database schema is newer than this binary supports. Upgrade Weave; older schema versions migrate forward automatically. |
+| `TOKENIZER_CHANGED` (exit `1`) | The tokenizer identity recorded in SQLite differs from the installed extension version or `--tokenizer`. Run `weave rebuild <path> --tokenizer <name>`. |
+| MCP bundle startup exits `2` | Bundle MCP requires `--db`, configured `db` or `WEAVE_DB`; the built-in `~/.weave/index.db` default does not implicitly enable it. Workspace MCP uses the manifest `index` unless `--db` overrides it. |
+| `--watch requires --db` (exit `2`) | `weave sync --watch` and bundle `weave mcp --watch` require an explicit `--db`; workspace watch uses the manifest index. |
+
+Migration examples:
+
+```sh
+# before (removed)
+weave search ~/notes "token rotation" --no-db
+
+# now
+weave ingest ~/notes --strict --db ~/.weave/index.db
+weave search ~/notes "token rotation" --db ~/.weave/index.db
+```
+
+If a config file or CI environment still sets `no_db` or `WEAVE_NO_DB`, remove it first, then run
+`weave ingest <path>` (or `weave sync <path>`) against the database you intend to read.
 
 ## OKF Bundles
 

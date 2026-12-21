@@ -14,7 +14,7 @@ or check; a scenario without one is a documentation gap.
 | [Codec extensions](codec-extensions.md) | [codec-extensions.md](https://github.com/prulloac/weave-docs/blob/main/specs/codec-extensions.md) | `cmd/weave/codecs_bdd_test.go`, `engine/codecs/codecs_test.go`, `storage/sqlite/schema_v7_test.go` |
 | [Compression](compression.md) | [compression.md](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md) | `cmd/weave/compression_bdd_test.go`, `engine/compression/compression_test.go`, `engine/codecs/codecs_test.go` |
 | [Configuration](configuration.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/config_bdd_test.go` |
-| [Document move](document-move.md) | [document-move.md](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md) | `cmd/weave/document_move_bdd_test.go`, `engine/move/rewrite_test.go` |
+| [Document move](document-move.md) | [document-move.md](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md) | `cmd/weave/document_move_bdd_test.go`, `engine/move/rewrite_test.go`, `engine/operations/store_test.go` |
 | [Dry run](dryrun.md) | [configuration.md](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md) | `cmd/weave/dryrun_bdd_test.go` |
 | [Embeddings](embeddings.md) | [embeddings.md](https://github.com/prulloac/weave-docs/blob/main/specs/embeddings.md) | `cmd/weave/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `storage/sqlite/vec_test.go` |
 | [Enrichment caching](enrichment-caching.md) | [enrichment-caching.md](https://github.com/prulloac/weave-docs/blob/main/specs/enrichment-caching.md) | `cmd/weave/enrichment_caching_bdd_test.go` |
@@ -39,7 +39,7 @@ or check; a scenario without one is a documentation gap.
 | [MCP multi-source](mcp-multi-source.md) | [multi-bundle.md](https://github.com/prulloac/weave-docs/blob/main/specs/multi-bundle.md) | `mcp/multi_test.go` |
 | [MCP resources](mcp-resources.md) | [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md) | `mcp/resource_test.go` |
 | [MCP sensitive](mcp-sensitive.md) | [mcp-sensitive.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-sensitive.md) | `mcp/sensitive_test.go`, `cmd/weave/privacy_bdd_test.go` |
-| [MCP server](mcp-server.md) | [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md) | `mcp/server_test.go` |
+| [MCP server](mcp-server.md) | [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md) | `mcp/server_test.go`, `mcp/sensitive_test.go`, `cmd/weave/mcp_test.go`, `cmd/weave/mcp_watch_bdd_test.go` |
 | [MCP transport](mcp-transport.md) | [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md) | `mcp/transport_test.go` |
 | [Multi-bundle](multi-bundle.md) | [multi-bundle.md](https://github.com/prulloac/weave-docs/blob/main/specs/multi-bundle.md) | `cmd/weave/multi_bundle_bdd_test.go` |
 | [Node graph engine](node-graph-engine.md) | [node-graph-engine.md](https://github.com/prulloac/weave-docs/blob/main/specs/node-graph-engine.md) | `engine/conformance_test.go`, `engine/graph` tests |
@@ -54,7 +54,7 @@ or check; a scenario without one is a documentation gap.
 | [Search field filters](search-field-filters.md) | [search-field-filters.md](https://github.com/prulloac/weave-docs/blob/main/specs/search-field-filters.md) | `cmd/weave/search_filters_bdd_test.go`, `engine/search/filter_test.go` |
 | [Stability gate](stability-gate.md) | [stability-gate.md](https://github.com/prulloac/weave-docs/blob/main/specs/stability-gate.md) | `cmd/weave/stability_gate_bdd_test.go` |
 | [Source snapshot diff](source-diff.md) | [source-diff.md](https://github.com/prulloac/weave-docs/blob/main/specs/source-diff.md) | `cmd/weave/source_diff_bdd_test.go`, `engine/extensions/source_diff_test.go`; provider tests live in `weave-git` |
-| [Storage and sync](storage-and-sync.md) | [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md) | `cmd/weave/storage_bdd_test.go` |
+| [Storage and sync](storage-and-sync.md) | [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md) | `cmd/weave/storage_bdd_test.go`, `storage/sqlite/schema_v14_test.go`, `storage/sqlite/schema_v13_test.go`, `engine/operations/operations_test.go` |
 | [Stored knowledge](stored-knowledge.md) | [stored-knowledge.md](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md) | `cmd/weave/stored_knowledge_bdd_test.go`, `cmd/weave/output_schema_bdd_test.go`, `mcp/stored_knowledge_test.go` |
 | [Sync watch](sync-watch.md) | [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md) | `cmd/weave/sync_watch_bdd_test.go` |
 | [Tokenizer](tokenizer.md) | [tokenizer.md](https://github.com/prulloac/weave-docs/blob/main/specs/tokenizer.md) | `cmd/weave/tokenizer_bdd_test.go` |

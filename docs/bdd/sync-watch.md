@@ -16,8 +16,11 @@ the same watcher into `weave sync` with JSON events and clean shutdown.
 
 - **When** I run `weave sync <path> --watch` without `--db`
 - **Then** the command exits `2`
-- **When** I add `--no-db`
+- **When** I run `weave sync <path> --watch --no-db --json`
 - **Then** the command exits `2`
+- **And** the error says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestSyncWatchRequiresDB`, `TestNoDBFlagRejectedAcrossCommands`.
 
 ### Scenario: Watch requires an indexed bundle
 

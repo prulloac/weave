@@ -117,11 +117,17 @@ Executable coverage: `TestRebuildEmbeddingSpaceRecreatesMissingTable`, `TestEmbe
 - **When** I run `--mode semantic`
 - **Then** the command fails with a clear missing-index error
 
-### Scenario: Semantic search requires persistence
+### Scenario: Removed `--no-db` is rejected for semantic search
 
-- **When** I run `--mode semantic --no-db`
+- **When** I run `weave search <path> alpha --mode semantic --no-db --json`
 - **Then** the command exits `2`
-- **And** the error explains that semantic search requires the database
+- **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestNoDBFlagRejectedAcrossCommands`.
+
+Semantic search reads durable embeddings and `vec0` spaces stored in SQLite; it has no transient
+fallback.
 
 ### Scenario: Scores are deterministic
 

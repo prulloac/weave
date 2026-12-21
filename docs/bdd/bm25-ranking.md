@@ -72,11 +72,16 @@ the follow-up calibration slice.
 
 ## Feature: BM25 Errors
 
-### Scenario: BM25 requires persistent storage
+### Scenario: Removed `--no-db` is rejected for BM25 search
 
 - **When** I run `weave search <bundle> alpha --mode bm25 --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
+- **And** stderr says `--no-db was removed` and names SQLite
+
+Executable coverage: `TestBM25Behavior`, `TestNoDBFlagRejectedAcrossCommands`.
+
+BM25 requires the persisted SQLite FTS index; there is no transient fallback.
 
 ### Scenario: Empty query has no lexical results
 

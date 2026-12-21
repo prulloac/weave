@@ -82,10 +82,14 @@ Event-driven delivery and its polling fallback are specified in
 
 ## Feature: Watch Configuration
 
-### Scenario: Watch requires persistent storage
+### Scenario: Watch requires an explicit database for bundles
 
 - **When** I run `weave mcp --bundle <path> --watch` without `--db`
 - **Then** the process exits `2`
+- **And** the error says `--watch requires --db`
+- **And** `weave mcp --workspace <dir> --watch` uses the manifest index without an explicit `--db`
+
+Executable coverage: `TestParseMCPOptions`, `TestWorkspaceMCPWatchReportsIndexLocked`.
 
 ### Scenario: Watch requires an indexed bundle
 

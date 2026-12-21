@@ -33,7 +33,8 @@ Human-readable behavior cases for help discoverability and `--flag=value` parsin
 
 ### Scenario: `--flag=value` is accepted
 
-- **When** I run `weave list <path> --type=Concept --limit=1 --no-db --json`
+- **Given** a bundle indexed into a SQLite database
+- **When** I run `weave list <path> --db <file> --type=Concept --limit=1 --json`
 - **Then** the command succeeds with one result
 
 ### Scenario: Config paths accept equals syntax

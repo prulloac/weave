@@ -13,7 +13,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 
 ### Scenario: Stdio initialize advertises tools
 
-- **Given** an in-process MCP server over the standard fixture bundle
+- **Given** an in-process MCP server over the standard fixture bundle and its SQLite database
 - **When** I send `initialize` with a valid token
 - **And** I send `tools/list`
 - **Then** initialize returns the protocol version, `tools` capability and server info

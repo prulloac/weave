@@ -13,8 +13,10 @@ roadmap, backlog, specifications, architecture, ADRs, knowledge and style — li
 - [Agent skills](https://github.com/prulloac/weave-skills) — installable CLI workflows for agents.
 - [Quickstart](../README.md#quickstart)
 - [Configuration](../README.md#configuration)
+- [Backup and recovery](../README.md#backup-and-recovery)
 - [Shell completion](../README.md#shell-completion)
 - [Shipped commands](../README.md#shipped-commands)
+- [Troubleshooting](../README.md#troubleshooting)
 - [OKF bundles](../README.md#okf-bundles)
 
 ## Behavior scenarios

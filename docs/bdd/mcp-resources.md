@@ -5,6 +5,8 @@ Human-readable behavior cases for MCP bundle resources.
 **Spec reference:** [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md)
 **Go tests:** `mcp/resource_test.go`
 
+Resources read the same SQLite snapshot as tools; a server cannot start without a database.
+
 ---
 
 ## Feature: Resource Discovery
