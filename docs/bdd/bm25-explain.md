@@ -69,14 +69,15 @@ Executable coverage: `TestSearchIndexUnavailableReturnsRebuildHint`.
 
 ## Feature: Explain Persistent Hybrid Ranking
 
-### Scenario: Hybrid explanation includes BM25 and fuzzy components
+### Scenario: Hybrid explanation includes keyword, BM25 and fuzzy components
 
 - **Given** the BM25 bundle is ingested
 - **And** I have the persistent hybrid search result for `alpha beta`
-- **When** I explain the same id with `--mode hybrid`
-- **Then** `lexical` is present and `lexical.score` matches the hybrid hit
-- **And** `fuzzy` is present
-- **And** `hybrid.lexical_weight` is `0.50`
-- **And** `hybrid.fuzzy_weight` is `0.50`
-- **And** `hybrid.total = 0.50 * lexical.score + 0.50 * fuzzy.score`
+- **When** I explain the same id with `--mode hybrid` and with omitted mode
+- **Then** both explanations match the same hybrid ranking
+- **And** `keyword`, `lexical` and `fuzzy` evidence are present and match the hybrid hit
+- **And** `hybrid.keyword_weight` is `0.20`
+- **And** `hybrid.lexical_weight` is `0.40`
+- **And** `hybrid.fuzzy_weight` is `0.40`
+- **And** `hybrid.total = 0.20 * keyword.score + 0.40 * lexical.score + 0.40 * fuzzy.score`
 - **And** `rank` equals the hit's position in the hybrid top-K

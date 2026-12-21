@@ -21,6 +21,8 @@ Resources read the same SQLite snapshot as tools; a server cannot start without 
 - **When** I send `resources/list`
 - **Then** the result contains `weave://bundle/index`
 - **And** the result contains `weave://bundle/stats`
+- **And** the result contains `weave://workspace/sources` (returning `[]` on a plain bundle)
+- **And** the result contains `weave://contract`
 
 ### Scenario: Resource templates are listed
 
@@ -51,6 +53,11 @@ Resources read the same SQLite snapshot as tools; a server cannot start without 
 
 - **When** I read `weave://graph/neighborhood/concepts/okf-bundle`
 - **Then** the content is a `RelateResult`
+
+### Scenario: Read the contract resource
+
+- **When** I read `weave://contract`
+- **Then** the content is a `ContractInfo` with operations and errors
 
 ### Scenario: Resource payloads are JSON text
 

@@ -242,23 +242,25 @@ Tools:
 
 | Tool | Use |
 | --- | --- |
-| `weave_sources` | List workspace sources with status, concept/edge counts and git provenance |
-| `weave_search` | Keyword, fuzzy, hybrid or BM25 search |
-| `weave_explain` | Explain a result's ranking |
-| `weave_show` | Read one concept |
-| `weave_list` | Filter by type, tag or status |
-| `weave_relate` | Walk the graph around a concept |
-| `weave_backlinks` | Find incoming references |
-| `weave_path` | Shortest path between concepts |
+| `weave_search` | Search the persisted snapshot; hybrid (keyword + BM25 + fuzzy) is the default |
+| `weave_explain` | Explain ranking evidence; use only to debug ranking |
+| `weave_show` | Read one concept, including metadata, links and backlinks |
+| `weave_list` | Filter metadata by type, tag or status without a query |
+| `weave_graph` | Graph navigation: `operation` `neighbors` (default), `path` or `backlinks` |
 | `weave_audit` | Conformance and graph-quality report |
-| `weave_contract` | Operations contract |
+
+Workspace servers are read-only; `weave_store` is exposed only by default on single-bundle SQLite
+servers (and can be disabled with `--read-only`). Legacy tool names (`weave_sources`,
+`weave_contract`, `weave_relate`, `weave_path`, `weave_backlinks`) remain callable aliases but are
+not advertised in `tools/list`.
 
 Resources:
 
 - `weave://workspace/sources` — the live source registry with counts and provider, URI, ref and
-  commit provenance for git-backed sources.
+  commit provenance for git-backed sources; plain single-bundle servers return `[]`.
 - `weave://workspace/concepts` — the concept catalog across active sources.
 - `weave://workspace/stats` — aggregate and per-source counts.
+- `weave://contract` — operations contract metadata.
 - `weave://source/<alias>/concept/<id>` — one concept from a named source.
 - `weave://source/<alias>/bundle/index` and `.../bundle/stats`.
 - `weave://blob/<id>` — opaque blob bytes.
@@ -266,8 +268,10 @@ Resources:
 `weave://bundle/index` is the bundle's root `index.md` entries, not a concept catalog. In workspace
 mode it is rejected: use `weave://workspace/concepts` or the source form.
 
-Tell the agent to start with `weave_sources`, then use `weave_list` or `weave_search` to find a
-concept before reading it. Pass `source` on a tool call to scope it:
+Tell the agent to read `weave://workspace/sources` when it needs the source catalog, then use
+`weave_list` or `weave_search` to find a concept before reading it with `weave_show`. Use
+`weave_graph` for neighborhoods, shortest paths and backlinks. Pass `source` on a tool call to
+scope it:
 
 ```json
 {

@@ -117,9 +117,10 @@ client-provided path.
 
 ### Scenario: Registry is exposed with counts
 
-- **When** I call `weave_sources`
+- **When** I read `weave://workspace/sources`
 - **Then** the result lists each source with `alias`, `path`, `status`, `concepts`, `edges`,
   `index_entries` and `valid`
+- **And** the legacy `weave_sources` tool remains callable as an alias
 
 ### Scenario: Workspace resources resolve
 
@@ -157,14 +158,14 @@ client-provided path.
 
 - **Given** a running `weave mcp --workspace . --watch`
 - **When** `weave source add notes ~/notes` is run
-- **Then** `notes` becomes `active` and appears in `weave_sources`
+- **Then** `notes` becomes `active` and appears in `weave://workspace/sources`
 - **And** `weave_search` returns hits from `notes`
 
 ### Scenario: A removed source stops being served
 
 - **Given** a running server and a source `notes`
 - **When** `weave source remove notes` is run or the manifest removes `notes`
-- **Then** `notes` leaves `weave_sources` and its registry status is `removed`
+- **Then** `notes` leaves `weave://workspace/sources` and its registry status is `removed`
 - **And** `weave://source/notes/...` resources return not found
 - **And** other sources keep serving
 

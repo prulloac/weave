@@ -24,7 +24,8 @@ As a knowledge worker, I want to know why a document ranked where it did so that
 
 - **Given** the same bundle
 - **When** I run `weave explain <bundle> oauth --id concepts/oauth --json`
-- **Then** the keyword, fuzzy and hybrid scores equal the matching `weave search` component scores
+- **Then** the keyword, lexical, fuzzy and hybrid scores equal the matching `weave search` component scores
+- **And** the hybrid total uses keyword 0.20, lexical 0.40 and fuzzy 0.40
 - **And** `rank` equals the document's 1-based position in the hybrid top-K
 - **And** the keyword evidence contains an exact match for `oauth`
 

@@ -17,7 +17,7 @@ Weave is CLI-first, local and offline. It has **no browser UI**.
 - **Hybrid top-K results** with component scores and match metadata.
 - **BM25 lexical ranking** through SQLite FTS5 with field weights, phrases and negative terms.
 - **Semantic search** over durable embeddings with per-space `vec0` KNN.
-- **Calibrated hybrid ranking** using normalized BM25 plus fuzzy scores.
+- **Calibrated hybrid ranking** using frontmatter keyword matches, normalized BM25 and fuzzy scores.
 - **MCP tool harness** over operations, with stdio/TCP JSON-RPC transport, token auth and resources.
 - **Graph navigation**: show, backlinks and shortest path.
 - **Search explain**: per-token keyword and per-field fuzzy breakdowns.
@@ -290,12 +290,15 @@ weave graph ~/notes --relation imports,declares --json
 
 Rank matching concepts from the indexed SQLite snapshot with keyword, fuzzy, hybrid, BM25 or
 semantic search. Keyword uses exact and prefix matching with AND semantics; fuzzy tolerates typos;
-BM25 ranks multi-token lexical matches. Persistent hybrid search combines normalized BM25 and
-fuzzy at 50/50 (default). Every search mode reads the SQLite index, so run `ingest` or `sync`
-first; missing databases, unindexed bundles and outdated derived indexes return explicit errors
-instead of falling back to in-memory parsing.
+BM25 ranks multi-token lexical matches. Hybrid is the default everywhere and blends frontmatter
+keyword matches (0.20), normalized BM25 lexical scores (0.40) and weighted fuzzy scores (0.40);
+omitted mode and explicit `hybrid` use the same algorithm. Every search mode reads the SQLite
+index, so run `ingest` or `sync` first; missing databases, unindexed bundles and outdated derived
+indexes return explicit errors instead of falling back to in-memory parsing.
 
 - `--mode hybrid|keyword|fuzzy|bm25|semantic` — default `hybrid`.
+- Hybrid candidates are the union of keyword, BM25 and fuzzy top-K lists; ties break by total score
+  descending then id ascending, and `weave explain` reports keyword, lexical and fuzzy evidence.
 - `--top-k <n>` — default `10`, valid range `1..100`.
 - `--rerank <name>` — optional `weave-<name>` reranker; failures fall back to core order.
 - `--scorer <name>` — optional `weave-<name>` scorer that receives the query and safe document
@@ -510,8 +513,9 @@ weave export ~/notes --out ./exported --format raw --yes --db ~/.weave/index.db 
   migration error; `--workspace` and `--source` are rejected as unrelated flags.
 - ID collisions with file-backed, blob or synthetic documents fail with `DOCUMENT_ID_CONFLICT` (exit
   `1`); source-backed documents are never overwritten.
-- MCP clients can store through `weave_store` only when the server starts with `--allow-write`, an
-  explicit `--db` and a single bundle target.
+- MCP clients store through `weave_store`, which is enabled by default on single-bundle SQLite
+  servers. Start the server with `--read-only` to omit it; `--allow-write` is accepted as a
+  deprecated no-op. Workspace and `--source` multi-source servers remain read-only.
 
 Spec: [Stored Knowledge](https://github.com/prulloac/weave-docs/blob/main/specs/stored-knowledge.md).
 
@@ -796,14 +800,15 @@ Spec: [Weave AI Extension](https://github.com/prulloac/weave-docs/blob/main/spec
 
 #### `weave mcp`
 
-Serve read-only MCP tools and resources over stdio or TCP from SQLite. Bundle mode requires a
-SQLite database: pass `--db <file>`, or configure `db` in the config file or `WEAVE_DB`. The
-built-in CLI default `~/.weave/index.db` does not implicitly enable bundle MCP persistence; if no
-database is configured, startup exits `2` with `INVALID_REQUEST` telling you to pass `--db` or
-configure `db`, and to ingest first. Workspace mode uses the workspace manifest `index` unless
-`--db` overrides it. There is no in-memory server mode. `--watch` keeps the persisted index
-current so tool and resource reads see edits without a restart; bundle `--watch` requires an
-explicit `--db`.
+Serve MCP tools and resources over stdio or TCP from SQLite. Bundle mode requires a SQLite
+database: pass `--db <file>`, or configure `db` in the config file or `WEAVE_DB`. The built-in CLI
+default `~/.weave/index.db` does not implicitly enable bundle MCP persistence; if no database is
+configured, startup exits `2` with `INVALID_REQUEST` telling you to pass `--db` or configure `db`,
+and to ingest first. Workspace mode uses the workspace manifest `index` unless `--db` overrides it.
+There is no in-memory server mode. `--watch` keeps the persisted index current so tool and resource
+reads see edits without a restart; bundle `--watch` requires an explicit `--db`. Single-bundle
+servers expose inline SQLite writes (`weave_store`) by default; workspace and multi-source servers
+remain read-only.
 
 ```sh
 weave ingest ~/notes --strict --db ~/.weave/index.db
@@ -829,9 +834,17 @@ Ingest every source into the selected database before serving it, for example
   `indexing` and are not served.
 - Encrypted bodies are redacted by default; `--allow-sensitive` decrypts `weave_show` and concept
   and source resources without making encrypted documents searchable.
-- `--allow-write` requires an explicit `--db` and a single bundle target (not `--workspace` or
-  `--source`); it adds the `weave_store` tool while read-only servers keep the default read-only
-  tool list.
+- Default tool surface: `weave_search`, `weave_explain`, `weave_show`, `weave_list`,
+  `weave_graph`, `weave_audit`, plus `weave_store` on write-enabled single-bundle servers.
+  `weave_graph` takes `operation` `neighbors` (default), `path` or `backlinks`. Legacy tools
+  (`weave_relate`, `weave_path`, `weave_backlinks`, `weave_sources`, `weave_contract`) remain
+  callable aliases but are no longer advertised in `tools/list`.
+- Resources include `weave://bundle/{index,stats}`, `weave://workspace/{sources,concepts,stats}`
+  (`weave://workspace/sources` returns `[]` on a plain bundle and source entries for `--source`),
+  `weave://contract`, and templates for concepts, blobs, graph neighborhoods, source-scoped
+  variants and extension data.
+- `--read-only` omits `weave_store` and rejects store calls with `INVALID_REQUEST`;
+  `--allow-write` is accepted as a deprecated compatibility no-op.
 - `--no-db` is rejected with the migration error; `config` containing `no_db` or `WEAVE_NO_DB` set
   fails startup with `CONFIG_INVALID` (exit `2`).
 - Without `source`, tools merge sources and reject ambiguous targets.

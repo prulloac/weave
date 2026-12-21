@@ -13,14 +13,16 @@ SQLite database; there is no in-memory server mode.
 
 ## Feature: Tool Discovery
 
-### Scenario: All MCP tools are advertised
+### Scenario: Target MCP tools are advertised
 
 - **Given** an in-process MCP server bound to a bundle and its SQLite database
 - **When** I list its tools
-- **Then** the names are `weave_search`, `weave_explain`, `weave_relate`, `weave_audit`,
-  `weave_show`, `weave_backlinks`, `weave_path` and `weave_contract`
-- **And** each descriptor has an input schema
+- **Then** the names are `weave_search`, `weave_explain`, `weave_show`, `weave_list`,
+  `weave_graph`, `weave_audit` and (for default single-bundle write-enabled servers) `weave_store`
+- **And** each descriptor has an input schema and `Use when` / `Do not use` / `Returns` guidance
 - **And** required fields match the tool contract
+- **And** legacy tools `weave_relate`, `weave_path`, `weave_backlinks`, `weave_sources` and
+  `weave_contract` are not advertised but remain callable aliases
 
 ### Scenario: Tool descriptors use MCP wire names
 
@@ -35,10 +37,13 @@ SQLite database; there is no in-memory server mode.
 - **When** I inspect `weave_search`
 - **Then** `query` is required and `mode`, `top_k` are optional
 
-### Scenario: Path requires both endpoints
+### Scenario: Graph requires operation-specific fields
 
-- **When** I inspect `weave_path`
-- **Then** `from` and `to` are required
+- **When** I inspect `weave_graph`
+- **Then** `operation` is optional and defaults to `neighbors`
+- **And** `neighbors` and `backlinks` require `id`
+- **And** `path` requires `from` and `to`
+- **And** `depth`, `direction`, `relations` and `source` are optional
 
 ---
 
@@ -108,10 +113,19 @@ Executable coverage: `TestMCPMissingDatabaseFailsReads`.
 - **Then** the call succeeds
 - **And** the result contains the findings report
 
-### Scenario: Contract discovery is exposed
+### Scenario: Graph dispatch matches operations and legacy aliases
 
-- **When** I call `weave_contract`
-- **Then** the result contains the operation descriptors
+- **When** I call `weave_graph` with `operation` `neighbors`, `path` or `backlinks`
+- **Then** each payload equals the corresponding `relate`, `path` or `backlinks` operation
+- **And** the legacy `weave_relate`, `weave_path` and `weave_backlinks` aliases return the same payloads
+
+### Scenario: Contract and source catalog are resources
+
+- **When** I read `weave://contract`
+- **Then** the payload equals the operations contract (`ContractInfo`)
+- **When** I read `weave://workspace/sources`
+- **Then** the payload is the source registry (or `[]` on a plain single-bundle server)
+- **And** the legacy `weave_contract` and `weave_sources` tools remain callable aliases
 
 ---
 
@@ -142,17 +156,20 @@ Executable coverage: `TestMCPMissingDatabaseFailsReads`.
 - **When** I call `weave_show` for a missing concept
 - **Then** the call fails with `CONCEPT_NOT_FOUND`
 
-### Scenario: Invalid relate depth is rejected
+### Scenario: Invalid graph arguments are rejected
 
-- **When** I call `weave_relate` with `depth: 6`
-- **Then** the call fails with `INVALID_REQUEST`
+- **When** I call `weave_graph` with `depth: 6`, an unknown operation, a missing required field or
+  path with depth/direction
+- **Then** the call fails with `INVALID_REQUEST` and a targeted message
 
-### Scenario: Tool calls are read-only and bundle-bound
+### Scenario: Tool calls are bundle-bound and writes stay inline
 
 - **Given** an in-process server bound to one bundle
-- **When** I call any tool
+- **When** I call any read tool
 - **Then** no tool accepts a bundle path argument
 - **And** the source bundle remains unchanged
+- **And** `weave_store`, when enabled, writes inline SQLite documents only and never modifies
+  Markdown files
 
 ### Scenario: Persistent binding reads and reloads the index
 

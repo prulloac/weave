@@ -83,6 +83,7 @@ bundle MCP startup requires explicitly or through configured `db`/`WEAVE_DB`. Re
 
 ## Feature: Tool Schema
 
-### Scenario: Every tool accepts a source
+### Scenario: Every advertised read tool accepts a source
 
-- **Then** each advertised tool schema has an optional `source` property
+- **Then** each advertised read tool schema (including `weave_graph`) has an optional `source` property
+- **And** `weave_store` is not advertised on multi-source servers

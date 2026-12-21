@@ -257,15 +257,16 @@ Executable coverage: `TestStoredKnowledgeEncryptedExportSealsInlineBodies`.
 
 ## Feature: MCP Store Tool
 
-### Scenario: Write-enabled server advertises weave_store
+### Scenario: Default bundle server advertises weave_store
 
-- **Given** `weave mcp --bundle <root> --db <file> --allow-write`
+- **Given** `weave mcp --bundle <root> --db <file>` (writes enabled by default)
 - **When** a client sends `tools/list`
 - **Then** the tools include `weave_store`
 - **And** its input schema requires `content`, `type` and `keywords`
 - **And** it accepts optional `id`, `title`, `description`, `tags`, `status` and `frontmatter`
 - **And** no document path argument is required
 - **And** the existing read tools and resources remain unchanged
+- **And** `--allow-write` remains accepted as a deprecated compatibility no-op
 
 Executable coverage: `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestStoredKnowledgeMCPHelpAndUsage`.
 
@@ -282,9 +283,9 @@ Executable coverage: `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestStore
 
 Executable coverage: `TestMCPStoreCreatesUpdatesAndReads`, `TestMCPStoreResultMatchesCLIRequestShape`, `TestMCPStoreStdioTransport`.
 
-### Scenario: Read-only server omits weave_store
+### Scenario: Read-only opt-out and workspace servers omit weave_store
 
-- **Given** `weave mcp --bundle <root> --db <file>` without `--allow-write`
+- **Given** `weave mcp --bundle <root> --db <file> --read-only`, or a workspace/multi-source server
 - **When** a client sends `tools/list`
 - **Then** `weave_store` is not listed
 - **And** the existing read tools and resources remain unchanged
@@ -292,11 +293,12 @@ Executable coverage: `TestMCPStoreCreatesUpdatesAndReads`, `TestMCPStoreResultMa
 - **Then** the call fails with `INVALID_REQUEST` as an unknown tool
 - **And** nothing is stored
 
-Executable coverage: `TestMCPStoreUnavailableWithoutAllowWrite`, `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestMCPStoreStdioTransport`.
+Executable coverage: `TestMCPStoreUnavailableReadOnly`, `TestMCPStoreToolDiscoveryAndStartupValidation`, `TestMCPStoreStdioTransport`.
 
-### Scenario: Write mode requires a database
+### Scenario: Bundle server startup requires a database
 
-- **When** I start `weave mcp --bundle <root> --allow-write` without `--db`
+- **When** I start `weave mcp --bundle <root> --stdio` without `--db`, configured `db` or
+  `WEAVE_DB`
 - **Then** startup fails with a usage error
 - **And** the process exits `2`
 - **And** no server session starts
