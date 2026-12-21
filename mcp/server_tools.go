@@ -1,12 +1,14 @@
 package mcp
 
-import ()
-
 func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	tools := []ToolDescriptor{
 		{
-			Name:        "weave_search",
-			Description: "Search a bundle by keyword, fuzzy, hybrid or BM25 ranking.",
+			Name: "weave_search",
+			Description: "Search the persisted snapshot by keyword, fuzzy, hybrid or BM25 ranking. " +
+				"Use when you need to find concepts by text; default mode is hybrid and filters include top_k and source. " +
+				"Do not use to read a known concept (use weave_show), browse metadata without a query (use weave_list), or inspect ranking internals (use weave_explain). " +
+				"Returns ranked search hits with scores and source annotations. " +
+				"Example: {\"query\":\"graph\",\"mode\":\"hybrid\",\"top_k\":10}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"query": map[string]any{"type": "string"},
@@ -17,8 +19,12 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name:        "weave_explain",
-			Description: "Explain a search result.",
+			Name: "weave_explain",
+			Description: "Explain ranking evidence for one search result. " +
+				"Use when you need to debug why a search matched; use only to inspect ranking, score components or mode differences. " +
+				"Do not use for primary discovery (use weave_search) or reading content (use weave_show). " +
+				"Returns ExplainResult with matched tokens, field scores and rank evidence. " +
+				"Example: {\"query\":\"graph\",\"mode\":\"hybrid\"}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"query": map[string]any{"type": "string"},
@@ -30,32 +36,24 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name:        "weave_relate",
-			Description: "Return a bounded graph neighborhood.",
+			Name: "weave_show",
+			Description: "Read one concept, including metadata, links, backlinks, privacy state and blob URI. " +
+				"Use when you know the concept id and need its body or full metadata. " +
+				"Do not use to search by text (use weave_search), browse many concepts (use weave_list), or traverse graph neighborhoods or paths (use weave_graph). " +
+				"Returns ShowResult for the concept or blob. " +
+				"Example: {\"id\":\"concepts/example\"}",
 			InputSchema: objectSchema(
-				map[string]any{
-					"id":        map[string]any{"type": "string"},
-					"depth":     map[string]any{"type": "integer", "minimum": 0, "maximum": 5},
-					"direction": map[string]any{"type": "string", "enum": []any{"out", "in", "both"}},
-					"relations": relationSchema(),
-				},
+				map[string]any{"id": map[string]any{"type": "string"}},
 				[]any{"id"},
 			),
 		},
 		{
-			Name:        "weave_audit",
-			Description: "Audit bundle conformance and graph quality.",
-			InputSchema: objectSchema(
-				map[string]any{
-					"fail_on":     map[string]any{"type": "string", "enum": []any{"error", "warning", "none"}},
-					"verify_keys": map[string]any{"type": "boolean"},
-				},
-				[]any{},
-			),
-		},
-		{
-			Name:        "weave_list",
-			Description: "List concepts with optional metadata filters.",
+			Name: "weave_list",
+			Description: "Browse concepts by metadata filters without a text query. " +
+				"Use when you need a concept inventory filtered by types, tags or status. " +
+				"Do not use to search keywords or text (use weave_search) or read one concept body (use weave_show). " +
+				"Returns an array of matching ListResult metadata entries. " +
+				"Example: {\"types\":[\"Concept\"],\"limit\":20}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"types":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
@@ -67,48 +65,34 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name:        "weave_show",
-			Description: "Show one concept.",
-			InputSchema: objectSchema(
-				map[string]any{"id": map[string]any{"type": "string"}},
-				[]any{"id"},
-			),
+			Name: "weave_graph",
+			Description: "Navigate the knowledge graph with operation neighbors (default), path or backlinks. " +
+				"Use when you need a bounded neighborhood (neighbors with id, optional depth 0-5, direction out|in|both and relations), " +
+				"a shortest route (path with from and to), or incoming references (backlinks with id). " +
+				"Do not use to search text (use weave_search) or read concept bodies (use weave_show). " +
+				"Returns RelateResult for neighbors, PathResult for path, and BacklinksResult for backlinks. " +
+				"Examples: {\"operation\":\"neighbors\",\"id\":\"concepts/example\",\"depth\":2,\"direction\":\"both\"}; " +
+				"{\"operation\":\"path\",\"from\":\"concepts/a\",\"to\":\"tables/b\"}; " +
+				"{\"operation\":\"backlinks\",\"id\":\"concepts/example\"}",
+			InputSchema: graphSchema(),
 		},
 		{
-			Name:        "weave_backlinks",
-			Description: "List incoming references for a concept.",
-			InputSchema: objectSchema(
-				map[string]any{"id": map[string]any{"type": "string"}},
-				[]any{"id"},
-			),
-		},
-		{
-			Name:        "weave_path",
-			Description: "Find a shortest path between concepts.",
+			Name: "weave_audit",
+			Description: "Audit bundle conformance, links, schema and graph quality. " +
+				"Use when you need validation findings, broken links or quality summaries for the served bundle or workspace. " +
+				"Do not use to search content (use weave_search) or inspect graph relationships (use weave_graph). " +
+				"Returns AuditReport with summary counts and findings. " +
+				"Example: {\"fail_on\":\"warning\"}",
 			InputSchema: objectSchema(
 				map[string]any{
-					"from":      map[string]any{"type": "string"},
-					"to":        map[string]any{"type": "string"},
-					"relations": relationSchema(),
+					"fail_on":     map[string]any{"type": "string", "enum": []any{"error", "warning", "none"}},
+					"verify_keys": map[string]any{"type": "boolean"},
 				},
-				[]any{"from", "to"},
+				[]any{},
 			),
-		},
-		{
-			Name:        "weave_sources",
-			Description: "List registered workspace sources with their lifecycle status.",
-			InputSchema: objectSchema(map[string]any{}, []any{}),
-		},
-		{
-			Name:        "weave_contract",
-			Description: "Return the operations contract.",
-			InputSchema: objectSchema(map[string]any{}, []any{}),
 		},
 	}
 	for index := range tools {
-		if tools[index].Name == "weave_contract" || tools[index].Name == "weave_sources" {
-			continue
-		}
 		properties, ok := tools[index].InputSchema["properties"].(map[string]any)
 		if !ok {
 			continue
@@ -117,8 +101,14 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	}
 	if writeEnabled {
 		tools = append(tools, ToolDescriptor{
-			Name:        "weave_store",
-			Description: "Store a Markdown knowledge document inline in the persistent SQLite database. Enabled by default on single-bundle servers; start the server with --read-only to disable. Never writes Markdown files.",
+			Name: "weave_store",
+			Description: "Store a Markdown knowledge document inline in the persistent SQLite database. " +
+				"Enabled by default on single-bundle servers; start the server with --read-only to disable. " +
+				"Writes affect only inline SQLite documents and never modify Markdown files. " +
+				"Use when you need to create or update inline knowledge from an agent. " +
+				"Do not use to edit source Markdown files, or to read existing content (use weave_search or weave_show). " +
+				"Returns StoreResult with id, path, origin, created/updated flags and content hash. " +
+				"Example: {\"type\":\"note\",\"keywords\":[\"alpha\"],\"content\":\"# Note\"}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"content":     map[string]any{"type": "string"},
@@ -137,6 +127,41 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	}
 	return tools
 }
+
+func graphSchema() map[string]any {
+	schema := objectSchema(
+		map[string]any{
+			"operation": map[string]any{
+				"type":    "string",
+				"enum":    []any{"neighbors", "path", "backlinks"},
+				"default": "neighbors",
+			},
+			"id":        map[string]any{"type": "string"},
+			"from":      map[string]any{"type": "string"},
+			"to":        map[string]any{"type": "string"},
+			"depth":     map[string]any{"type": "integer", "minimum": 0, "maximum": 5, "default": 1},
+			"direction": map[string]any{"type": "string", "enum": []any{"out", "in", "both"}, "default": "both"},
+			"relations": relationSchema(),
+		},
+		[]any{},
+	)
+	schema["anyOf"] = []any{
+		map[string]any{
+			"required":   []any{"id"},
+			"properties": map[string]any{"operation": map[string]any{"const": "neighbors"}},
+		},
+		map[string]any{
+			"required":   []any{"operation", "from", "to"},
+			"properties": map[string]any{"operation": map[string]any{"const": "path"}},
+		},
+		map[string]any{
+			"required":   []any{"operation", "id"},
+			"properties": map[string]any{"operation": map[string]any{"const": "backlinks"}},
+		},
+	}
+	return schema
+}
+
 func relationSchema() map[string]any {
 	return map[string]any{
 		"type": "array",

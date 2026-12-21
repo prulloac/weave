@@ -174,8 +174,10 @@ func TestMCPMultiSourceToolSchema(t *testing.T) {
 		if tool.Name == "weave_store" {
 			t.Fatal("multi-source server must not advertise weave_store")
 		}
-		if tool.Name == "weave_contract" || tool.Name == "weave_sources" {
-			continue
+		for _, legacy := range []string{"weave_sources", "weave_contract", "weave_relate", "weave_path", "weave_backlinks"} {
+			if tool.Name == legacy {
+				t.Fatalf("multi-source server must not advertise legacy tool %s", legacy)
+			}
 		}
 		properties, _ := tool.InputSchema["properties"].(map[string]any)
 		if _, ok := properties["source"]; !ok {

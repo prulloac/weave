@@ -77,9 +77,8 @@ func TestMCPToolDiscovery(t *testing.T) {
 		names[index] = tool.Name
 	}
 	want := []string{
-		"weave_audit", "weave_backlinks", "weave_contract", "weave_explain",
-		"weave_list", "weave_path", "weave_relate", "weave_search", "weave_show",
-		"weave_sources", "weave_store",
+		"weave_audit", "weave_explain", "weave_graph", "weave_list",
+		"weave_search", "weave_show", "weave_store",
 	}
 	slices.Sort(names)
 	if !slices.Equal(names, want) {
@@ -93,14 +92,16 @@ func TestMCPToolDiscovery(t *testing.T) {
 		if _, ok := tool.InputSchema["properties"].(map[string]any)["path"]; ok {
 			t.Fatalf("%s must not accept a bundle path", tool.Name)
 		}
+		for _, want := range []string{"Use when", "Do not use", "Returns"} {
+			if !strings.Contains(tool.Description, want) {
+				t.Fatalf("%s description missing %q: %s", tool.Name, want, tool.Description)
+			}
+		}
 	}
 
 	assertRequired(t, tools, "weave_search", "query")
 	assertRequired(t, tools, "weave_explain", "query")
-	assertRequired(t, tools, "weave_relate", "id")
 	assertRequired(t, tools, "weave_show", "id")
-	assertRequired(t, tools, "weave_backlinks", "id")
-	assertRequired(t, tools, "weave_path", "from", "to")
 	assertRequired(t, tools, "weave_store", "content", "type", "keywords")
 }
 
@@ -132,11 +133,47 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 	server, executor, db := newServer(t, bundle)
 	ctx := context.Background()
 
+	depth := 2
 	tests := []struct {
 		name    string
+		tool    string
 		args    map[string]any
 		request contractv1.OperationRequest
 	}{
+		{
+			name: "weave_graph neighbors",
+			tool: "weave_graph",
+			args: map[string]any{
+				"operation": "neighbors", "id": "concepts/okf-bundle",
+				"depth": float64(2), "direction": "both", "relations": []any{"link"},
+			},
+			request: contractv1.OperationRequest{
+				Op: contractv1.OpRelate, Path: bundle, DB: db, Target: "concepts/okf-bundle",
+				Depth: &depth, Direction: contractv1.RelateBoth,
+				Relations: []contractv1.RelationKind{"link"},
+			},
+		},
+		{
+			name: "weave_graph path",
+			tool: "weave_graph",
+			args: map[string]any{
+				"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users",
+			},
+			request: contractv1.OperationRequest{
+				Op: contractv1.OpPath, Path: bundle, DB: db,
+				From: "concepts/okf-bundle", To: "tables/users",
+			},
+		},
+		{
+			name: "weave_graph backlinks",
+			tool: "weave_graph",
+			args: map[string]any{
+				"operation": "backlinks", "id": "concepts/search-index",
+			},
+			request: contractv1.OperationRequest{
+				Op: contractv1.OpBacklinks, Path: bundle, DB: db, Target: "concepts/search-index",
+			},
+		},
 		{
 			name: "weave_search",
 			args: map[string]any{"query": "graph"},
@@ -197,7 +234,11 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 	for _, test := range tests {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
-			result, err := server.Call(ctx, test.name, test.args)
+			tool := test.tool
+			if tool == "" {
+				tool = test.name
+			}
+			result, err := server.Call(ctx, tool, test.args)
 			if err != nil {
 				t.Fatalf("call failed: %v", err)
 			}
@@ -278,7 +319,7 @@ func TestMCPRelationSchemaIncludesAllKinds(t *testing.T) {
 		"contains", "depends_on", "parent_of",
 	}
 	tools := server.Tools()
-	for _, toolName := range []string{"weave_relate", "weave_path"} {
+	for _, toolName := range []string{"weave_graph"} {
 		var schema map[string]any
 		for _, tool := range tools {
 			if tool.Name == toolName {
