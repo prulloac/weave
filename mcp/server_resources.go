@@ -52,9 +52,6 @@ func (s *Server) Resources() []ResourceDescriptor {
 			},
 		}
 	}
-	if s.db == "" {
-		return resources
-	}
 	refs, err := s.executor.ExtensionDataList(context.Background(), contractv1.OperationRequest{
 		Path: s.bundle,
 		DB:   s.db,
@@ -200,9 +197,6 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 	}, nil
 }
 func (s *Server) readExtensionDataResource(ctx context.Context, uri string) (ResourceContent, error) {
-	if s.db == "" {
-		return ResourceContent{}, &Error{Code: contractv1.ErrInvalidRequest, Message: "extension data requires persistent storage"}
-	}
 	tail := strings.TrimPrefix(uri, "weave://extension/")
 	slash := strings.IndexByte(tail, '/')
 	if slash <= 0 || slash == len(tail)-1 {

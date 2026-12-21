@@ -50,11 +50,6 @@ var (
 )
 
 func (e *Executor) store(ctx context.Context, request contractv1.OperationRequest) any {
-	if request.NoDB {
-		return failure(contractv1.ErrInvalidRequest, "--no-db cannot be used with store", map[string]any{
-			"op": request.Op,
-		})
-	}
 	if len(request.Sources) > 0 || request.WorkspaceRoot != "" {
 		return failure(contractv1.ErrInvalidRequest, "store does not support workspace or source targets", map[string]any{
 			"op": request.Op,

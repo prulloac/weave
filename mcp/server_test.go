@@ -3,8 +3,11 @@ package mcp_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	contractv1 "github.com/prulloac/weave/contract/v1"
@@ -21,14 +24,30 @@ func auditFixture() string {
 	return "../cmd/weave/testdata/audit/graph-issues"
 }
 
-func newServer(t *testing.T, bundle string) (*mcp.Server, *operations.Executor) {
+func indexedDB(t *testing.T, roots ...string) string {
+	t.Helper()
+	db := filepath.Join(t.TempDir(), "index.db")
+	executor := operations.New("test", engine.Options{})
+	for _, root := range roots {
+		envelope := executor.Execute(context.Background(), contractv1.OperationRequest{
+			Op: contractv1.OpIngest, Path: root, DB: db, Strict: true,
+		})
+		if _, ok := envelope.(contractv1.SuccessEnvelope); !ok {
+			t.Fatalf("ingest %s: %+v", root, envelope)
+		}
+	}
+	return db
+}
+
+func newServer(t *testing.T, bundle string) (*mcp.Server, *operations.Executor, string) {
 	t.Helper()
 	executor := operations.New("test", engine.Options{})
-	server, err := mcp.New(executor, mcp.Options{Bundle: bundle})
+	db := indexedDB(t, bundle)
+	server, err := mcp.New(executor, mcp.Options{Bundle: bundle, DB: db})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return server, executor
+	return server, executor, db
 }
 
 func directResult(t *testing.T, executor *operations.Executor, request contractv1.OperationRequest) any {
@@ -50,7 +69,7 @@ func toolError(t *testing.T, err error) *mcp.Error {
 }
 
 func TestMCPToolDiscovery(t *testing.T) {
-	server, _ := newServer(t, fixture())
+	server, _, _ := newServer(t, fixture())
 	tools := server.Tools()
 
 	names := make([]string, len(tools))
@@ -109,7 +128,7 @@ func assertRequired(t *testing.T, tools []mcp.ToolDescriptor, name string, field
 
 func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 	bundle := fixture()
-	server, executor := newServer(t, bundle)
+	server, executor, db := newServer(t, bundle)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -121,50 +140,50 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 			name: "weave_search",
 			args: map[string]any{"query": "graph"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpSearch, Path: bundle, Query: "graph", NoDB: true,
+				Op: contractv1.OpSearch, Path: bundle, DB: db, Query: "graph",
 			},
 		},
 		{
 			name: "weave_explain",
 			args: map[string]any{"query": "graph"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpExplain, Path: bundle, Query: "graph", NoDB: true,
+				Op: contractv1.OpExplain, Path: bundle, DB: db, Query: "graph",
 			},
 		},
 		{
 			name: "weave_relate",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpRelate, Path: bundle, Target: "concepts/okf-bundle", NoDB: true,
+				Op: contractv1.OpRelate, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
 			name: "weave_audit",
 			args: map[string]any{},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpAudit, Path: bundle, NoDB: true,
+				Op: contractv1.OpAudit, Path: bundle, DB: db,
 			},
 		},
 		{
 			name: "weave_show",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpShow, Path: bundle, Target: "concepts/okf-bundle", NoDB: true,
+				Op: contractv1.OpShow, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
 			name: "weave_backlinks",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpBacklinks, Path: bundle, Target: "concepts/okf-bundle", NoDB: true,
+				Op: contractv1.OpBacklinks, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
 			name: "weave_path",
 			args: map[string]any{"from": "concepts/okf-bundle", "to": "tables/users"},
 			request: contractv1.OperationRequest{
-				Op: contractv1.OpPath, Path: bundle,
-				From: "concepts/okf-bundle", To: "tables/users", NoDB: true,
+				Op: contractv1.OpPath, Path: bundle, DB: db,
+				From: "concepts/okf-bundle", To: "tables/users",
 			},
 		},
 		{
@@ -190,7 +209,7 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 }
 
 func TestMCPAuditFindingsAreSuccessful(t *testing.T) {
-	server, _ := newServer(t, auditFixture())
+	server, _, _ := newServer(t, auditFixture())
 	result, err := server.Call(context.Background(), "weave_audit", map[string]any{})
 	if err != nil {
 		t.Fatalf("audit call failed: %v", err)
@@ -205,7 +224,7 @@ func TestMCPAuditFindingsAreSuccessful(t *testing.T) {
 }
 
 func TestMCPValidationAndErrors(t *testing.T) {
-	server, _ := newServer(t, fixture())
+	server, _, _ := newServer(t, fixture())
 	ctx := context.Background()
 
 	tests := []struct {
@@ -237,7 +256,7 @@ func TestMCPValidationAndErrors(t *testing.T) {
 }
 
 func TestMCPDefaultTopK(t *testing.T) {
-	server, _ := newServer(t, fixture())
+	server, _, _ := newServer(t, fixture())
 	result, err := server.Call(context.Background(), "weave_search", map[string]any{"query": "graph"})
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +271,7 @@ func TestMCPDefaultTopK(t *testing.T) {
 }
 
 func TestMCPRelationSchemaIncludesAllKinds(t *testing.T) {
-	server, _ := newServer(t, fixture())
+	server, _, _ := newServer(t, fixture())
 	expected := []string{
 		"link", "related", "imports", "declares", "references", "calls", "inherits", "implements",
 		"contains", "depends_on", "parent_of",
@@ -285,5 +304,40 @@ func TestMCPRelationSchemaIncludesAllKinds(t *testing.T) {
 		if !slices.Equal(actual, want) {
 			t.Fatalf("%s relation enum = %v, want %v", toolName, actual, want)
 		}
+	}
+}
+
+func TestMCPRequiresDatabase(t *testing.T) {
+	executor := operations.New("test", engine.Options{})
+	for _, options := range []mcp.Options{
+		{Bundle: fixture()},
+		{Bundle: fixture(), DB: ""},
+		{Bundle: fixture(), Workspace: true},
+	} {
+		if _, err := mcp.New(executor, options); err == nil {
+			t.Fatalf("expected empty database to be rejected: %+v", options)
+		} else if !strings.Contains(err.Error(), "database is required") {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+}
+
+func TestMCPMissingDatabaseFailsReads(t *testing.T) {
+	executor := operations.New("test", engine.Options{})
+	db := filepath.Join(t.TempDir(), "missing.db")
+	server, err := mcp.New(executor, mcp.Options{Bundle: fixture(), DB: db})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = server.Call(context.Background(), "weave_list", map[string]any{})
+	if err == nil {
+		t.Fatal("expected missing database error")
+	}
+	failure := toolError(t, err)
+	if failure.Code != contractv1.ErrInvalidRequest {
+		t.Fatalf("code=%s, want INVALID_REQUEST", failure.Code)
+	}
+	if _, statErr := os.Stat(db); !os.IsNotExist(statErr) {
+		t.Fatalf("read created database: %v", statErr)
 	}
 }

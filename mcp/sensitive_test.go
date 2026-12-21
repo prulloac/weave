@@ -168,23 +168,15 @@ func TestMCPTokenizedStaysIrreversible(t *testing.T) {
 	}
 }
 
-func TestMCPInMemoryTokenizedBodiesAreRedacted(t *testing.T) {
+func TestMCPRequiresDatabaseForTokenizedBodies(t *testing.T) {
 	sensitiveKeys(t)
 	root, _ := sensitiveFixture(t)
 	for _, allow := range []bool{false, true} {
-		server, err := mcp.New(operations.New("test", engine.Options{}), mcp.Options{
+		if _, err := mcp.New(operations.New("test", engine.Options{}), mcp.Options{
 			Bundle:         root,
 			AllowSensitive: allow,
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		view := sensitiveShow(t, server, "tenant")
-		if view.Body != "" {
-			t.Fatalf("in-memory tokenized body must be redacted (allow=%t): %q", allow, view.Body)
-		}
-		if view.Privacy == nil || !view.Privacy.Redacted {
-			t.Fatalf("expected redacted state (allow=%t): %+v", allow, view.Privacy)
+		}); err == nil {
+			t.Fatalf("expected in-memory mode to be rejected (allow=%t)", allow)
 		}
 	}
 }

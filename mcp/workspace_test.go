@@ -19,6 +19,7 @@ func workspaceServer(t *testing.T) *mcp.Server {
 	executor := operations.New("test", engine.Options{})
 	server, err := mcp.New(executor, mcp.Options{
 		Bundle:    fixture(),
+		DB:        indexedDB(t, fixture()),
 		Workspace: true,
 		Sources: []contractv1.SourceSpec{
 			{Alias: "docs", Path: fixture()},
@@ -221,7 +222,8 @@ func TestWorkspaceSetSourcesRejectsDuplicates(t *testing.T) {
 
 func TestEmptyBundleIndexIsArray(t *testing.T) {
 	executor := operations.New("test", engine.Options{})
-	server, err := mcp.New(executor, mcp.Options{Bundle: emptyBundle(t)})
+	root := emptyBundle(t)
+	server, err := mcp.New(executor, mcp.Options{Bundle: root, DB: indexedDB(t, root)})
 	if err != nil {
 		t.Fatal(err)
 	}
