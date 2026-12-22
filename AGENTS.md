@@ -2,7 +2,7 @@
 
 Weave is a local-first related-document database for OKF bundles: a Go CLI, mandatory physical
 SQLite persistence and a bounded in-memory read cache/build pipeline. There is no browser UI or HTTP
-API; `cmd/weave` is the integration boundary, and MCP is an additional foreground transport. Go 1.27.3+ (see `go.mod`); the
+API; `cmd/weave` is the integration boundary, and MCP is an additional foreground transport. Go 1.27.5+ (see `go.mod`); the
 `.devcontainer/` pins Go 1.27. Project documentation (roadmap, backlog, specs, architecture, ADRs,
 knowledge and style) lives in the sibling `../weave-docs/` repository; this repo keeps end-user docs,
 BDD scenarios and tests.
