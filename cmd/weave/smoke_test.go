@@ -517,19 +517,6 @@ func smokeFailureCode(t *testing.T, binary string, env []string, wantCode string
 	}
 }
 
-func smokeHitIDs(result map[string]any, key string) []string {
-	values, _ := result[key].([]any)
-	ids := make([]string, 0, len(values))
-	for _, value := range values {
-		if item, ok := value.(map[string]any); ok {
-			if id, ok := item["id"].(string); ok {
-				ids = append(ids, id)
-			}
-		}
-	}
-	return ids
-}
-
 func smokeExtensions(t *testing.T, binary string, env []string, root string) {
 	t.Helper()
 	bundle := filepath.Join(root, "extension-bundle")
