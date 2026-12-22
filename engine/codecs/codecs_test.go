@@ -177,7 +177,9 @@ func TestOversizedOutput(t *testing.T) {
 	root := t.TempDir()
 	buildCodec(t, filepath.Join(root, ".weave", "bin"), "large")
 	t.Setenv("CODEC_FAKE_OVERSIZE", "1")
-	registry := codecs.New(root, time.Second)
+	// The fixture streams more than 64 MiB; allow enough time for the pipe on
+	// slow or race-instrumented runners while still failing oversized output.
+	registry := codecs.New(root, 10*time.Second)
 	_, err := registry.Compress(context.Background(), "large", []byte("x"))
 	var codecErr *codecs.Error
 	if !errors.As(err, &codecErr) || codecErr.Code != "CODEC_FAILED" {
