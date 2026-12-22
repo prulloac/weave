@@ -78,8 +78,8 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
    removed and fail with explicit migration errors. In-memory structures are limited to the write
    build pipeline and a bounded, generation-validated read cache; SQLite is the only query backend.
 5. **Search:** keyword is exact + prefix with AND semantics; fuzzy weights are title 1.00,
-   description 0.60, body 0.30; explicit persistent hybrid is 50/50 BM25 + fuzzy; default K=10, max
-   100. `search` replaced `find`. BM25 requires the database. Privacy-bearing documents use
+   description 0.60, body 0.30; default and explicit hybrid blend keyword 0.20 + normalized BM25
+   0.40 + fuzzy 0.40; default K=10, max 100. `search` replaced `find`. BM25 requires the database. Privacy-bearing documents use
    privacy-safe persisted search tokens; there is no in-memory query fallback.
 6. **Calibration:** ranking changes must pass the labeled corpus and must not lower the committed
    baseline without explicit review. See `engine/search/testdata/calibration.json`.
