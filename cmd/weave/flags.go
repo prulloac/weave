@@ -85,6 +85,18 @@ type flags struct {
 	model                string
 	dim                  int
 	keepSource           bool
+	scope                string
+	workspaceRoot        string
+	sourceType           string
+	sourceURI            string
+	sensitive            *bool
+	reveal               bool
+	trash                *bool
+	sessionID            string
+	query                string
+	cursor               string
+	includeChunks        bool
+	actor                string
 	explicit             map[string]bool
 	seen                 map[string]int
 	positionals          []string
@@ -488,6 +500,80 @@ func parseFlags(args []string, command ...string) (flags, error) {
 			result.dim = parsed
 		case "--keep-source":
 			result.keepSource = true
+		case "--scope":
+			value, next, err := flagValue(args, index, "--scope")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.scope = value
+		case "--workspace-root":
+			value, next, err := flagValue(args, index, "--workspace-root")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.workspaceRoot = value
+		case "--source-type":
+			value, next, err := flagValue(args, index, "--source-type")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.sourceType = value
+		case "--source-uri":
+			value, next, err := flagValue(args, index, "--source-uri")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.sourceURI = value
+		case "--sensitive":
+			b := true
+			if index+1 < len(args) && (args[index+1] == "true" || args[index+1] == "false") {
+				index++
+				b = args[index] == "true"
+			}
+			result.sensitive = &b
+		case "--reveal":
+			result.reveal = true
+		case "--trash":
+			b := true
+			if index+1 < len(args) && (args[index+1] == "true" || args[index+1] == "false") {
+				index++
+				b = args[index] == "true"
+			}
+			result.trash = &b
+		case "--session-id":
+			value, next, err := flagValue(args, index, "--session-id")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.sessionID = value
+		case "--query":
+			value, next, err := flagValue(args, index, "--query")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.query = value
+		case "--cursor":
+			value, next, err := flagValue(args, index, "--cursor")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.cursor = value
+		case "--include-chunks":
+			result.includeChunks = true
+		case "--actor":
+			value, next, err := flagValue(args, index, "--actor")
+			if err != nil {
+				return result, err
+			}
+			index = next
+			result.actor = value
 		case "--dry-run":
 			result.dryRun = true
 		case "--no-input":

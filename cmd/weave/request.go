@@ -53,12 +53,20 @@ func buildRequest(command string, flags flags) (contractv1.OperationRequest, int
 			return contractv1.OperationRequest{}, 0, err
 		}
 		return contractv1.OperationRequest{
-			Op:     contractv1.OpList,
-			Path:   flags.positional(0),
-			Types:  flags.types,
-			Tags:   flags.tags,
-			Status: flags.status,
-			Limit:  flags.limit,
+			Op:               contractv1.OpList,
+			Path:             flags.positional(0),
+			Types:            flags.types,
+			Tags:             flags.tags,
+			Status:           flags.status,
+			Limit:            flags.limit,
+			Scope:            flags.scope,
+			DocWorkspaceRoot: flags.workspaceRoot,
+			SourceType:       flags.sourceType,
+			Sensitive:        flags.sensitive,
+			Trash:            flags.trash,
+			SessionID:        flags.sessionID,
+			Query:            flags.query,
+			Cursor:           flags.cursor,
 		}, 0, nil
 	case "show", "backlinks":
 		if err := requirePositional(command, flags, 2); err != nil {
@@ -69,9 +77,12 @@ func buildRequest(command string, flags flags) (contractv1.OperationRequest, int
 			op = contractv1.OpBacklinks
 		}
 		return contractv1.OperationRequest{
-			Op:     op,
-			Path:   flags.positional(0),
-			Target: flags.positional(1),
+			Op:            op,
+			Path:          flags.positional(0),
+			Target:        flags.positional(1),
+			Reveal:        flags.reveal,
+			IncludeChunks: flags.includeChunks,
+			Actor:         flags.actor,
 		}, 0, nil
 	case "path":
 		if err := requirePositional(command, flags, 3); err != nil {
@@ -202,13 +213,15 @@ func buildRequest(command string, flags flags) (contractv1.OperationRequest, int
 		if err := requirePositional(command, flags, 1); err != nil {
 			return contractv1.OperationRequest{}, 0, err
 		}
-		if len(flags.types) == 0 {
+		isUINote := flags.scope != "" || flags.workspaceRoot != "" ||
+			flags.sourceType != "" || flags.sourceURI != "" || flags.sensitive != nil
+		if len(flags.types) == 0 && !isUINote {
 			return contractv1.OperationRequest{}, 0, fmt.Errorf("store requires --type")
 		}
 		if len(flags.types) > 1 {
 			return contractv1.OperationRequest{}, 0, fmt.Errorf("store accepts --type only once")
 		}
-		if len(flags.keywords) == 0 {
+		if len(flags.keywords) == 0 && !isUINote {
 			return contractv1.OperationRequest{}, 0, fmt.Errorf("store requires at least one --keyword")
 		}
 		if flags.content == nil {
@@ -225,17 +238,27 @@ func buildRequest(command string, flags flags) (contractv1.OperationRequest, int
 		if flags.seen["--status"] > 0 && flags.status == "" {
 			return contractv1.OperationRequest{}, 0, fmt.Errorf("store --status must be draft, stable or deprecated")
 		}
+		storeType := ""
+		if len(flags.types) > 0 {
+			storeType = flags.types[0]
+		}
 		request := contractv1.OperationRequest{
-			Op:          contractv1.OpStore,
-			Path:        flags.positional(0),
-			ID:          flags.id,
-			Type:        flags.types[0],
-			Keywords:    append([]string(nil), flags.keywords...),
-			Content:     flags.content,
-			Tags:        append([]string(nil), flags.tags...),
-			Status:      flags.status,
-			Title:       flags.title,
-			Description: flags.description,
+			Op:               contractv1.OpStore,
+			Path:             flags.positional(0),
+			ID:               flags.id,
+			Type:             storeType,
+			Keywords:         append([]string(nil), flags.keywords...),
+			Content:          flags.content,
+			Tags:             append([]string(nil), flags.tags...),
+			Status:           flags.status,
+			Title:            flags.title,
+			Description:      flags.description,
+			Scope:            flags.scope,
+			DocWorkspaceRoot: flags.workspaceRoot,
+			SourceType:       flags.sourceType,
+			SourceURI:        flags.sourceURI,
+			Sensitive:        flags.sensitive,
+			Actor:            flags.actor,
 		}
 		if flags.frontmatter != nil {
 			raw := make([]byte, len(*flags.frontmatter))

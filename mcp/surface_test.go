@@ -113,6 +113,10 @@ func TestMCPLegacyToolsRemovedFromDiscoveryButCallable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("weave_sources: %v", err)
 	}
+	legacySourcesObj, ok := legacySources.(map[string]any)
+	if !ok {
+		t.Fatalf("weave_sources returned %T, want map[string]any", legacySources)
+	}
 	sourcesContent, err := server.ReadResource(ctx, "weave://workspace/sources")
 	if err != nil {
 		t.Fatalf("workspace sources resource: %v", err)
@@ -121,7 +125,7 @@ func TestMCPLegacyToolsRemovedFromDiscoveryButCallable(t *testing.T) {
 	if err := json.Unmarshal([]byte(sourcesContent.Text), &resourceSources); err != nil {
 		t.Fatalf("decode sources resource: %v", err)
 	}
-	if !sameJSON(t, legacySources, resourceSources) {
+	if !sameJSON(t, legacySourcesObj["sources"], resourceSources) {
 		t.Fatalf("sources mismatch: tool=%+v resource=%+v", legacySources, resourceSources)
 	}
 }
@@ -411,7 +415,11 @@ func TestMCPWorkspaceSourcesResourceModes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("legacy weave_sources: %v", err)
 	}
-	if !sameJSON(t, legacySources, multiSources) {
+	legacySourcesObj, ok := legacySources.(map[string]any)
+	if !ok {
+		t.Fatalf("legacy weave_sources returned %T, want map[string]any", legacySources)
+	}
+	if !sameJSON(t, legacySourcesObj["sources"], multiSources) {
 		t.Fatalf("multi-source legacy sources mismatch: tool=%+v resource=%+v", legacySources, multiSources)
 	}
 }

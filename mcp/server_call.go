@@ -19,7 +19,11 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	var request contractv1.OperationRequest
 	switch name {
 	case "weave_sources":
-		return s.sourceList(ctx), nil
+		return map[string]any{"sources": s.sourceList(ctx)}, nil
+	case "weave_update", "weave_redact", "weave_delete", "weave_restore":
+		return s.callKnowledgeWrite(ctx, name, arguments)
+	case "weave_audit_log", "weave_changes":
+		return s.callKnowledgeRead(ctx, name, arguments)
 	case "weave_store":
 		if s.readOnly {
 			return nil, &Error{
@@ -134,12 +138,52 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 		if err != nil {
 			return nil, err
 		}
+		scope, err := optionalString(arguments, "scope")
+		if err != nil {
+			return nil, err
+		}
+		wsRoot, err := optionalString(arguments, "workspace_root")
+		if err != nil {
+			return nil, err
+		}
+		srcType, err := optionalString(arguments, "source_type")
+		if err != nil {
+			return nil, err
+		}
+		sens, err := optionalBoolPointer(arguments, "sensitive")
+		if err != nil {
+			return nil, err
+		}
+		trash, err := optionalBoolPointer(arguments, "trash")
+		if err != nil {
+			return nil, err
+		}
+		sessionID, err := optionalString(arguments, "session_id")
+		if err != nil {
+			return nil, err
+		}
+		query, err := optionalString(arguments, "q")
+		if err != nil {
+			return nil, err
+		}
+		cursor, err := optionalString(arguments, "cursor")
+		if err != nil {
+			return nil, err
+		}
 		request = contractv1.OperationRequest{
-			Op:     contractv1.OpList,
-			Types:  types,
-			Tags:   tags,
-			Status: status,
-			Limit:  limit,
+			Op:               contractv1.OpList,
+			Types:            types,
+			Tags:             tags,
+			Status:           status,
+			Limit:            limit,
+			Scope:            scope,
+			DocWorkspaceRoot: wsRoot,
+			SourceType:       srcType,
+			Sensitive:        sens,
+			Trash:            trash,
+			SessionID:        sessionID,
+			Query:            query,
+			Cursor:           cursor,
 		}
 	case "weave_show", "weave_backlinks":
 		id, err := requiredString(arguments, "id")
@@ -148,12 +192,36 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 		}
 		op := contractv1.OpShow
 		decrypt := false
+		reveal := false
+		includeChunks := false
+		var actor string
 		if name == "weave_backlinks" {
 			op = contractv1.OpBacklinks
 		} else {
 			decrypt = s.allowSensitive
+			if r, err := optionalBoolPointer(arguments, "reveal"); err != nil {
+				return nil, err
+			} else if r != nil {
+				reveal = *r
+			}
+			if ic, err := optionalBoolPointer(arguments, "include_chunks"); err != nil {
+				return nil, err
+			} else if ic != nil {
+				includeChunks = *ic
+			}
+			actor, err = optionalString(arguments, "actor")
+			if err != nil {
+				return nil, err
+			}
 		}
-		request = contractv1.OperationRequest{Op: op, Target: id, Decrypt: decrypt}
+		request = contractv1.OperationRequest{
+			Op:            op,
+			Target:        id,
+			Decrypt:       decrypt,
+			Reveal:        reveal,
+			IncludeChunks: includeChunks,
+			Actor:         actor,
+		}
 	case "weave_path":
 		from, err := requiredString(arguments, "from")
 		if err != nil {
@@ -204,7 +272,11 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			if err != nil {
 				return nil, err
 			}
-			return annotateResult(value, sourceName), nil
+			annotated := annotateResult(value, sourceName)
+			if name == "weave_list" {
+				return wrapListResult(annotated), nil
+			}
+			return annotated, nil
 		}
 		if s.workspace || len(s.sources) > 1 {
 			served := s.servedSources()
@@ -216,12 +288,31 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 		}
 	}
 
-	return s.execute(ctx, request)
+	value, err := s.execute(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	if name == "weave_list" {
+		return wrapListResult(value), nil
+	}
+	return value, nil
+}
+
+func wrapListResult(value any) any {
+	listed, ok := value.([]contractv1.ListResult)
+	if !ok {
+		return value
+	}
+	if listed == nil {
+		listed = []contractv1.ListResult{}
+	}
+	return map[string]any{"items": listed}
 }
 func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, error) {
 	for name := range arguments {
 		switch name {
-		case "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter":
+		case "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter",
+			"scope", "workspace_root", "source_type", "source_uri", "sensitive":
 		default:
 			return nil, invalid("unknown argument for weave_store: " + name)
 		}
@@ -230,13 +321,50 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 	if err != nil {
 		return nil, err
 	}
-	storeType, err := requiredString(arguments, "type")
+	scope, err := optionalString(arguments, "scope")
 	if err != nil {
 		return nil, err
 	}
-	keywords, err := requiredStringSlice(arguments, "keywords")
+	wsRoot, err := optionalString(arguments, "workspace_root")
 	if err != nil {
 		return nil, err
+	}
+	srcType, err := optionalString(arguments, "source_type")
+	if err != nil {
+		return nil, err
+	}
+	srcURI, err := optionalString(arguments, "source_uri")
+	if err != nil {
+		return nil, err
+	}
+	sens, err := optionalBoolPointer(arguments, "sensitive")
+	if err != nil {
+		return nil, err
+	}
+	isUINote := scope != "" || wsRoot != "" || srcType != "" || srcURI != "" || sens != nil
+	var storeType string
+	if isUINote {
+		storeType, err = optionalString(arguments, "type")
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		storeType, err = requiredString(arguments, "type")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var keywords []string
+	if isUINote {
+		keywords, err = optionalStringSlice(arguments, "keywords")
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		keywords, err = requiredStringSlice(arguments, "keywords")
+		if err != nil {
+			return nil, err
+		}
 	}
 	id, err := optionalString(arguments, "id")
 	if err != nil {
@@ -277,18 +405,23 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 		frontmatter = data
 	}
 	request := contractv1.OperationRequest{
-		Op:          contractv1.OpStore,
-		Path:        s.bundle,
-		DB:          s.db,
-		ID:          id,
-		Type:        storeType,
-		Keywords:    keywords,
-		Content:     &content,
-		Title:       title,
-		Description: description,
-		Tags:        tags,
-		Status:      status,
-		Frontmatter: frontmatter,
+		Op:               contractv1.OpStore,
+		Path:             s.bundle,
+		DB:               s.db,
+		ID:               id,
+		Type:             storeType,
+		Keywords:         keywords,
+		Content:          &content,
+		Title:            title,
+		Description:      description,
+		Tags:             tags,
+		Status:           status,
+		Frontmatter:      frontmatter,
+		Scope:            scope,
+		DocWorkspaceRoot: wsRoot,
+		SourceType:       srcType,
+		SourceURI:        srcURI,
+		Sensitive:        sens,
 	}
 	return s.execute(ctx, request)
 }

@@ -161,6 +161,12 @@ const (
 	OpSync       OperationName = "sync"
 	OpMv         OperationName = "mv"
 	OpStore      OperationName = "store"
+	OpUpdate     OperationName = "update"
+	OpRedact     OperationName = "redact"
+	OpDelete     OperationName = "delete"
+	OpRestore    OperationName = "restore"
+	OpAuditLog   OperationName = "audit_log"
+	OpChanges    OperationName = "changes"
 	OpExtensions OperationName = "extensions"
 	OpExport     OperationName = "export"
 	OpCodecs     OperationName = "codecs"
@@ -214,9 +220,19 @@ type OkfConcept struct {
 	Links           []OkfLink         `json:"links"`
 	Relations       []ConceptRelation `json:"relations,omitempty"`
 	Privacy         *PrivacyDirective `json:"privacy,omitempty"`
-	ContentKind     string            `json:"content_kind,omitempty"`
-	MediaType       string            `json:"media_type,omitempty"`
-	ContentMetadata map[string]any    `json:"content_metadata,omitempty"`
+	ContentKind      string            `json:"content_kind,omitempty"`
+	MediaType        string            `json:"media_type,omitempty"`
+	ContentMetadata  map[string]any    `json:"content_metadata,omitempty"`
+	Scope            string            `json:"scope,omitempty"`
+	DocWorkspaceRoot string            `json:"workspace_root,omitempty"`
+	SourceType       string            `json:"source_type,omitempty"`
+	SourceURI        string            `json:"source_uri,omitempty"`
+	Sensitive        *bool             `json:"sensitive,omitempty"`
+	CreatedAt        int64             `json:"created_at,omitempty"`
+	UpdatedAt        int64             `json:"updated_at,omitempty"`
+	DeletedAt        *int64            `json:"deleted_at,omitempty"`
+	DeletedScope     string            `json:"deleted_scope,omitempty"`
+	DeletedSessionID string            `json:"deleted_session_id,omitempty"`
 	BodyBytes       []byte            `json:"-"`
 	BodyText        bool              `json:"-"`
 	BodyForm        string            `json:"-"`
@@ -430,8 +446,21 @@ type ListResult struct {
 	Keywords    []string       `json:"keywords"`
 	Status      *ConceptStatus `json:"status,omitempty"`
 	Tags        []string       `json:"tags,omitempty"`
-	ContentKind string         `json:"content_kind,omitempty"`
-	MediaType   string         `json:"media_type,omitempty"`
+	ContentKind      string         `json:"content_kind,omitempty"`
+	MediaType        string         `json:"media_type,omitempty"`
+	Scope            string         `json:"scope,omitempty"`
+	DocWorkspaceRoot string         `json:"workspace_root,omitempty"`
+	SourceType       string         `json:"source_type,omitempty"`
+	SourceURI        string         `json:"source_uri,omitempty"`
+	Sensitive        *bool          `json:"sensitive,omitempty"`
+	CreatedAt        int64          `json:"created_at,omitempty"`
+	UpdatedAt        int64          `json:"updated_at,omitempty"`
+	DeletedAt        *int64         `json:"deleted_at,omitempty"`
+	DeletedScope     string         `json:"deleted_scope,omitempty"`
+	DeletedSessionID string         `json:"deleted_session_id,omitempty"`
+	ChunkCount       *int           `json:"chunk_count,omitempty"`
+	Snippet          string         `json:"snippet,omitempty"`
+	Score            *float64       `json:"score,omitempty"`
 }
 
 type ListResults []ListResult
@@ -469,8 +498,20 @@ type ShowResult struct {
 	Size            int64              `json:"size,omitempty"`
 	StoredSize      int64              `json:"stored_size,omitempty"`
 	ContentHash     string             `json:"content_hash,omitempty"`
-	BlobURI         string             `json:"blob_uri,omitempty"`
-	BodyBytes       []byte             `json:"-"`
+	BlobURI          string             `json:"blob_uri,omitempty"`
+	Scope            string             `json:"scope,omitempty"`
+	DocWorkspaceRoot string             `json:"workspace_root,omitempty"`
+	SourceType       string             `json:"source_type,omitempty"`
+	SourceURI        string             `json:"source_uri,omitempty"`
+	Sensitive        *bool              `json:"sensitive,omitempty"`
+	Masked           *bool              `json:"masked,omitempty"`
+	CreatedAt        int64              `json:"created_at,omitempty"`
+	UpdatedAt        int64              `json:"updated_at,omitempty"`
+	DeletedAt        *int64             `json:"deleted_at,omitempty"`
+	DeletedScope     string             `json:"deleted_scope,omitempty"`
+	DeletedSessionID string             `json:"deleted_session_id,omitempty"`
+	Chunks           []DocumentChunk    `json:"chunks,omitempty"`
+	BodyBytes        []byte             `json:"-"`
 }
 
 // ExtensionDataRef is one opaque extension-owned artifact bound to a document.

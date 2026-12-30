@@ -76,9 +76,13 @@ func storedMCPShow(t *testing.T, server *mcp.Server, id string) *contractv1.Show
 func storedMCPListCount(t *testing.T, server *mcp.Server) int {
 	t.Helper()
 	value := storedMCPCall(t, server, "weave_list", map[string]any{})
-	listed, ok := value.([]contractv1.ListResult)
+	payload, ok := value.(map[string]any)
 	if !ok {
 		t.Fatalf("weave_list returned %T", value)
+	}
+	listed, ok := payload["items"].([]contractv1.ListResult)
+	if !ok {
+		t.Fatalf("weave_list items returned %T", payload["items"])
 	}
 	return len(listed)
 }
@@ -94,14 +98,14 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 			t.Fatal("read-only server must not advertise weave_store")
 		}
 	}
-	if len(readOnlyTools) != 6 {
-		t.Fatalf("read-only tool count = %d, want 6", len(readOnlyTools))
+	if len(readOnlyTools) != 8 {
+		t.Fatalf("read-only tool count = %d, want 8", len(readOnlyTools))
 	}
 
 	writeServer := storedMCPServer(t, root, db, false)
 	tools := writeServer.Tools()
-	if len(tools) != len(readOnlyTools)+1 {
-		t.Fatalf("default tool count = %d, want %d", len(tools), len(readOnlyTools)+1)
+	if len(tools) != len(readOnlyTools)+5 {
+		t.Fatalf("default tool count = %d, want %d", len(tools), len(readOnlyTools)+5)
 	}
 	if !reflect.DeepEqual(tools[:len(readOnlyTools)], readOnlyTools) {
 		t.Fatal("existing read tool descriptors changed with default weave_store")
@@ -136,7 +140,9 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 	}
 	slices.Sort(propertyNames)
 	wantProperties := []string{
-		"content", "description", "frontmatter", "id", "keywords", "status", "tags", "title", "type",
+		"content", "description", "frontmatter", "id", "keywords",
+		"scope", "sensitive", "source_type", "source_uri", "status",
+		"tags", "title", "type", "workspace_root",
 	}
 	if !slices.Equal(propertyNames, wantProperties) {
 		t.Fatalf("weave_store properties = %v, want %v", propertyNames, wantProperties)

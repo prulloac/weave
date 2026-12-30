@@ -105,7 +105,8 @@ func TestMCPRedactedDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	list := value.([]contractv1.ListResult)
+	payload := value.(map[string]any)
+	list := payload["items"].([]contractv1.ListResult)
 	if len(list) != 3 {
 		t.Fatalf("expected metadata for all documents, got %+v", list)
 	}

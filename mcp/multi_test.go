@@ -116,9 +116,13 @@ func TestMCPMultiSourceListAndAudit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	listed, ok := value.([]contractv1.ListResult)
+	payload, ok := value.(map[string]any)
 	if !ok {
 		t.Fatalf("unexpected payload: %T", value)
+	}
+	listed, ok := payload["items"].([]contractv1.ListResult)
+	if !ok {
+		t.Fatalf("unexpected items payload: %T", payload["items"])
 	}
 	if len(listed) != 5 {
 		t.Fatalf("expected 5 entries, got %d", len(listed))

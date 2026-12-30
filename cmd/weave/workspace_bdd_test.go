@@ -249,7 +249,8 @@ func TestReconcileOnceAddsSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := value.([]map[string]any)
+	payload := value.(map[string]any)
+	items := payload["sources"].([]map[string]any)
 	if len(items) != 2 {
 		t.Fatalf("sources = %+v", items)
 	}

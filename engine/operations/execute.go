@@ -32,7 +32,13 @@ var operationDescriptors = []contractv1.OperationDescriptor{
 	{Op: contractv1.OpRebuild, Fields: []string{"path", "db", "strict", "codec"}, Result: "IngestReport"},
 	{Op: contractv1.OpSync, Fields: []string{"path", "db", "strict", "permissive", "codec"}, Result: "SyncReport"},
 	{Op: contractv1.OpMv, Fields: []string{"path", "from", "to", "dry_run"}, Result: "MoveResult"},
-	{Op: contractv1.OpStore, Fields: []string{"path", "db", "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter"}, Result: "StoreResult"},
+	{Op: contractv1.OpStore, Fields: []string{"path", "db", "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter", "scope", "doc_workspace_root", "source_type", "source_uri", "sensitive"}, Result: "StoreResult"},
+	{Op: contractv1.OpUpdate, Fields: []string{"path", "db", "target", "title", "tags", "scope", "doc_workspace_root", "source_type", "source_uri", "sensitive"}, Result: "UpdateResult"},
+	{Op: contractv1.OpRedact, Fields: []string{"path", "db", "target", "redact_targets"}, Result: "RedactResult"},
+	{Op: contractv1.OpDelete, Fields: []string{"path", "db", "target", "deleted_scope", "deleted_session_id"}, Result: "DeleteResult"},
+	{Op: contractv1.OpRestore, Fields: []string{"path", "db", "target"}, Result: "RestoreResult"},
+	{Op: contractv1.OpAuditLog, Fields: []string{"path", "db", "limit"}, Result: "AuditLogResult"},
+	{Op: contractv1.OpChanges, Fields: []string{"path", "db", "since", "limit"}, Result: "ChangesResult"},
 	{Op: contractv1.OpExtensions, Fields: []string{"path"}, Result: "ExtensionList"},
 	{Op: contractv1.OpCodecs, Fields: []string{"path"}, Result: "CodecList"},
 	{Op: contractv1.OpExport, Fields: []string{"path", "out", "format", "key_id", "db", "force", "confirmed"}, Result: "ExportReport"},
@@ -109,6 +115,12 @@ var preflightHandlers = map[contractv1.OperationName]operationHandler{
 	contractv1.OpCodecs:     (*Executor).codecList,
 	contractv1.OpExport:     (*Executor).export,
 	contractv1.OpStore:      (*Executor).store,
+	contractv1.OpUpdate:     (*Executor).update,
+	contractv1.OpRedact:     (*Executor).redact,
+	contractv1.OpDelete:     (*Executor).softDelete,
+	contractv1.OpRestore:    (*Executor).restore,
+	contractv1.OpAuditLog:   (*Executor).auditLog,
+	contractv1.OpChanges:    (*Executor).changes,
 }
 
 var requestHandlers = map[contractv1.OperationName]operationHandler{

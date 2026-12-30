@@ -76,8 +76,8 @@ func TestContractDiscovery(t *testing.T) {
 	if info.Contract != operations.ContractVersion || info.CLI != operations.CLIVersion {
 		t.Fatalf("unexpected versions: %+v", info)
 	}
-	if len(info.Operations) != 20 {
-		t.Fatalf("expected 20 operations, got %d", len(info.Operations))
+	if len(info.Operations) != 26 {
+		t.Fatalf("expected 26 operations, got %d", len(info.Operations))
 	}
 	if len(info.Errors) == 0 {
 		t.Fatal("expected error codes")

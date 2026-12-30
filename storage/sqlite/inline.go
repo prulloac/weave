@@ -205,6 +205,19 @@ func (s *Store) StoreInline(
 		}
 	}
 
+	scope := concept.Scope
+	if scope == "" {
+		scope = "global"
+	}
+	sensitive := 0
+	if concept.Sensitive != nil && *concept.Sensitive {
+		sensitive = 1
+	}
+	revision, err := bumpRevisionTx(ctx, tx, root, now)
+	if err != nil {
+		return contractv1.StoreResult{}, err
+	}
+
 	if created {
 		_, err = tx.ExecContext(ctx, `
 			INSERT INTO documents (
@@ -213,13 +226,17 @@ func (s *Store) StoreInline(
 				content_kind, media_type, content_metadata, body_raw, body_compressed,
 				body_codec, size, stored_size, privacy_policy, privacy_provider,
 				privacy_key_id, privacy_provider_name, privacy_key_version, redacted,
-				privacy_spans_json, updated_at
+				privacy_spans_json, scope, workspace_root, source_type, source_uri,
+				sensitive, created_at, deleted_at, deleted_scope, deleted_session_id,
+				revision, updated_at
 			) VALUES (?, ?, ?, 'inline', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			          'document', 'text/markdown', '{"v":1}', ?, NULL, NULL, ?, ?,
-			          'none', '', '', '', 0, 0, '[]', ?)`,
+			          'none', '', '', '', 0, 0, '[]', ?, ?, ?, ?, ?, ?, NULL, '', '', ?, ?)`,
 			root, concept.ID, concept.Path, contentHash, title, description, concept.Type,
 			string(keywordsJSON), string(keywordsJSON), string(frontmatterJSON), string(tagsJSON),
-			status, string(linksJSON), concept.Body, len(concept.Body), len(concept.Body), now)
+			status, string(linksJSON), concept.Body, len(concept.Body), len(concept.Body),
+			scope, concept.DocWorkspaceRoot, concept.SourceType, concept.SourceURI,
+			sensitive, now, revision, now)
 	} else {
 		_, err = tx.ExecContext(ctx, `
 			UPDATE documents SET
@@ -230,14 +247,27 @@ func (s *Store) StoreInline(
 				body_compressed = NULL, body_codec = NULL, size = ?, stored_size = ?,
 				privacy_policy = 'none', privacy_provider = '', privacy_key_id = '',
 				privacy_provider_name = '', privacy_key_version = 0, redacted = 0,
-				privacy_spans_json = '[]', updated_at = ?
+				privacy_spans_json = '[]', scope = ?, workspace_root = ?, source_type = ?,
+				source_uri = ?, sensitive = ?, revision = ?, updated_at = ?
 			WHERE bundle_root = ? AND id = ?`,
 			concept.Path, contentHash, title, description, concept.Type,
 			string(keywordsJSON), string(keywordsJSON), string(frontmatterJSON),
 			string(tagsJSON), status, string(linksJSON), concept.Body,
-			len(concept.Body), len(concept.Body), now, root, concept.ID)
+			len(concept.Body), len(concept.Body),
+			scope, concept.DocWorkspaceRoot, concept.SourceType, concept.SourceURI,
+			sensitive, revision, now, root, concept.ID)
 	}
 	if err != nil {
+		return contractv1.StoreResult{}, err
+	}
+	if err := replaceDocumentChunksTx(ctx, tx, root, concept.ID, concept.Body); err != nil {
+		return contractv1.StoreResult{}, err
+	}
+	action := "create"
+	if !created {
+		action = "update"
+	}
+	if err := appendAuditLogTx(ctx, tx, root, action, concept.ID, "weave", "", now); err != nil {
 		return contractv1.StoreResult{}, err
 	}
 

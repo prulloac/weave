@@ -101,8 +101,8 @@ func TestMCPStdioInitializeAndTools(t *testing.T) {
 		t.Fatalf("tools/list response missing result: %+v", responses[1])
 	}
 	tools, ok := listResult["tools"].([]any)
-	if !ok || len(tools) != 7 {
-		t.Fatalf("expected 7 tools, got %+v", listResult)
+	if !ok || len(tools) != 13 {
+		t.Fatalf("expected 13 tools, got %+v", listResult)
 	}
 	first, ok := tools[0].(map[string]any)
 	if !ok {
@@ -263,6 +263,43 @@ func TestMCPTCPTransport(t *testing.T) {
 	}))
 	if call["result"].(map[string]any)["isError"] != false {
 		t.Fatalf("tool call failed: %+v", call)
+	}
+}
+
+func TestMCPStdioStructuredContentObjects(t *testing.T) {
+	transport := stdioServer(t, "")
+	responses := stdioResponses(t, transport,
+		initializeRequest(""),
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
+		requestLine(2, "tools/call", map[string]any{"name": "weave_list", "arguments": map[string]any{}}),
+		requestLine(3, "tools/call", map[string]any{"name": "weave_sources", "arguments": map[string]any{}}),
+	)
+	if len(responses) != 3 {
+		t.Fatalf("expected 3 responses, got %d: %+v", len(responses), responses)
+	}
+
+	listResult := responses[1]["result"].(map[string]any)
+	if listResult["isError"] != false {
+		t.Fatalf("weave_list failed: %+v", listResult)
+	}
+	listStructured, ok := listResult["structuredContent"].(map[string]any)
+	if !ok {
+		t.Fatalf("weave_list structuredContent is %T, want object", listResult["structuredContent"])
+	}
+	if _, ok := listStructured["items"].([]any); !ok {
+		t.Fatalf("weave_list structuredContent missing items array: %+v", listStructured)
+	}
+
+	sourcesResult := responses[2]["result"].(map[string]any)
+	if sourcesResult["isError"] != false {
+		t.Fatalf("weave_sources failed: %+v", sourcesResult)
+	}
+	sourcesStructured, ok := sourcesResult["structuredContent"].(map[string]any)
+	if !ok {
+		t.Fatalf("weave_sources structuredContent is %T, want object", sourcesResult["structuredContent"])
+	}
+	if _, ok := sourcesStructured["sources"].([]any); !ok {
+		t.Fatalf("weave_sources structuredContent missing sources array: %+v", sourcesStructured)
 	}
 }
 

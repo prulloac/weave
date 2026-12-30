@@ -64,7 +64,10 @@ func (e *Executor) readSearch(ctx context.Context, eng *engine.Engine, request c
 	return success(result)
 }
 
-func (e *Executor) readList(_ context.Context, eng *engine.Engine, request contractv1.OperationRequest) any {
+func (e *Executor) readList(ctx context.Context, eng *engine.Engine, request contractv1.OperationRequest) any {
+	if hasKnowledgeListFilters(request) {
+		return e.knowledgeList(ctx, request)
+	}
 	limit := 20
 	if request.Limit != nil {
 		limit = *request.Limit
@@ -111,6 +114,46 @@ func (e *Executor) readShow(ctx context.Context, eng *engine.Engine, request con
 	result.ExtensionData = e.showExtensionData(ctx, request, result.ID)
 	if result.ContentKind == "blob" {
 		result.BlobURI = "weave://blob/" + result.ID
+	}
+	if dbPath, err := resolveDBPath(request.DB); err == nil {
+		if root, err := expandedAbsoluteRoot(request.Path); err == nil {
+			if store, err := sqlitestore.Open(dbPath); err == nil {
+				defer store.Close()
+				if meta, err := store.GetDocumentMeta(ctx, root, result.ID); err == nil {
+					result.Scope = meta.Scope
+					result.DocWorkspaceRoot = meta.WorkspaceRoot
+					result.SourceType = meta.SourceType
+					result.SourceURI = meta.SourceURI
+					sens := meta.Sensitive
+					result.Sensitive = &sens
+					result.CreatedAt = meta.CreatedAt
+					result.UpdatedAt = meta.UpdatedAt
+					result.DeletedAt = meta.DeletedAt
+					result.DeletedScope = meta.DeletedScope
+					result.DeletedSessionID = meta.DeletedSessionID
+					if meta.Sensitive && !request.Reveal {
+						masked := true
+						result.Masked = &masked
+						result.Body = ""
+						result.Chunks = []contractv1.DocumentChunk{}
+						_ = store.RecordAudit(ctx, root, "read_detail", result.ID, request.Actor, "masked=true")
+					} else {
+						if request.IncludeChunks || meta.Sensitive || request.Reveal {
+							masked := false
+							result.Masked = &masked
+							if chunks, err := store.GetDocumentChunks(ctx, root, result.ID); err == nil {
+								result.Chunks = chunks
+							}
+						}
+						action := "read_detail"
+						if meta.Sensitive && request.Reveal {
+							action = "reveal_sensitive"
+						}
+						_ = store.RecordAudit(ctx, root, action, result.ID, request.Actor, "")
+					}
+				}
+			}
+		}
 	}
 	return success(result)
 }

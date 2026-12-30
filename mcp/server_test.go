@@ -77,8 +77,10 @@ func TestMCPToolDiscovery(t *testing.T) {
 		names[index] = tool.Name
 	}
 	want := []string{
-		"weave_audit", "weave_explain", "weave_graph", "weave_list",
-		"weave_search", "weave_show", "weave_store",
+		"weave_audit", "weave_audit_log", "weave_changes", "weave_delete",
+		"weave_explain", "weave_graph", "weave_list", "weave_redact",
+		"weave_restore", "weave_search", "weave_show", "weave_store",
+		"weave_update",
 	}
 	slices.Sort(names)
 	if !slices.Equal(names, want) {

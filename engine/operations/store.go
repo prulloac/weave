@@ -72,14 +72,35 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 			"bytes": len(content),
 		})
 	}
+	isUINote := request.Scope != "" || request.DocWorkspaceRoot != "" ||
+		request.SourceType != "" || request.SourceURI != "" || request.Sensitive != nil
+	if request.Scope != "" && request.Scope != "global" && request.Scope != "workspace" {
+		return failure(contractv1.ErrInvalidRequest, "scope must be 'global' or 'workspace'", nil)
+	}
+	if request.Scope == "workspace" && strings.TrimSpace(request.DocWorkspaceRoot) == "" {
+		return failure(contractv1.ErrInvalidRequest, "workspace_root is required when scope is 'workspace'", nil)
+	}
 	storeType := request.Type
 	if strings.TrimSpace(storeType) == "" {
-		return failure(contractv1.ErrInvalidRequest, "type is required", nil)
+		if isUINote {
+			storeType = "note"
+		} else {
+			return failure(contractv1.ErrInvalidRequest, "type is required", nil)
+		}
 	}
-	if len(request.Keywords) == 0 {
-		return failure(contractv1.ErrInvalidRequest, "keywords must contain at least one item", nil)
+	keywords := request.Keywords
+	if len(keywords) == 0 {
+		if isUINote {
+			if len(request.Tags) > 0 {
+				keywords = append([]string{}, request.Tags...)
+			} else {
+				keywords = []string{storeType}
+			}
+		} else {
+			return failure(contractv1.ErrInvalidRequest, "keywords must contain at least one item", nil)
+		}
 	}
-	for _, keyword := range request.Keywords {
+	for _, keyword := range keywords {
 		if strings.TrimSpace(keyword) == "" {
 			return failure(contractv1.ErrInvalidRequest, "keywords must be non-empty strings", nil)
 		}
@@ -171,7 +192,7 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 		frontmatter[key] = value
 	}
 	frontmatter["type"] = storeType
-	frontmatter["keywords"] = append([]string{}, request.Keywords...)
+	frontmatter["keywords"] = append([]string{}, keywords...)
 	var title *string
 	if request.Title != nil {
 		value := *request.Title
@@ -194,10 +215,15 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 	}
 
 	concept := contractv1.OkfConcept{
-		ID:          id,
-		Path:        conceptPath,
-		Origin:      "inline",
-		Frontmatter: frontmatter,
+		ID:               id,
+		Path:             conceptPath,
+		Origin:           "inline",
+		Frontmatter:      frontmatter,
+		Scope:            request.Scope,
+		DocWorkspaceRoot: request.DocWorkspaceRoot,
+		SourceType:       request.SourceType,
+		SourceURI:        request.SourceURI,
+		Sensitive:        request.Sensitive,
 		Type:        storeType,
 		Keywords:    append([]string{}, request.Keywords...),
 		Title:       title,

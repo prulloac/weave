@@ -31,8 +31,8 @@ func TestSchemaV13DropsVocabularyAndAddsIndexes(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 15 {
-		t.Fatalf("user_version = %d, want 15", version)
+	if version != 16 {
+		t.Fatalf("user_version = %d, want 16", version)
 	}
 	assertV13Schema(t, db)
 
@@ -57,8 +57,8 @@ PRAGMA user_version = 12;`); err != nil {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 15 {
-		t.Fatalf("migrated user_version = %d, want 15", version)
+	if version != 16 {
+		t.Fatalf("migrated user_version = %d, want 16", version)
 	}
 	assertV13Schema(t, db)
 	if _, err := reopened.LoadBundle(context.Background(), root); !errors.Is(err, sqlitestore.ErrIndexIncomplete) {

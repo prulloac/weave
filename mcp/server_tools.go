@@ -43,7 +43,12 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 				"Returns ShowResult for the concept or blob. " +
 				"Example: {\"id\":\"concepts/example\"}",
 			InputSchema: objectSchema(
-				map[string]any{"id": map[string]any{"type": "string"}},
+				map[string]any{
+					"id":             map[string]any{"type": "string"},
+					"reveal":         map[string]any{"type": "boolean"},
+					"include_chunks": map[string]any{"type": "boolean"},
+					"actor":          map[string]any{"type": "string"},
+				},
 				[]any{"id"},
 			),
 		},
@@ -52,14 +57,22 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			Description: "Browse concepts by metadata filters without a text query. " +
 				"Use when you need a concept inventory filtered by types, tags or status. " +
 				"Do not use to search keywords or text (use weave_search) or read one concept body (use weave_show). " +
-				"Returns an array of matching ListResult metadata entries. " +
+				"Returns an object with an items array of matching ListResult metadata entries. " +
 				"Example: {\"types\":[\"Concept\"],\"limit\":20}",
 			InputSchema: objectSchema(
 				map[string]any{
-					"types":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-					"tags":   map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-					"status": map[string]any{"type": "string"},
-					"limit":  map[string]any{"type": "integer", "minimum": 1},
+					"types":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+					"tags":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+					"status":         map[string]any{"type": "string"},
+					"scope":          map[string]any{"type": "string", "enum": []any{"global", "workspace"}},
+					"workspace_root": map[string]any{"type": "string"},
+					"source_type":    map[string]any{"type": "string"},
+					"sensitive":      map[string]any{"type": "boolean"},
+					"trash":          map[string]any{"type": "boolean"},
+					"session_id":     map[string]any{"type": "string"},
+					"q":              map[string]any{"type": "string"},
+					"cursor":         map[string]any{"type": "string"},
+					"limit":          map[string]any{"type": "integer", "minimum": 1},
 				},
 				[]any{},
 			),
@@ -92,6 +105,7 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 	}
+	tools = append(tools, knowledgeReadToolDescriptors()...)
 	for index := range tools {
 		properties, ok := tools[index].InputSchema["properties"].(map[string]any)
 		if !ok {
@@ -117,13 +131,19 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 					"id":          map[string]any{"type": "string"},
 					"title":       map[string]any{"type": "string"},
 					"description": map[string]any{"type": "string"},
-					"tags":        map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
-					"status":      map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},
-					"frontmatter": map[string]any{"type": "object", "additionalProperties": true},
+					"tags":           map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
+					"status":         map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},
+					"frontmatter":    map[string]any{"type": "object", "additionalProperties": true},
+					"scope":          map[string]any{"type": "string", "enum": []any{"global", "workspace"}},
+					"workspace_root": map[string]any{"type": "string"},
+					"source_type":    map[string]any{"type": "string"},
+					"source_uri":     map[string]any{"type": "string"},
+					"sensitive":      map[string]any{"type": "boolean"},
 				},
 				[]any{"content", "type", "keywords"},
 			),
 		})
+		tools = append(tools, knowledgeWriteToolDescriptors()...)
 	}
 	return tools
 }

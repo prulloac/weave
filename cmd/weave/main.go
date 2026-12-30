@@ -96,6 +96,10 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 	if command == "source" {
 		return runSourceCommand(args[1:], stdout, stderr)
 	}
+	switch command {
+	case "update", "redact", "delete", "restore", "audit-log", "changes":
+		return runKnowledgeCommand(command, args[1:], stdout, stderr)
+	}
 	if command == "mcp" {
 		configPath, noConfig, strict, err := scanConfigArgs(args[1:])
 		if err != nil {

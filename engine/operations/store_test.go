@@ -516,7 +516,7 @@ func TestStoreConflictsAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := raw.Exec("PRAGMA user_version = 16"); err != nil {
+	if _, err := raw.Exec("PRAGMA user_version = 17"); err != nil {
 		t.Fatal(err)
 	}
 	raw.Close()

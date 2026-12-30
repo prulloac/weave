@@ -185,9 +185,25 @@ type OperationRequest struct {
 	Format        string          `json:"format,omitempty"`
 	KeyID         string          `json:"key_id,omitempty"`
 	Provider      string          `json:"provider,omitempty"`
-	Force         bool            `json:"force,omitempty"`
-	Confirmed     bool            `json:"confirmed,omitempty"`
-	DryRun        bool            `json:"dry_run,omitempty"`
+	Force            bool            `json:"force,omitempty"`
+	Confirmed        bool            `json:"confirmed,omitempty"`
+	DryRun           bool            `json:"dry_run,omitempty"`
+	Scope            string          `json:"scope,omitempty"`
+	DocWorkspaceRoot string          `json:"doc_workspace_root,omitempty"`
+	SourceType       string          `json:"source_type,omitempty"`
+	SourceURI        string          `json:"source_uri,omitempty"`
+	Sensitive        *bool           `json:"sensitive,omitempty"`
+	Reveal           bool            `json:"reveal,omitempty"`
+	Trash            *bool           `json:"trash,omitempty"`
+	SessionID        string          `json:"session_id,omitempty"`
+	Cursor           string          `json:"cursor,omitempty"`
+	DeletedScope     string          `json:"deleted_scope,omitempty"`
+	DeletedSessionID string          `json:"deleted_session_id,omitempty"`
+	RedactTargets    []RedactTarget  `json:"redact_targets,omitempty"`
+	Actor            string          `json:"actor,omitempty"`
+	Since            *int64          `json:"since,omitempty"`
+	IncludeChunks    bool            `json:"include_chunks,omitempty"`
+	TagsSet          bool            `json:"-"`
 }
 
 // OperationError is the stable error shape shared by CLI and future transports.

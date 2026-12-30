@@ -71,8 +71,8 @@ func TestSchemaV15BundleGenerationColumn(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 15 {
-		t.Fatalf("user_version = %d, want 15", version)
+	if version != 16 {
+		t.Fatalf("user_version = %d, want 16", version)
 	}
 	assertBundlesGenerationColumn(t, db, "1")
 
@@ -89,7 +89,7 @@ func TestSchemaV15BundleGenerationColumn(t *testing.T) {
 	}
 	if state.Root != root || state.Generation != 1 ||
 		state.DerivedIndexVersion != sqlitestore.DerivedIndexVersion ||
-		state.SchemaVersion != 15 || !state.Tokenizer.Builtin() {
+		state.SchemaVersion != 16 || !state.Tokenizer.Builtin() {
 		t.Fatalf("unexpected bundle state: %+v", state)
 	}
 	bundle, snapshotState, err := store.LoadBundleSnapshot(ctx, root, sqlitestore.LoadOptions{})
@@ -143,8 +143,8 @@ func TestMigrateV14ToV15AddsGeneration(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 15 {
-		t.Fatalf("migrated user_version = %d, want 15", version)
+	if version != 16 {
+		t.Fatalf("migrated user_version = %d, want 16", version)
 	}
 	assertBundlesGenerationColumn(t, db, "1")
 	if got := bundleGeneration(t, db, root); got != 1 {

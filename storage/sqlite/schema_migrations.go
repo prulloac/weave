@@ -352,6 +352,73 @@ func migrateV14toV15(db *sql.DB) error {
 	_, err = db.Exec("ALTER TABLE bundles ADD COLUMN generation INTEGER NOT NULL DEFAULT 1")
 	return err
 }
+func migrateV15toV16(db *sql.DB) error {
+	docColumns := []struct {
+		name string
+		def  string
+	}{
+		{"scope", "TEXT NOT NULL DEFAULT 'global'"},
+		{"workspace_root", "TEXT NOT NULL DEFAULT ''"},
+		{"source_type", "TEXT NOT NULL DEFAULT ''"},
+		{"source_uri", "TEXT NOT NULL DEFAULT ''"},
+		{"sensitive", "INTEGER NOT NULL DEFAULT 0"},
+		{"created_at", "INTEGER NOT NULL DEFAULT 0"},
+		{"deleted_at", "INTEGER"},
+		{"deleted_scope", "TEXT NOT NULL DEFAULT ''"},
+		{"deleted_session_id", "TEXT NOT NULL DEFAULT ''"},
+		{"revision", "INTEGER NOT NULL DEFAULT 0"},
+	}
+	for _, col := range docColumns {
+		exists, err := tableColumnExists(db, "documents", col.name)
+		if err != nil {
+			return err
+		}
+		if exists {
+			continue
+		}
+		if _, err := db.Exec("ALTER TABLE documents ADD COLUMN " + col.name + " " + col.def); err != nil {
+			return err
+		}
+	}
+	if _, err := db.Exec("UPDATE documents SET created_at = updated_at WHERE created_at = 0"); err != nil {
+		return err
+	}
+	_, err := db.Exec(`
+CREATE TABLE IF NOT EXISTS document_chunks (
+    id TEXT NOT NULL,
+    bundle_root TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    heading TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    PRIMARY KEY (bundle_root, id),
+    FOREIGN KEY (bundle_root, doc_id)
+        REFERENCES documents(bundle_root, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_document_chunks_doc
+    ON document_chunks(bundle_root, doc_id, chunk_index);
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bundle_root TEXT NOT NULL,
+    action TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    actor TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_bundle_id
+    ON audit_log(bundle_root, id DESC);
+CREATE TABLE IF NOT EXISTS bundle_revisions (
+    bundle_root TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_documents_revision
+    ON documents(bundle_root, revision);
+CREATE INDEX IF NOT EXISTS idx_documents_deleted
+    ON documents(bundle_root, deleted_at);`)
+	return err
+}
 func tableColumnExists(db *sql.DB, table, name string) (bool, error) {
 	rows, err := db.Query("PRAGMA table_info(" + table + ")")
 	if err != nil {

@@ -80,7 +80,8 @@ func TestWorkspaceSourcesTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := value.([]map[string]any)
+	payload := value.(map[string]any)
+	items := payload["sources"].([]map[string]any)
 	if len(items) != 2 {
 		t.Fatalf("items = %d, want 2", len(items))
 	}
@@ -204,7 +205,8 @@ func TestWorkspaceSetSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items := value.([]map[string]any)
+	payload := value.(map[string]any)
+	items := payload["sources"].([]map[string]any)
 	if len(items) != 1 || items[0]["alias"] != "work" {
 		t.Fatalf("items after SetSources = %+v", items)
 	}
@@ -266,7 +268,8 @@ func TestWorkspaceIndexingSourceIsNotServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	listed := value.([]contractv1.ListResult)
+	payload := value.(map[string]any)
+	listed := payload["items"].([]contractv1.ListResult)
 	if len(listed) == 0 {
 		t.Fatal("expected active source results")
 	}

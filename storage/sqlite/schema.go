@@ -5,7 +5,7 @@ import (
 )
 
 const (
-	schemaVersion = 15
+	schemaVersion = 16
 
 	// DerivedIndexVersion is the current persisted derived-index version.
 	// Every bundle write records this value in bundles.derived_index_version;
@@ -31,6 +31,7 @@ var migrations = []struct {
 	{13, migrateV12toV13},
 	{14, migrateV13toV14},
 	{15, migrateV14toV15},
+	{16, migrateV15toV16},
 }
 
 func userVersion(db *sql.DB) (int, error) {
@@ -132,6 +133,16 @@ CREATE TABLE IF NOT EXISTS documents (
     privacy_key_version INTEGER DEFAULT 0,
     redacted INTEGER DEFAULT 0,
     privacy_spans_json TEXT DEFAULT '[]',
+    scope TEXT NOT NULL DEFAULT 'global',
+    workspace_root TEXT NOT NULL DEFAULT '',
+    source_type TEXT NOT NULL DEFAULT '',
+    source_uri TEXT NOT NULL DEFAULT '',
+    sensitive INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL DEFAULT 0,
+    deleted_at INTEGER,
+    deleted_scope TEXT NOT NULL DEFAULT '',
+    deleted_session_id TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
     CHECK ((body_raw IS NULL) != (body_compressed IS NULL)),
     CHECK ((body_raw IS NOT NULL AND body_codec IS NULL)
@@ -251,6 +262,39 @@ CREATE INDEX IF NOT EXISTS idx_documents_search_ids
 CREATE INDEX IF NOT EXISTS idx_documents_privacy_refs
     ON documents(bundle_root, privacy_policy)
     WHERE privacy_policy IN ('tokenize', 'hash', 'mixed');
+CREATE TABLE IF NOT EXISTS document_chunks (
+    id TEXT NOT NULL,
+    bundle_root TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    heading TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    PRIMARY KEY (bundle_root, id),
+    FOREIGN KEY (bundle_root, doc_id)
+        REFERENCES documents(bundle_root, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_document_chunks_doc
+    ON document_chunks(bundle_root, doc_id, chunk_index);
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bundle_root TEXT NOT NULL,
+    action TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    actor TEXT NOT NULL DEFAULT '',
+    detail TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_bundle_id
+    ON audit_log(bundle_root, id DESC);
+CREATE TABLE IF NOT EXISTS bundle_revisions (
+    bundle_root TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_documents_revision
+    ON documents(bundle_root, revision);
+CREATE INDEX IF NOT EXISTS idx_documents_deleted
+    ON documents(bundle_root, deleted_at);
 `)
 	return err
 }

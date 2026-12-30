@@ -15,10 +15,11 @@ const defaultMaxFrameBytes = 1 << 20
 
 // Transport serves an MCP Server over stdio or TCP.
 type Transport struct {
-	Server        *Server
-	Token         string
-	MaxFrameBytes int
-	Version       string
+	Server          *Server
+	Token           string
+	MaxFrameBytes   int
+	Version         string
+	NotifyMutations bool
 }
 
 type rpcRequest struct {
@@ -47,9 +48,14 @@ func (t *Transport) ServeStdio(ctx context.Context, in io.Reader, out io.Writer)
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		response, closeSession := t.handleLine(scanner.Bytes(), &state)
+		response, notification, closeSession := t.handleLineWithNotification(scanner.Bytes(), &state)
 		if response != nil {
 			if err := writeResponse(out, response); err != nil {
+				return err
+			}
+		}
+		if notification != nil {
+			if err := writeResponse(out, notification); err != nil {
 				return err
 			}
 		}
@@ -86,9 +92,14 @@ func (t *Transport) ServeConn(ctx context.Context, conn net.Conn) error {
 		if ctx.Err() != nil {
 			return nil
 		}
-		response, closeSession := t.handleLine(scanner.Bytes(), &state)
+		response, notification, closeSession := t.handleLineWithNotification(scanner.Bytes(), &state)
 		if response != nil {
 			if err := writeResponse(conn, response); err != nil {
+				return err
+			}
+		}
+		if notification != nil {
+			if err := writeResponse(conn, notification); err != nil {
 				return err
 			}
 		}
@@ -97,6 +108,63 @@ func (t *Transport) ServeConn(ctx context.Context, conn net.Conn) error {
 		}
 	}
 	return scanner.Err()
+}
+
+func (t *Transport) handleLineWithNotification(line []byte, state *sessionState) (map[string]any, map[string]any, bool) {
+	response, closeSession := t.handleLine(line, state)
+	if !t.NotifyMutations || response == nil {
+		return response, nil, closeSession
+	}
+	var request rpcRequest
+	if err := json.Unmarshal(line, &request); err != nil || request.Method != "tools/call" {
+		return response, nil, closeSession
+	}
+	var params struct {
+		Name      string         `json:"name"`
+		Arguments map[string]any `json:"arguments"`
+	}
+	if err := json.Unmarshal(request.Params, &params); err != nil {
+		return response, nil, closeSession
+	}
+	switch params.Name {
+	case "weave_store", "weave_update", "weave_redact", "weave_delete", "weave_restore":
+	default:
+		return response, nil, closeSession
+	}
+	resObj, ok := response["result"].(map[string]any)
+	if !ok || resObj["isError"] != false {
+		return response, nil, closeSession
+	}
+	docID := ""
+	if structured, ok := resObj["structuredContent"].(map[string]any); ok {
+		if id, ok := structured["id"].(string); ok {
+			docID = id
+		}
+	}
+	if docID == "" {
+		if raw, err := json.Marshal(resObj["structuredContent"]); err == nil {
+			var probe struct {
+				ID string `json:"id"`
+			}
+			if json.Unmarshal(raw, &probe) == nil {
+				docID = probe.ID
+			}
+		}
+	}
+	if docID == "" {
+		if id, ok := params.Arguments["id"].(string); ok {
+			docID = id
+		}
+	}
+	if docID == "" {
+		return response, nil, closeSession
+	}
+	notification := map[string]any{
+		"jsonrpc": "2.0",
+		"method":  "notifications/resources/updated",
+		"params":  map[string]any{"uri": "weave://concept/" + docID},
+	}
+	return response, notification, closeSession
 }
 
 func (t *Transport) handleLine(line []byte, state *sessionState) (map[string]any, bool) {
