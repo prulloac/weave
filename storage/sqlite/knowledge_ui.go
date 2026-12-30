@@ -62,6 +62,7 @@ type UpdateMetaInput struct {
 	Title         *string
 	Tags          []string
 	TagsSet       bool
+	Status        *string
 	Scope         string
 	WorkspaceRoot *string
 	SourceType    *string
@@ -284,14 +285,24 @@ func (s *Store) UpdateDocumentMeta(ctx context.Context, bundleRoot string, in Up
 	}
 	defer tx.Rollback()
 
+	if in.Status != nil {
+		switch contractv1.ConceptStatus(*in.Status) {
+		case contractv1.StatusDraft, contractv1.StatusStable, contractv1.StatusDeprecated:
+		default:
+			return contractv1.UpdateResult{}, &ErrInvalidKnowledgeRequest{
+				Message: "status must be draft, stable or deprecated",
+			}
+		}
+	}
 	var (
 		title, tagsJSON, frontmatterJSON, scope, wsRoot, sourceType, sourceURI string
+		statusNull                                                             sql.NullString
 		sensitive                                                              int
 	)
 	err = tx.QueryRowContext(ctx, `
-		SELECT title, tags_json, frontmatter_json, scope, workspace_root, source_type, source_uri, sensitive
+		SELECT title, tags_json, frontmatter_json, status, scope, workspace_root, source_type, source_uri, sensitive
 		FROM documents WHERE bundle_root = ? AND id = ?`, root, in.ID).Scan(
-		&title, &tagsJSON, &frontmatterJSON, &scope, &wsRoot, &sourceType, &sourceURI, &sensitive,
+		&title, &tagsJSON, &frontmatterJSON, &statusNull, &scope, &wsRoot, &sourceType, &sourceURI, &sensitive,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return contractv1.UpdateResult{}, ErrDocumentNotFound
@@ -303,11 +314,20 @@ func (s *Store) UpdateDocumentMeta(ctx context.Context, bundleRoot string, in Up
 	fm := map[string]any{}
 	_ = json.Unmarshal([]byte(frontmatterJSON), &fm)
 	changedFields := make([]string, 0)
+	var statusVal any
+	if statusNull.Valid {
+		statusVal = statusNull.String
+	}
 
 	if in.Title != nil {
 		title = *in.Title
 		fm["title"] = title
 		changedFields = append(changedFields, "title")
+	}
+	if in.Status != nil {
+		statusVal = *in.Status
+		fm["status"] = *in.Status
+		changedFields = append(changedFields, "status")
 	}
 	if in.TagsSet {
 		normalized := normalizeTags(in.Tags)
@@ -360,10 +380,10 @@ func (s *Store) UpdateDocumentMeta(ctx context.Context, bundleRoot string, in Up
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE documents SET
-			title = ?, tags_json = ?, frontmatter_json = ?, scope = ?, workspace_root = ?,
+			title = ?, tags_json = ?, frontmatter_json = ?, status = ?, scope = ?, workspace_root = ?,
 			source_type = ?, source_uri = ?, sensitive = ?, revision = ?, updated_at = ?
 		WHERE bundle_root = ? AND id = ?`,
-		title, tagsJSON, string(fmBytes), scope, wsRoot, sourceType, sourceURI,
+		title, tagsJSON, string(fmBytes), statusVal, scope, wsRoot, sourceType, sourceURI,
 		sensitive, rev, now, root, in.ID); err != nil {
 		return contractv1.UpdateResult{}, err
 	}

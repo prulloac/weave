@@ -113,11 +113,17 @@ func (e *Executor) update(ctx context.Context, request contractv1.OperationReque
 		v := request.SourceURI
 		sourceURI = &v
 	}
+	var statusPtr *string
+	if request.Status != "" {
+		v := request.Status
+		statusPtr = &v
+	}
 	res, err := store.UpdateDocumentMeta(ctx, root, sqlitestore.UpdateMetaInput{
 		ID:            target,
 		Title:         request.Title,
 		Tags:          request.Tags,
 		TagsSet:       request.TagsSet || request.Tags != nil,
+		Status:        statusPtr,
 		Scope:         request.Scope,
 		WorkspaceRoot: wsRoot,
 		SourceType:    sourceType,

@@ -311,7 +311,7 @@ func wrapListResult(value any) any {
 func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, error) {
 	for name := range arguments {
 		switch name {
-		case "content", "type", "keywords", "id", "title", "description", "tags", "status", "frontmatter",
+		case "content", "type", "keywords", "id", "title", "description", "tags", "links", "status", "frontmatter",
 			"scope", "workspace_root", "source_type", "source_uri", "sensitive":
 		default:
 			return nil, invalid("unknown argument for weave_store: " + name)
@@ -393,12 +393,50 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 		return nil, invalid("status must be draft, stable or deprecated")
 	}
 	var frontmatter json.RawMessage
+	fmObj := map[string]any{}
 	if raw, ok := arguments["frontmatter"]; ok {
 		object, ok := raw.(map[string]any)
 		if !ok {
 			return nil, invalid("frontmatter must be an object")
 		}
-		data, err := json.Marshal(object)
+		for k, v := range object {
+			fmObj[k] = v
+		}
+	}
+	if links, err := optionalStringSlice(arguments, "links"); err != nil {
+		return nil, err
+	} else if len(links) > 0 {
+		existing := make([]string, 0, len(links))
+		seen := make(map[string]bool, len(links))
+		if rawRelated, ok := fmObj["related"]; ok {
+			switch typed := rawRelated.(type) {
+			case []any:
+				for _, item := range typed {
+					if s, ok := item.(string); ok && strings.TrimSpace(s) != "" && !seen[s] {
+						seen[s] = true
+						existing = append(existing, s)
+					}
+				}
+			case []string:
+				for _, s := range typed {
+					if strings.TrimSpace(s) != "" && !seen[s] {
+						seen[s] = true
+						existing = append(existing, s)
+					}
+				}
+			}
+		}
+		for _, target := range links {
+			target = strings.TrimSpace(target)
+			if target != "" && !seen[target] {
+				seen[target] = true
+				existing = append(existing, target)
+			}
+		}
+		fmObj["related"] = existing
+	}
+	if len(fmObj) > 0 {
+		data, err := json.Marshal(fmObj)
 		if err != nil {
 			return nil, invalid("frontmatter must be a JSON object")
 		}

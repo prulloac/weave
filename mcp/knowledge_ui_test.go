@@ -286,3 +286,77 @@ func TestKnowledgeUIMutationNotifications(t *testing.T) {
 		}
 	}
 }
+
+func TestKnowledgeUIUpdateStatusAndStoreLinks(t *testing.T) {
+	ctx := context.Background()
+	server, _, _ := knowledgeServer(t, false)
+
+	if _, err := server.Call(ctx, "weave_store", map[string]any{
+		"id":       "parent-note",
+		"title":    "Parent",
+		"scope":    "global",
+		"status":   "stable",
+		"content":  "# Parent\n\nOriginal note.",
+	}); err != nil {
+		t.Fatalf("store parent: %v", err)
+	}
+	if _, err := server.Call(ctx, "weave_store", map[string]any{
+		"id":       "child-note",
+		"title":    "Child",
+		"scope":    "global",
+		"links":    []any{"parent-note"},
+		"content":  "# Child\n\nSplit out from parent.",
+	}); err != nil {
+		t.Fatalf("store child: %v", err)
+	}
+
+	// Verify links populated frontmatter.related and graph backlinks.
+	blRaw, err := server.Call(ctx, "weave_graph", map[string]any{
+		"operation": "backlinks",
+		"id":        "parent-note",
+	})
+	if err != nil {
+		t.Fatalf("weave_graph backlinks: %v", err)
+	}
+	bl := blRaw.(*contractv1.BacklinksResult)
+	if len(bl.Backlinks) != 1 || bl.Backlinks[0].From != "child-note" {
+		t.Fatalf("expected backlink from child-note, got %+v", bl.Backlinks)
+	}
+
+	// Deprecate parent-note via weave_update without re-sending body.
+	if _, err := server.Call(ctx, "weave_update", map[string]any{
+		"id":     "parent-note",
+		"status": "deprecated",
+	}); err != nil {
+		t.Fatalf("weave_update status: %v", err)
+	}
+	showRaw, err := server.Call(ctx, "weave_show", map[string]any{"id": "parent-note"})
+	if err != nil {
+		t.Fatalf("weave_show parent: %v", err)
+	}
+	show := showRaw.(*contractv1.ShowResult)
+	if show.Status == nil || *show.Status != contractv1.StatusDeprecated {
+		t.Fatalf("expected status deprecated, got %+v", show.Status)
+	}
+	// Invalid status fails cleanly.
+	if _, err := server.Call(ctx, "weave_update", map[string]any{
+		"id":     "parent-note",
+		"status": "archived",
+	}); err == nil {
+		t.Fatal("expected invalid status error")
+	}
+	// Audit log records status field update.
+	auditRaw, err := server.Call(ctx, "weave_audit_log", map[string]any{"limit": 10})
+	if err != nil {
+		t.Fatalf("weave_audit_log: %v", err)
+	}
+	foundStatus := false
+	for _, entry := range auditRaw.(contractv1.AuditLogResult).Entries {
+		if entry.Action == "update" && entry.DocID == "parent-note" && strings.Contains(entry.Detail, "status") {
+			foundStatus = true
+		}
+	}
+	if !foundStatus {
+		t.Fatalf("expected audit entry recording status update, got %+v", auditRaw)
+	}
+}

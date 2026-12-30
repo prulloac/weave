@@ -140,7 +140,7 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 	}
 	slices.Sort(propertyNames)
 	wantProperties := []string{
-		"content", "description", "frontmatter", "id", "keywords",
+		"content", "description", "frontmatter", "id", "keywords", "links",
 		"scope", "sensitive", "source_type", "source_uri", "status",
 		"tags", "title", "type", "workspace_root",
 	}

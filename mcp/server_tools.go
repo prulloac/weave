@@ -122,7 +122,8 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 				"Use when you need to create or update inline knowledge from an agent. " +
 				"Do not use to edit source Markdown files, or to read existing content (use weave_search or weave_show). " +
 				"Returns StoreResult with id, path, origin, created/updated flags and content hash. " +
-				"Example: {\"type\":\"note\",\"keywords\":[\"alpha\"],\"content\":\"# Note\"}",
+				"Links and backlinks are indexed from standard Markdown links in content ([label](target.md), not [[wikilinks]]), frontmatter.related ID arrays, or the optional links ID array (merged into frontmatter.related). " +
+				"Example: {\"type\":\"note\",\"keywords\":[\"alpha\"],\"content\":\"# Note\\n\\nSee [Beta](beta.md).\",\"links\":[\"gamma\"]}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"content":     map[string]any{"type": "string"},
@@ -132,6 +133,7 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 					"title":       map[string]any{"type": "string"},
 					"description": map[string]any{"type": "string"},
 					"tags":           map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
+					"links":          map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
 					"status":         map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},
 					"frontmatter":    map[string]any{"type": "object", "additionalProperties": true},
 					"scope":          map[string]any{"type": "string", "enum": []any{"global", "workspace"}},

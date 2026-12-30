@@ -46,15 +46,16 @@ func knowledgeWriteToolDescriptors() []ToolDescriptor {
 		{
 			Name: "weave_update",
 			Description: "Partially update document metadata without re-sending body content. " +
-				"Use when changing title, tags, sensitive, scope, workspace_root, source_type or source_uri on an existing document. " +
+				"Use when changing title, tags, status (draft|stable|deprecated), sensitive, scope, workspace_root, source_type or source_uri on an existing document. " +
 				"Do not use to replace document body content (use weave_store) or redact spans (use weave_redact). " +
 				"Returns an UpdateResult object with bundle, db, id, updated_at and revision. " +
-				"Example: {\"id\":\"note-1\",\"tags\":[\"oauth\"]}",
+				"Example: {\"id\":\"note-1\",\"status\":\"deprecated\",\"tags\":[\"oauth\"]}",
 			InputSchema: objectSchema(
 				map[string]any{
 					"id":             map[string]any{"type": "string", "minLength": 1},
 					"title":          map[string]any{"type": "string"},
 					"tags":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+					"status":         map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},
 					"scope":          map[string]any{"type": "string", "enum": []any{"global", "workspace"}},
 					"workspace_root": map[string]any{"type": "string"},
 					"source_type":    map[string]any{"type": "string"},
@@ -166,6 +167,11 @@ func (s *Server) callKnowledgeWrite(ctx context.Context, name string, arguments 
 			}
 			req.Tags = tags
 			req.TagsSet = true
+		}
+		if status, err := optionalString(arguments, "status"); err != nil {
+			return nil, err
+		} else if status != "" {
+			req.Status = status
 		}
 		if scope, err := optionalString(arguments, "scope"); err != nil {
 			return nil, err

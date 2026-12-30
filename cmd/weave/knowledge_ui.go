@@ -22,6 +22,7 @@ func runKnowledgeCommand(command string, args []string, stdout, stderr io.Writer
 		title            *string
 		tags             []string
 		tagsSet          bool
+		status           string
 		scope            string
 		wsRoot           string
 		sourceType       string
@@ -67,6 +68,8 @@ func runKnowledgeCommand(command string, args []string, stdout, stderr io.Writer
 			v, err = next()
 			tags = append(tags, v)
 			tagsSet = true
+		case "--status":
+			status, err = next()
 		case "--scope":
 			scope, err = next()
 		case "--workspace-root":
@@ -176,6 +179,7 @@ func runKnowledgeCommand(command string, args []string, stdout, stderr io.Writer
 		req.Title = title
 		req.Tags = tags
 		req.TagsSet = tagsSet
+		req.Status = status
 		req.Scope = scope
 		req.DocWorkspaceRoot = wsRoot
 		req.SourceType = sourceType
