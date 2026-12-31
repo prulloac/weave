@@ -126,12 +126,12 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 				"Example: {\"type\":\"note\",\"keywords\":[\"alpha\"],\"content\":\"# Note\\n\\nSee [Beta](beta.md).\",\"links\":[\"gamma\"]}",
 			InputSchema: objectSchema(
 				map[string]any{
-					"content":     map[string]any{"type": "string"},
-					"type":        map[string]any{"type": "string"},
-					"keywords":    map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}, "minItems": 1},
-					"id":          map[string]any{"type": "string"},
-					"title":       map[string]any{"type": "string"},
-					"description": map[string]any{"type": "string"},
+					"content":        map[string]any{"type": "string"},
+					"type":           map[string]any{"type": "string"},
+					"keywords":       map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}, "minItems": 1},
+					"id":             map[string]any{"type": "string"},
+					"title":          map[string]any{"type": "string"},
+					"description":    map[string]any{"type": "string"},
 					"tags":           map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
 					"links":          map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
 					"status":         map[string]any{"type": "string", "enum": []any{"draft", "stable", "deprecated"}},

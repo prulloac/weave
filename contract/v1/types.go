@@ -206,20 +206,20 @@ type ConceptRelation struct {
 
 // OkfConcept is one parsed OKF concept document.
 type OkfConcept struct {
-	ID              string            `json:"id"`
-	Path            string            `json:"path"`
-	Origin          string            `json:"origin,omitempty"`
-	Frontmatter     map[string]any    `json:"frontmatter"`
-	Type            string            `json:"type"`
-	Keywords        []string          `json:"keywords"`
-	Title           *string           `json:"title,omitempty"`
-	Description     *string           `json:"description,omitempty"`
-	Tags            []string          `json:"tags,omitempty"`
-	Status          *ConceptStatus    `json:"status,omitempty"`
-	Body            string            `json:"body"`
-	Links           []OkfLink         `json:"links"`
-	Relations       []ConceptRelation `json:"relations,omitempty"`
-	Privacy         *PrivacyDirective `json:"privacy,omitempty"`
+	ID               string            `json:"id"`
+	Path             string            `json:"path"`
+	Origin           string            `json:"origin,omitempty"`
+	Frontmatter      map[string]any    `json:"frontmatter"`
+	Type             string            `json:"type"`
+	Keywords         []string          `json:"keywords"`
+	Title            *string           `json:"title,omitempty"`
+	Description      *string           `json:"description,omitempty"`
+	Tags             []string          `json:"tags,omitempty"`
+	Status           *ConceptStatus    `json:"status,omitempty"`
+	Body             string            `json:"body"`
+	Links            []OkfLink         `json:"links"`
+	Relations        []ConceptRelation `json:"relations,omitempty"`
+	Privacy          *PrivacyDirective `json:"privacy,omitempty"`
 	ContentKind      string            `json:"content_kind,omitempty"`
 	MediaType        string            `json:"media_type,omitempty"`
 	ContentMetadata  map[string]any    `json:"content_metadata,omitempty"`
@@ -233,13 +233,13 @@ type OkfConcept struct {
 	DeletedAt        *int64            `json:"deleted_at,omitempty"`
 	DeletedScope     string            `json:"deleted_scope,omitempty"`
 	DeletedSessionID string            `json:"deleted_session_id,omitempty"`
-	BodyBytes       []byte            `json:"-"`
-	BodyText        bool              `json:"-"`
-	BodyForm        string            `json:"-"`
-	BodyCodec       string            `json:"-"`
-	Size            int64             `json:"-"`
-	StoredSize      int64             `json:"-"`
-	ContentHash     string            `json:"-"`
+	BodyBytes        []byte            `json:"-"`
+	BodyText         bool              `json:"-"`
+	BodyForm         string            `json:"-"`
+	BodyCodec        string            `json:"-"`
+	Size             int64             `json:"-"`
+	StoredSize       int64             `json:"-"`
+	ContentHash      string            `json:"-"`
 }
 
 // IndexEntry is one root index.md listing entry.
@@ -437,15 +437,15 @@ type SearchResponse struct {
 
 // ListResult is one metadata-filtered concept.
 type ListResult struct {
-	ID          string         `json:"id"`
-	Title       string         `json:"title"`
-	Path        string         `json:"path"`
-	Type        string         `json:"type"`
-	Source      string         `json:"source,omitempty"`
-	Origin      string         `json:"origin,omitempty"`
-	Keywords    []string       `json:"keywords"`
-	Status      *ConceptStatus `json:"status,omitempty"`
-	Tags        []string       `json:"tags,omitempty"`
+	ID               string         `json:"id"`
+	Title            string         `json:"title"`
+	Path             string         `json:"path"`
+	Type             string         `json:"type"`
+	Source           string         `json:"source,omitempty"`
+	Origin           string         `json:"origin,omitempty"`
+	Keywords         []string       `json:"keywords"`
+	Status           *ConceptStatus `json:"status,omitempty"`
+	Tags             []string       `json:"tags,omitempty"`
 	ContentKind      string         `json:"content_kind,omitempty"`
 	MediaType        string         `json:"media_type,omitempty"`
 	Scope            string         `json:"scope,omitempty"`
@@ -474,30 +474,30 @@ type ShowLink struct {
 
 // ShowResult is the detailed concept view.
 type ShowResult struct {
-	ID              string             `json:"id"`
-	Path            string             `json:"path"`
-	Type            string             `json:"type"`
-	Source          string             `json:"source,omitempty"`
-	Origin          string             `json:"origin,omitempty"`
-	Keywords        []string           `json:"keywords"`
-	Title           *string            `json:"title,omitempty"`
-	Description     *string            `json:"description,omitempty"`
-	Tags            []string           `json:"tags,omitempty"`
-	Status          *ConceptStatus     `json:"status,omitempty"`
-	Frontmatter     map[string]any     `json:"frontmatter,omitempty"`
-	Body            string             `json:"body"`
-	Links           []ShowLink         `json:"links"`
-	Backlinks       []string           `json:"backlinks"`
-	Privacy         *PrivacyState      `json:"privacy,omitempty"`
-	ExtensionData   []ExtensionDataRef `json:"extension_data,omitempty"`
-	ContentKind     string             `json:"content_kind,omitempty"`
-	MediaType       string             `json:"media_type,omitempty"`
-	ContentMetadata map[string]any     `json:"content_metadata,omitempty"`
-	BodyForm        string             `json:"body_form,omitempty"`
-	BodyCodec       string             `json:"body_codec,omitempty"`
-	Size            int64              `json:"size,omitempty"`
-	StoredSize      int64              `json:"stored_size,omitempty"`
-	ContentHash     string             `json:"content_hash,omitempty"`
+	ID               string             `json:"id"`
+	Path             string             `json:"path"`
+	Type             string             `json:"type"`
+	Source           string             `json:"source,omitempty"`
+	Origin           string             `json:"origin,omitempty"`
+	Keywords         []string           `json:"keywords"`
+	Title            *string            `json:"title,omitempty"`
+	Description      *string            `json:"description,omitempty"`
+	Tags             []string           `json:"tags,omitempty"`
+	Status           *ConceptStatus     `json:"status,omitempty"`
+	Frontmatter      map[string]any     `json:"frontmatter,omitempty"`
+	Body             string             `json:"body"`
+	Links            []ShowLink         `json:"links"`
+	Backlinks        []string           `json:"backlinks"`
+	Privacy          *PrivacyState      `json:"privacy,omitempty"`
+	ExtensionData    []ExtensionDataRef `json:"extension_data,omitempty"`
+	ContentKind      string             `json:"content_kind,omitempty"`
+	MediaType        string             `json:"media_type,omitempty"`
+	ContentMetadata  map[string]any     `json:"content_metadata,omitempty"`
+	BodyForm         string             `json:"body_form,omitempty"`
+	BodyCodec        string             `json:"body_codec,omitempty"`
+	Size             int64              `json:"size,omitempty"`
+	StoredSize       int64              `json:"stored_size,omitempty"`
+	ContentHash      string             `json:"content_hash,omitempty"`
 	BlobURI          string             `json:"blob_uri,omitempty"`
 	Scope            string             `json:"scope,omitempty"`
 	DocWorkspaceRoot string             `json:"workspace_root,omitempty"`

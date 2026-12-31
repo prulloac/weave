@@ -292,20 +292,20 @@ func TestKnowledgeUIUpdateStatusAndStoreLinks(t *testing.T) {
 	server, _, _ := knowledgeServer(t, false)
 
 	if _, err := server.Call(ctx, "weave_store", map[string]any{
-		"id":       "parent-note",
-		"title":    "Parent",
-		"scope":    "global",
-		"status":   "stable",
-		"content":  "# Parent\n\nOriginal note.",
+		"id":      "parent-note",
+		"title":   "Parent",
+		"scope":   "global",
+		"status":  "stable",
+		"content": "# Parent\n\nOriginal note.",
 	}); err != nil {
 		t.Fatalf("store parent: %v", err)
 	}
 	if _, err := server.Call(ctx, "weave_store", map[string]any{
-		"id":       "child-note",
-		"title":    "Child",
-		"scope":    "global",
-		"links":    []any{"parent-note"},
-		"content":  "# Child\n\nSplit out from parent.",
+		"id":      "child-note",
+		"title":   "Child",
+		"scope":   "global",
+		"links":   []any{"parent-note"},
+		"content": "# Child\n\nSplit out from parent.",
 	}); err != nil {
 		t.Fatalf("store child: %v", err)
 	}

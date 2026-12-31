@@ -224,14 +224,14 @@ func (e *Executor) store(ctx context.Context, request contractv1.OperationReques
 		SourceType:       request.SourceType,
 		SourceURI:        request.SourceURI,
 		Sensitive:        request.Sensitive,
-		Type:        storeType,
-		Keywords:    append([]string{}, request.Keywords...),
-		Title:       title,
-		Description: description,
-		Tags:        tags,
-		Status:      status,
-		Body:        content,
-		Links:       links,
+		Type:             storeType,
+		Keywords:         append([]string{}, request.Keywords...),
+		Title:            title,
+		Description:      description,
+		Tags:             tags,
+		Status:           status,
+		Body:             content,
+		Links:            links,
 	}
 	result, err := store.StoreInline(ctx, root, concept)
 	if err != nil {
