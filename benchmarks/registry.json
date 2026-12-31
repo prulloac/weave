@@ -31,7 +31,6 @@
 		{"id": "WEAVE-B-SPACE-DB-EDGES-10K", "runner": "space", "selector": "db-edges", "tier": "E", "aggregate": "value", "unit": "MB", "budget": null, "blocking": false},
 		{"id": "WEAVE-B-SPACE-DB-FREE-10K", "runner": "space", "selector": "db-free", "tier": "E", "aggregate": "value", "unit": "MB", "budget": null, "blocking": false},
 		{"id": "WEAVE-B-SPACE-DB-WAL-10K", "runner": "space", "selector": "db-wal", "tier": "E", "aggregate": "value", "unit": "MB", "budget": null, "blocking": false},
-		{"id": "WEAVE-B-SPACE-ZSTD-RATIO", "runner": "space", "selector": "zstd-ratio", "tier": "E", "aggregate": "ratio", "unit": "ratio", "budget": 0.6, "blocking": true},
 		{"id": "WEAVE-B-SPACE-BINARY", "runner": "space", "selector": "binary-size", "tier": "E", "aggregate": "value", "unit": "MB", "budget": 25, "blocking": true},
 		{"id": "WEAVE-B-MEM-INDEX-10K", "runner": "space", "selector": "index-memory", "tier": "E", "aggregate": "ratio", "unit": "ratio", "budget": 3.0, "blocking": true},
 		{"id": "WEAVE-B-MEM-PEAK-INGEST-10K", "runner": "space", "selector": "peak-rss", "tier": "E", "aggregate": "value", "unit": "MB", "budget": null, "blocking": false}

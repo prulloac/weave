@@ -37,17 +37,17 @@ jobs:
           } > micro.txt 2>&1
 
       - name: Build weave
-        run: go build -trimpath -o /tmp/weave ./cmd/weave
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/weave ./cmd/weave
 
       - name: End-to-end report
         run: |
-          go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 \
+          go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 \
             -weave /tmp/weave -baseline= -json > bench.json || true
           go env > env.json
 
       - name: Baseline gate
         run: |
-          go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 \
+          go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 \
             -weave /tmp/weave -baseline benchmarks/baseline/10k.json -json > gate.json
 
       - uses: actions/upload-artifact@v4

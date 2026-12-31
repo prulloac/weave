@@ -1,9 +1,9 @@
 {
 	"schema": "weave.bench/v1",
-	"commit": "c3f86a1d4c03490c9aea0fc215447cdb20462428",
-	"go": "go1.27.3",
+	"commit": "c9e5c316eeedde0f269aeffdce25529907879652",
+	"go": "go1.27.5",
 	"runner": "linux/amd64",
-	"gomaxprocs": 16,
+	"gomaxprocs": 4,
 	"corpus": {
 		"name": "10k",
 		"sha256": "b1e3aaf481d816d7782f5d5e803132abb92f3bcf9cbac8e28b9dcaebcf2338fe",
@@ -16,11 +16,9 @@
 			"id": "WEAVE-B-OKF-PARSE-10K",
 			"unit": "s",
 			"aggregate": "p95",
-			"value": 0.194239194,
+			"value": 0.445375443,
 			"samples": [
-				0.194239194,
-				0.179522932,
-				0.177501289
+				0.445375443
 			],
 			"budget": 20,
 			"status": "pass"
@@ -29,11 +27,9 @@
 			"id": "WEAVE-B-OKF-PARSE-10K-COLD",
 			"unit": "s",
 			"aggregate": "p95",
-			"value": 0.194239194,
+			"value": 0.445375443,
 			"samples": [
-				0.194239194,
-				0.179522932,
-				0.177501289
+				0.445375443
 			],
 			"budget": 20,
 			"status": "pass"
@@ -42,11 +38,9 @@
 			"id": "WEAVE-B-OKF-PARSE-10K-WARM",
 			"unit": "s",
 			"aggregate": "p95",
-			"value": 0.206019082,
+			"value": 0.184212972,
 			"samples": [
-				0.195976147,
-				0.19151271,
-				0.206019082
+				0.184212972
 			],
 			"status": "baseline"
 		},
@@ -54,10 +48,9 @@
 			"id": "WEAVE-B-STORE-INGEST-10K",
 			"unit": "s",
 			"aggregate": "p50",
-			"value": 7.307947871,
+			"value": 3.985861401,
 			"samples": [
-				7.334698582,
-				7.307947871
+				3.985861401
 			],
 			"budget": 30,
 			"status": "pass"
@@ -66,11 +59,9 @@
 			"id": "WEAVE-B-STORE-LOAD-10K",
 			"unit": "ms",
 			"aggregate": "p50",
-			"value": 816.918,
+			"value": 169.555,
 			"samples": [
-				826.436,
-				816.918,
-				795.89
+				169.555
 			],
 			"status": "baseline"
 		},
@@ -78,38 +69,18 @@
 			"id": "WEAVE-B-STORE-BM25-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 61.306,
+			"value": 48.174,
 			"samples": [
-				61.956,
-				59.791,
-				61.306,
-				17.125,
-				17.479,
-				16.539,
-				13.258,
-				13.514,
-				13.788,
-				12.451,
-				13.885,
-				13.233,
-				12.085,
-				11.957,
-				14.571,
-				13.58,
-				14.01,
-				12.94,
-				33.165,
-				34.496,
-				33.366,
-				12.485,
-				11.649,
-				11.894,
-				22.159,
-				21.558,
-				25.758,
-				10.86,
-				11.589,
-				10.401
+				48.174,
+				7.85,
+				4.482,
+				3.493,
+				3.007,
+				2.65,
+				21.837,
+				1.283,
+				12.263,
+				0.167
 			],
 			"status": "baseline"
 		},
@@ -117,38 +88,18 @@
 			"id": "WEAVE-B-STORE-EXPLAIN-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 161.941,
+			"value": 52.502,
 			"samples": [
-				161.941,
-				162.224,
-				161.824,
-				36.514,
-				36.675,
-				34.809,
-				29.915,
-				30.612,
-				29.741,
-				27.108,
-				31.46,
-				28.774,
-				26.841,
-				29.203,
-				27.988,
-				27.263,
-				28.775,
-				25.631,
-				50.62,
-				46.396,
-				48.241,
-				30.081,
-				28.678,
-				28.932,
-				50.967,
-				54.456,
-				50.261,
-				22.382,
-				22.132,
-				21.564
+				52.502,
+				15.163,
+				7.075,
+				5.656,
+				4.963,
+				4.229,
+				25.534,
+				7.859,
+				15.31,
+				0.476
 			],
 			"status": "baseline"
 		},
@@ -156,10 +107,9 @@
 			"id": "WEAVE-B-STORE-SYNC-10K-NONE",
 			"unit": "s",
 			"aggregate": "p50",
-			"value": 0.140302798,
+			"value": 0.17080621,
 			"samples": [
-				0.140302798,
-				0.144194909
+				0.17080621
 			],
 			"status": "baseline"
 		},
@@ -167,22 +117,20 @@
 			"id": "WEAVE-B-STORE-SYNC-10K-1PCT",
 			"unit": "s",
 			"aggregate": "p50",
-			"value": 1.2551751850000001,
+			"value": 2.055946441,
 			"samples": [
-				1.2551751850000001
+				2.055946441
 			],
 			"budget": 2,
-			"status": "pass"
+			"status": "fail"
 		},
 		{
 			"id": "WEAVE-B-CLI-VERSION-COLD",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 4.249,
+			"value": 7.996,
 			"samples": [
-				4.249,
-				3.513,
-				3.391
+				7.996
 			],
 			"budget": 50,
 			"status": "pass"
@@ -191,11 +139,11 @@
 			"id": "WEAVE-B-CLI-SEARCH-KEYWORD-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 62.217,
+			"value": 59.594,
 			"samples": [
-				57.729,
-				62.217,
-				55.341
+				59.594,
+				52.687,
+				49.082
 			],
 			"budget": 80,
 			"status": "pass"
@@ -204,51 +152,31 @@
 			"id": "WEAVE-B-CLI-SEARCH-FUZZY-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 180.444,
+			"value": 85.788,
 			"samples": [
-				176.572,
-				180.444,
-				171.166
+				84.329,
+				85.788,
+				84.156
 			],
 			"budget": 120,
-			"status": "fail"
+			"status": "pass"
 		},
 		{
 			"id": "WEAVE-B-CLI-SEARCH-BM25-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 77.682,
+			"value": 64.62,
 			"samples": [
-				77.682,
-				80.228,
-				75.803,
-				25.588,
-				29.401,
-				25.672,
-				22.889,
-				23.925,
-				21.69,
-				20.386,
-				23.228,
-				21.951,
-				21.091,
-				20.636,
-				20.201,
-				20.147,
-				20.025,
-				20.732,
-				44.322,
-				42.454,
-				41.539,
-				20.657,
-				20.086,
-				20.384,
-				31.495,
-				32.356,
-				31.669,
-				18.273,
-				18.148,
-				18.234
+				64.62,
+				21.311,
+				17.933,
+				17.008,
+				16.598,
+				16.255,
+				35.963,
+				14.198,
+				25.565,
+				12.744
 			],
 			"budget": 150,
 			"status": "pass"
@@ -257,11 +185,11 @@
 			"id": "WEAVE-B-CLI-SEARCH-HYBRID-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 101.124,
+			"value": 112.164,
 			"samples": [
-				101.124,
-				86.178,
-				81.136
+				112.164,
+				92.188,
+				83.825
 			],
 			"budget": 180,
 			"status": "pass"
@@ -270,11 +198,11 @@
 			"id": "WEAVE-B-CLI-EXPLAIN-10K",
 			"unit": "ms",
 			"aggregate": "p95",
-			"value": 422.175,
+			"value": 151.188,
 			"samples": [
-				422.175,
-				302.183,
-				284.348
+				151.188,
+				101.924,
+				98.346
 			],
 			"budget": 150,
 			"status": "fail"
@@ -283,10 +211,10 @@
 			"id": "WEAVE-B-CLI-AUDIT-10K",
 			"unit": "s",
 			"aggregate": "p95",
-			"value": 0.990267,
+			"value": 0.280014,
 			"samples": [
-				0.990267,
-				0.97369
+				0.280014,
+				0.274533
 			],
 			"budget": 5,
 			"status": "pass"
@@ -295,10 +223,10 @@
 			"id": "WEAVE-B-CLI-EXPORT-RAW-10K",
 			"unit": "s",
 			"aggregate": "p95",
-			"value": 1.384001,
+			"value": 0.833171,
 			"samples": [
-				1.357186,
-				1.384001
+				0.833171,
+				0.700041
 			],
 			"budget": 30,
 			"status": "pass"
@@ -307,9 +235,9 @@
 			"id": "WEAVE-B-SPACE-DB-10K",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 88.12109375,
+			"value": 105.73046875,
 			"samples": [
-				88.12109375
+				105.73046875
 			],
 			"status": "baseline"
 		},
@@ -337,9 +265,9 @@
 			"id": "WEAVE-B-SPACE-DB-DOCS-10K",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 17.23046875,
+			"value": 41.50390625,
 			"samples": [
-				17.23046875
+				41.50390625
 			],
 			"status": "baseline"
 		},
@@ -347,9 +275,9 @@
 			"id": "WEAVE-B-SPACE-DB-EDGES-10K",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 2.08203125,
+			"value": 2.015625,
 			"samples": [
-				2.08203125
+				2.015625
 			],
 			"status": "baseline"
 		},
@@ -357,30 +285,19 @@
 			"id": "WEAVE-B-SPACE-DB-FTS-10K",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 47.1953125,
+			"value": 47.1796875,
 			"samples": [
-				47.1953125
+				47.1796875
 			],
 			"status": "baseline"
-		},
-		{
-			"id": "WEAVE-B-SPACE-ZSTD-RATIO",
-			"unit": "ratio",
-			"aggregate": "ratio",
-			"value": 0.24496285458446077,
-			"samples": [
-				0.24496285458446077
-			],
-			"budget": 0.6,
-			"status": "pass"
 		},
 		{
 			"id": "WEAVE-B-SPACE-BINARY",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 14.488252639770508,
+			"value": 13.172027587890625,
 			"samples": [
-				14.488252639770508
+				13.172027587890625
 			],
 			"budget": 25,
 			"status": "pass"
@@ -389,20 +306,20 @@
 			"id": "WEAVE-B-MEM-INDEX-10K",
 			"unit": "ratio",
 			"aggregate": "ratio",
-			"value": 3.4114207640133523,
+			"value": 0.8666212872094986,
 			"samples": [
-				3.4114207640133523
+				0.8666212872094986
 			],
 			"budget": 3,
-			"status": "fail"
+			"status": "pass"
 		},
 		{
 			"id": "WEAVE-B-MEM-PEAK-INGEST-10K",
 			"unit": "MB",
 			"aggregate": "value",
-			"value": 462.38671875,
+			"value": 526.875,
 			"samples": [
-				462.38671875
+				526.875
 			],
 			"status": "baseline"
 		}

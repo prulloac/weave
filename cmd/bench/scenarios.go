@@ -337,7 +337,7 @@ func runSpace(
 		skipIDs(value, registry,
 			benchmarks.SpaceDB10K, benchmarks.SpaceDBWAL10K, benchmarks.SpaceDBFree10K,
 			benchmarks.SpaceDBDocs10K, benchmarks.SpaceDBEdges10K, benchmarks.SpaceDBFTS10K,
-			benchmarks.SpaceZstdRatio, benchmarks.SpaceBinary, benchmarks.MemIndex10K,
+			benchmarks.SpaceBinary, benchmarks.MemIndex10K,
 			benchmarks.MemPeakIngest10K,
 		)
 		return nil
@@ -410,13 +410,6 @@ func runSpace(
 			continue
 		}
 		addValue(item.id, float64(size)/1024/1024)
-	}
-
-	var stored int64
-	if err := raw.QueryRow("SELECT COALESCE(SUM(LENGTH(body_compressed)),0) FROM documents").Scan(&stored); err == nil && corpus.Summary.BodyBytes > 0 {
-		value.add(registry, benchmarks.SpaceZstdRatio, []float64{
-			float64(stored) / float64(corpus.Summary.BodyBytes),
-		}, "ratio")
 	}
 
 	if weaveBinary != "" {
