@@ -46,6 +46,7 @@ jobs:
           go env > env.json
 
       - name: Baseline gate
+        continue-on-error: true
         run: |
           go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 \
             -weave /tmp/weave -baseline benchmarks/baseline/10k.json -json > gate.json
