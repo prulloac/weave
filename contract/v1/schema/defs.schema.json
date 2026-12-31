@@ -247,10 +247,44 @@
 				"sync",
 				"mv",
 				"store",
+				"update",
+				"redact",
+				"delete",
+				"restore",
+				"audit_log",
+				"changes",
 				"extensions",
 				"export",
 				"codecs"
 			]
+		},
+		"DocumentChunk": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"id",
+				"doc_id",
+				"index",
+				"content"
+			],
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"doc_id": {
+					"type": "string"
+				},
+				"index": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"heading": {
+					"type": "string"
+				},
+				"content": {
+					"type": "string"
+				}
+			}
 		},
 		"OkfLink": {
 			"type": "object",
@@ -1036,6 +1070,54 @@
 				},
 				"media_type": {
 					"type": "string"
+				},
+				"scope": {
+					"type": "string",
+					"enum": [
+						"global",
+						"workspace"
+					]
+				},
+				"workspace_root": {
+					"type": "string"
+				},
+				"source_type": {
+					"type": "string"
+				},
+				"source_uri": {
+					"type": "string"
+				},
+				"sensitive": {
+					"type": "boolean"
+				},
+				"created_at": {
+					"type": "integer"
+				},
+				"updated_at": {
+					"type": "integer"
+				},
+				"deleted_at": {
+					"type": "integer"
+				},
+				"deleted_scope": {
+					"type": "string",
+					"enum": [
+						"session",
+						"project"
+					]
+				},
+				"deleted_session_id": {
+					"type": "string"
+				},
+				"chunk_count": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"snippet": {
+					"type": "string"
+				},
+				"score": {
+					"type": "number"
 				}
 			}
 		},
@@ -1184,6 +1266,53 @@
 				},
 				"blob_uri": {
 					"type": "string"
+				},
+				"scope": {
+					"type": "string",
+					"enum": [
+						"global",
+						"workspace"
+					]
+				},
+				"workspace_root": {
+					"type": "string"
+				},
+				"source_type": {
+					"type": "string"
+				},
+				"source_uri": {
+					"type": "string"
+				},
+				"sensitive": {
+					"type": "boolean"
+				},
+				"masked": {
+					"type": "boolean"
+				},
+				"created_at": {
+					"type": "integer"
+				},
+				"updated_at": {
+					"type": "integer"
+				},
+				"deleted_at": {
+					"type": "integer"
+				},
+				"deleted_scope": {
+					"type": "string",
+					"enum": [
+						"session",
+						"project"
+					]
+				},
+				"deleted_session_id": {
+					"type": "string"
+				},
+				"chunks": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/DocumentChunk"
+					}
 				}
 			}
 		},
