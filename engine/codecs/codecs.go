@@ -90,10 +90,11 @@ func (m manifest) can(direction string) bool {
 // List returns built-in and extension codecs.
 func (r *Registry) List(ctx context.Context) ([]Info, error) {
 	infos := []Info{
+		{Name: "lz4", Source: "builtin", CanCompress: true, CanDecompress: true},
 		{Name: "none", Source: "builtin", CanCompress: false, CanDecompress: true},
 		{Name: "zstd", Source: "builtin", CanCompress: true, CanDecompress: true},
 	}
-	seen := map[string]bool{"none": true, "zstd": true}
+	seen := map[string]bool{"lz4": true, "none": true, "zstd": true}
 	for _, candidate := range r.candidates() {
 		if seen[candidate.name] {
 			continue
@@ -195,6 +196,8 @@ func (r *Registry) resolve(ctx context.Context, name string) (Info, error) {
 		return Info{Name: "none", Source: "builtin", CanDecompress: true}, nil
 	case "zstd":
 		return Info{Name: "zstd", Source: "builtin", CanCompress: true, CanDecompress: true}, nil
+	case "lz4":
+		return Info{Name: "lz4", Source: "builtin", CanCompress: true, CanDecompress: true}, nil
 	}
 	for _, candidate := range r.candidates() {
 		if candidate.name != name {
@@ -262,6 +265,10 @@ func (r *Registry) Compress(ctx context.Context, name string, data []byte) ([]by
 		encoded, _, err := compression.EncodeBlob(compression.CodecZstd, data)
 		return encoded, err
 	}
+	if name == "lz4" {
+		encoded, _, err := compression.EncodeBlob(compression.CodecLZ4, data)
+		return encoded, err
+	}
 	if !info.CanCompress || info.Path == "" {
 		return nil, newError("CODEC_FAILED", "codec cannot compress: "+name)
 	}
@@ -279,6 +286,8 @@ func (r *Registry) Decompress(ctx context.Context, name string, data []byte) ([]
 		return data, nil
 	case "zstd":
 		return compression.Decode(compression.CodecZstd, data)
+	case "lz4":
+		return compression.Decode(compression.CodecLZ4, data)
 	}
 	if !info.CanDecompress || info.Path == "" {
 		return nil, newError("CODEC_FAILED", "codec cannot decompress: "+name)

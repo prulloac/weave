@@ -103,6 +103,9 @@ func TestBuiltinsAndDiscovery(t *testing.T) {
 	if !names["zstd"].CanCompress || !names["zstd"].CanDecompress {
 		t.Fatalf("zstd = %+v", names["zstd"])
 	}
+	if !names["lz4"].CanCompress || !names["lz4"].CanDecompress || names["lz4"].Source != "builtin" {
+		t.Fatalf("lz4 = %+v", names["lz4"])
+	}
 	if names["upper"].Source != "bundle" || names["upper"].Path == "" {
 		t.Fatalf("upper = %+v", names["upper"])
 	}

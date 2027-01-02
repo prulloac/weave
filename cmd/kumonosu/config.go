@@ -530,7 +530,7 @@ const defaultConfigTemplate = `# Kumonosu global configuration
 # db: ~/.kumonosu/index.db  # 0.7 keeps the legacy path; use --db or KUMONOSU_DB
 # cache: true
 # cache_dir: ""           # empty uses the user cache directory
-# codec: zstd            # zstd | none | <name>
+# codec: zstd            # zstd | lz4 | none | <name>
 # search_mode: hybrid    # hybrid | keyword | fuzzy | bm25 | semantic
 # top_k: 10
 # ingest_mode: permissive # strict | permissive

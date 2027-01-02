@@ -75,7 +75,7 @@ var commandHelpText = map[string]commandHelp{
 		Flags: []string{
 			"--db <file>                        default ~/.kumonosu/index.db",
 			"--strict | --permissive            validation mode",
-			"--codec zstd|none|<name>           body compression",
+			"--codec zstd|lz4|none|<name>       body compression",
 			"--assets | --no-assets             include or drop blob documents",
 			"--asset-types <mime,...>           blob media types (image/* supported)",
 			"--with-enricher <name>             enrich documents during the write",
@@ -97,7 +97,7 @@ var commandHelpText = map[string]commandHelp{
 		Flags: []string{
 			"--db <file>                        persistent database",
 			"--strict | --permissive            validation mode",
-			"--codec zstd|none|<name>           re-encode binary bodies",
+			"--codec zstd|lz4|none|<name>       re-encode binary bodies",
 			"--assets | --no-assets             reuse or drop the stored asset filter",
 			"--asset-types <mime,...>           replace the stored asset filter",
 			"--with-enricher <name>             enrich documents during the rebuild",
@@ -157,7 +157,7 @@ var commandHelpText = map[string]commandHelp{
 		Summary: "Incrementally update one bundle from content hashes.",
 		Flags: []string{
 			"--db <file>                        persistent database",
-			"--codec zstd|none|<name>           override the stored codec",
+			"--codec zstd|lz4|none|<name>       override the stored codec",
 			"--assets | --no-assets             reuse or drop the stored asset filter",
 			"--asset-types <mime,...>           replace the stored asset filter",
 			"--watch [--events]                 poll and sync; JSONL events with --json",

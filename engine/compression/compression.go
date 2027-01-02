@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/pierrec/lz4/v4"
 )
 
 type zstdEncoderState struct {
@@ -28,6 +29,8 @@ const (
 	CodecNone Codec = "none"
 	// CodecZstd is the default codec.
 	CodecZstd Codec = "zstd"
+	// CodecLZ4 uses framed LZ4 compression.
+	CodecLZ4 Codec = "lz4"
 )
 
 // Threshold is the minimum body size that may be compressed.
@@ -39,7 +42,7 @@ var ErrDecode = errors.New("body decode failed")
 // Valid reports whether codec is supported for new writes.
 func Valid(codec string) bool {
 	switch Codec(codec) {
-	case CodecNone, CodecZstd:
+	case CodecNone, CodecZstd, CodecLZ4:
 		return true
 	default:
 		return false
@@ -59,6 +62,12 @@ func Encode(codec Codec, body []byte, encrypted bool) ([]byte, Codec, error) {
 			return nil, "", err
 		}
 		return encoded, CodecZstd, nil
+	case CodecLZ4:
+		encoded, err := encodeLZ4(body)
+		if err != nil {
+			return nil, "", err
+		}
+		return encoded, CodecLZ4, nil
 	default:
 		return nil, "", fmt.Errorf("unsupported codec %q", codec)
 	}
@@ -78,6 +87,12 @@ func EncodeBlob(codec Codec, body []byte) ([]byte, Codec, error) {
 			return nil, "", err
 		}
 		return encoded, CodecZstd, nil
+	case CodecLZ4:
+		encoded, err := encodeLZ4(body)
+		if err != nil {
+			return nil, "", err
+		}
+		return encoded, CodecLZ4, nil
 	default:
 		return nil, "", fmt.Errorf("unsupported codec %q", codec)
 	}
@@ -91,6 +106,12 @@ func Decode(codec Codec, blob []byte) ([]byte, error) {
 		return blob, nil
 	case CodecZstd:
 		decoded, err := decodeZstd(blob)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrDecode, err)
+		}
+		return decoded, nil
+	case CodecLZ4:
+		decoded, err := decodeLZ4(blob)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrDecode, err)
 		}
@@ -154,4 +175,32 @@ func decodeZstd(blob []byte) ([]byte, error) {
 	// DecodeAll allocates a fresh destination when dst is nil, so the result
 	// is independent of the decoder's internal state.
 	return decoder.DecodeAll(blob, nil)
+}
+
+func encodeLZ4(body []byte) ([]byte, error) {
+	var buffer bytes.Buffer
+	writer := lz4.NewWriter(&buffer)
+	if err := writer.Apply(
+		lz4.BlockSizeOption(lz4.Block64Kb),
+		lz4.ChecksumOption(false),
+	); err != nil {
+		return nil, err
+	}
+	if _, err := writer.Write(body); err != nil {
+		_ = writer.Close()
+		return nil, err
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return buffer.Bytes(), nil
+}
+
+func decodeLZ4(blob []byte) ([]byte, error) {
+	reader := lz4.NewReader(bytes.NewReader(blob))
+	var buffer bytes.Buffer
+	if _, err := buffer.ReadFrom(reader); err != nil {
+		return nil, err
+	}
+	return buffer.Bytes(), nil
 }

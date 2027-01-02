@@ -288,7 +288,7 @@ func TestMissingCodecFailsBeforeWrite(t *testing.T) {
 	root := blobBundle(t)
 	db := filepath.Join(t.TempDir(), "index.db")
 	code, stdout, _ := Invoke(t, "ingest", root, "--db", db,
-		"--assets", "--asset-types", "image/png", "--codec", "lz4", "--json")
+		"--assets", "--asset-types", "image/png", "--codec", "snappy", "--json")
 	if code != 2 {
 		t.Fatalf("exit=%d, want 2", code)
 	}

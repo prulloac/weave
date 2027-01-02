@@ -317,7 +317,7 @@ func TestExportStoredCodecFailureFailsBeforeWriting(t *testing.T) {
 	blobIngest(t, root, db, "--assets", "--asset-types", "image/png")
 	raw := compressionRaw(t, db)
 	if _, err := raw.Exec(
-		"UPDATE documents SET body_codec = 'lz4' WHERE bundle_root = ? AND id = 'photo.png'",
+		"UPDATE documents SET body_codec = 'snappy' WHERE bundle_root = ? AND id = 'photo.png'",
 		compressionRoot(t, root)); err != nil {
 		t.Fatal(err)
 	}
