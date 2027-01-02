@@ -658,8 +658,15 @@ func parseFlags(args []string, command ...string) (flags, error) {
 		return result, fmt.Errorf("--timeout requires an extension or codec option, a codec-capable command, or `extensions check`")
 	}
 	if (result.gitRef != "" || result.gitWorktree || result.gitSubmodules || result.gitLFS ||
-		result.gitHistory || result.gitHistoryLim != 0 || len(result.providerOption) > 0) && !result.git {
-		return result, fmt.Errorf("--ref, --worktree, --submodules, --lfs, --history and --provider-option require --git")
+		result.gitHistory || result.gitHistoryLim != 0) && !result.git {
+		return result, fmt.Errorf("--ref, --worktree, --submodules, --lfs and --history require --git")
+	}
+	if len(result.providerOption) > 0 && !result.git {
+		switch cmd {
+		case "ingest", "rebuild", "sync":
+		default:
+			return result, fmt.Errorf("--provider-option requires --git or an ingest, rebuild, or sync command")
+		}
 	}
 	if result.gitHistoryLim != 0 && !result.gitHistory {
 		return result, fmt.Errorf("--history-limit requires --history")

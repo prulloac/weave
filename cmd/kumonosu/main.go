@@ -325,7 +325,14 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 			return usageError(stdout, stderr, flags.json, "--watch does not support --source, --with-enricher or --rerank")
 		}
 	} else if flags.events {
-		return usageError(stdout, stderr, flags.json, "--events requires --watch")
+		switch request.Op {
+		case contractv1.OpIngest, contractv1.OpRebuild, contractv1.OpSync:
+			if !flags.json {
+				return usageError(stdout, stderr, flags.json, "--events requires --json")
+			}
+		default:
+			return usageError(stdout, stderr, flags.json, "--events requires --watch, or one of ingest, rebuild, sync")
+		}
 	}
 
 	request.Out = flags.out
@@ -463,6 +470,14 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		defer lock.Release()
 	}
 	started := time.Now()
+	streamEvents := flags.events && !flags.watch
+	if streamEvents {
+		_ = writeJSON(stdout, map[string]any{
+			"v":     "kumonosu.events/v1",
+			"event": "job_started",
+			"op":    request.Op,
+		})
+	}
 	stopProgress := startProgress(stderr, request.Op, !flags.json && !flags.quiet && writerIsTerminal(stderr))
 	value := executor.Execute(context.Background(), request)
 	stopProgress()
@@ -552,6 +567,17 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 
 	switch envelope := value.(type) {
 	case contractv1.SuccessEnvelope:
+		if streamEvents {
+			_ = writeJSON(stdout, map[string]any{
+				"v":          "kumonosu.events/v1",
+				"event":      "job_completed",
+				"op":         request.Op,
+				"ok":         true,
+				"elapsed_ms": time.Since(started).Milliseconds(),
+				"result":     envelope.Result,
+			})
+			return successExitCode(request.Op, envelope.Result)
+		}
 		if flags.json {
 			if err := writeJSON(stdout, envelope); err != nil {
 				fmt.Fprintf(stderr, "kumonosu: %v\n", err)
@@ -579,6 +605,18 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 		}
 		return printHuman(stdout, stderr, request.Op, envelope.Result, flags.ascii, flags.short)
 	case contractv1.FailureEnvelope:
+		if streamEvents {
+			_ = writeJSON(stdout, map[string]any{
+				"v":          "kumonosu.events/v1",
+				"event":      "job_completed",
+				"op":         request.Op,
+				"ok":         false,
+				"elapsed_ms": time.Since(started).Milliseconds(),
+				"error":      envelope.Error,
+			})
+			printOperationError(stderr, envelope.Error.Code, envelope.Error.Message)
+			return exitCodeFor(envelope.Error.Code)
+		}
 		if flags.json {
 			if err := writeJSON(stdout, envelope); err != nil {
 				fmt.Fprintf(stderr, "kumonosu: %v\n", err)
