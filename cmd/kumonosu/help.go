@@ -264,7 +264,7 @@ var commandHelpText = map[string]commandHelp{
 		},
 	},
 	"extensions": {
-		Usage:   "kumonosu extensions list [<path>] [--short] [--json]\n  kumonosu extensions new --role <role> <name> [--out <dir>] [--json]\n  kumonosu extensions check <name> [<path>] [--timeout 5s] [--json]\n  kumonosu extensions trust <name> [<path>]\n  kumonosu extensions untrust <name>\n  kumonosu extensions trusted [<path>] [--json]\n  kumonosu extensions data list <path> [--extension <name>] [--doc <id>] [--json]\n  kumonosu extensions data get <path> <extension> <key> --out <file> [--force] [--json]\n  kumonosu extensions data gc <path> [--dry-run] [--json]",
+		Usage:   "kumonosu extensions list [<path>] [--short] [--json]\n  kumonosu extensions new --role <role> <name> [--out <dir>] [--json]\n  kumonosu extensions check <name> [<path>] [--timeout 5s] [--json]\n  kumonosu extensions describe <name> [<path>] [--timeout 5s] [--json]\n  kumonosu extensions trust <name> [<path>]\n  kumonosu extensions untrust <name>\n  kumonosu extensions trusted [<path>] [--json]\n  kumonosu extensions data list <path> [--extension <name>] [--doc <id>] [--json]\n  kumonosu extensions data get <path> <extension> <key> --out <file> [--force] [--json]\n  kumonosu extensions data gc <path> [--dry-run] [--json]",
 		Summary: "List, scaffold, check conformance, manage trust and read extension-owned opaque data.",
 		Flags: []string{
 			"--short                            print extension names only",

@@ -75,6 +75,9 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 	if command == "extensions" && len(args) > 1 && args[1] == "check" {
 		return runExtensionCheck(args[1:], stdout, stderr)
 	}
+	if command == "extensions" && len(args) > 1 && args[1] == "describe" {
+		return runExtensionDescribe(args[1:], stdout, stderr)
+	}
 	if command == "extensions" && len(args) > 1 {
 		switch args[1] {
 		case "trust", "untrust", "trusted":

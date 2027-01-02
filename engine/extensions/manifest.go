@@ -20,10 +20,30 @@ var coreRelationKinds = map[string]bool{
 	string(contractv1.RelationContains): true,
 }
 
+// EnvHint names one environment variable an extension reads without exposing values.
+type EnvHint struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Secret      bool   `json:"secret,omitempty"`
+}
+
+// UIAction declares one optional slot-based action button for desktop UI hosts.
+type UIAction struct {
+	ID            string         `json:"id"`
+	Label         string         `json:"label"`
+	Slot          string         `json:"slot"`
+	Icon          string         `json:"icon,omitempty"`
+	ResultView    string         `json:"result_view,omitempty"`
+	Warning       string         `json:"warning,omitempty"`
+	OptionsSchema map[string]any `json:"options_schema,omitempty"`
+}
+
 // Manifest is the capability document returned by `kumonosu-<name> --describe --json`.
 type Manifest struct {
 	V                  string                    `json:"v"`
 	Name               string                    `json:"name"`
+	DisplayName        string                    `json:"display_name,omitempty"`
+	Description        string                    `json:"description,omitempty"`
 	Version            string                    `json:"version,omitempty"`
 	Protocols          []string                  `json:"protocols,omitempty"`
 	Requires           []Requirement             `json:"requires,omitempty"`
@@ -37,6 +57,9 @@ type Manifest struct {
 	DocumentNamespaces []string                  `json:"document_namespaces,omitempty"`
 	ArtifactNamespaces []string                  `json:"artifact_namespaces,omitempty"`
 	RelationKinds      []RelationKindDeclaration `json:"relation_kinds,omitempty"`
+	EnvHints           []EnvHint                 `json:"env_hints,omitempty"`
+	OptionsSchema      map[string]any            `json:"options_schema,omitempty"`
+	Actions            []UIAction                `json:"actions,omitempty"`
 }
 
 // Requirement is one version requirement on `kumonosu` or on another extension.
