@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestValidateArtifacts(t *testing.T) {

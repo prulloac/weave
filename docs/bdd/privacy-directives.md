@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for declared encryption, tokenization and hashing.
 
-**Spec reference:** [privacy-directives.md](https://github.com/prulloac/weave-docs/blob/main/specs/privacy-directives.md)
-**Go tests:** `cmd/weave/privacy_bdd_test.go`, `engine/privacy/privacy_test.go`, `mcp/sensitive_test.go`
+**Spec reference:** [privacy-directives.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/privacy-directives.md)
+**Go tests:** `cmd/kumonosu/privacy_bdd_test.go`, `engine/privacy/privacy_test.go`, `mcp/sensitive_test.go`
 
 The fixture bundle declares one policy per document plus inline spans. Keys come from environment
 variables only; no key material is committed.
@@ -15,7 +15,7 @@ variables only; no key material is committed.
 ### Scenario: Parse exposes declarations without transforming content
 
 - **Given** a bundle with a frontmatter `privacy` block
-- **When** I run `weave parse <path> --json`
+- **When** I run `kumonosu parse <path> --json`
 - **Then** the concept reports the declared policy, provider and key id
 - **And** the body is still the source plaintext
 
@@ -28,7 +28,7 @@ variables only; no key material is committed.
 
 ### Scenario: Inline spans keep surrounding prose
 
-- **Given** a document with an inline `weave:tokenize` span
+- **Given** a document with an inline `kumonosu:tokenize` span
 - **When** I ingest it
 - **Then** the surrounding prose is preserved
 - **And** only the span is replaced by a deterministic alias
@@ -49,14 +49,14 @@ variables only; no key material is committed.
 - **Given** an indexed encrypted document
 - **When** I search for a body term or its metadata keywords
 - **Then** the document is absent from keyword, fuzzy, hybrid and BM25 results
-- **And** it is still listed by `weave list`
+- **And** it is still listed by `kumonosu list`
 
 ### Scenario: Show redacts and decrypt restores
 
 - **Given** an indexed encrypted document
-- **When** I run `weave show <path> <id> --json`
+- **When** I run `kumonosu show <path> <id> --json`
 - **Then** the body is empty and `privacy.redacted` is `true`
-- **When** I run `weave show <path> <id> --decrypt --json`
+- **When** I run `kumonosu show <path> <id> --decrypt --json`
 - **Then** the body is the original plaintext
 - **And** `privacy.decrypted` is `true`
 
@@ -100,14 +100,14 @@ variables only; no key material is committed.
 ### Scenario: Audit reports missing keys
 
 - **Given** an indexed bundle whose key is no longer available
-- **When** I run `weave audit <path> --verify-keys --json`
+- **When** I run `kumonosu audit <path> --verify-keys --json`
 - **Then** the report contains a `KEY_UNAVAILABLE` warning
 - **And** the audit still completes
 
 ### Scenario: Removing a directive restores plaintext
 
 - **Given** an ingested encrypted document
-- **When** I remove the directive and run `weave sync`
+- **When** I remove the directive and run `kumonosu sync`
 - **Then** the stored body is plaintext again
 - **And** keyword search finds the protected term
 
@@ -118,7 +118,7 @@ variables only; no key material is committed.
 ### Scenario: MCP redacts unless sensitive access is allowed
 
 - **Given** an indexed encrypted document and an MCP server
-- **When** I call `weave_show` without sensitive access
+- **When** I call `kumonosu_show` without sensitive access
 - **Then** the body is empty
 - **When** I create the server with sensitive access allowed
-- **Then** `weave_show` returns the plaintext body
+- **Then** `kumonosu_show` returns the plaintext body

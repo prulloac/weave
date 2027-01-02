@@ -10,17 +10,17 @@ import (
 	"testing"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
-	"github.com/prulloac/weave/watch"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
+	"github.com/prulloac/kumonosu/watch"
 )
 
 func watchFixture() string {
-	return filepath.Join("..", "cmd/weave/testdata/storage/bundle-a")
+	return filepath.Join("..", "cmd/kumonosu/testdata/storage/bundle-a")
 }
 
 func copyBundle(t *testing.T) string {
@@ -236,7 +236,7 @@ keywords:
 Watch reload content.
 `)
 	waitFor(t, func() bool {
-		result, err := server.Call(context.Background(), "weave_search", map[string]any{
+		result, err := server.Call(context.Background(), "kumonosu_search", map[string]any{
 			"query": "watched", "mode": "keyword",
 		})
 		if err != nil {

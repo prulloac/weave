@@ -17,7 +17,7 @@ import (
 
 // Extension data limits. They are fixed for the first post-GA slice.
 const (
-	ExtensionDataVersion = "weave.extension-data/v1"
+	ExtensionDataVersion = "kumonosu.extension-data/v1"
 	MaxManifestSize      = 1 << 20
 	MaxItems             = 256
 	MaxFileSize          = 32 << 20

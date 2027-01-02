@@ -1,6 +1,6 @@
-# Weave Contract v1
+# Kumonosu Contract v1
 
-This directory is the language-neutral source of truth for Weave's documents, keywords, graph,
+This directory is the language-neutral source of truth for Kumonosu's documents, keywords, graph,
 search responses and CLI envelopes.
 
 ## Layout
@@ -28,7 +28,7 @@ contract/v1/
 │   ├── extensions.schema.json
 │   ├── extension-data-list.schema.json
 │   ├── extension-data-get.schema.json
-│   ├── extension-ipc.schema.json  # weave.cli/v1 subprocess envelopes
+│   ├── extension-ipc.schema.json  # kumonosu.cli/v1 subprocess envelopes
 │   ├── config.schema.json
 │   ├── watch-event.schema.json
 │   ├── multi.schema.json
@@ -60,7 +60,7 @@ validators and reviewers.
 
 Never hand-edit files under `golden/expected`; they are generated. Extension IPC examples under
 `golden/extension-ipc/` are hand-written contract fixtures, not generated output; update them with
-the schema and mirror them into `weave-ai`.
+the schema and mirror them into `kumonosu-ai`.
 
 ## Commands
 
@@ -84,11 +84,11 @@ Golden updates are reviewed like code. CI fails on drift.
 
 ## Extension IPC Fixtures
 
-`schema/extension-ipc.schema.json` is the entrypoint for the `weave.cli/v1` enrichment, rerank, scorer,
-embedding and project-analysis envelopes, and the `weave.source/v1` source-provider envelopes. Definitions
+`schema/extension-ipc.schema.json` is the entrypoint for the `kumonosu.cli/v1` enrichment, rerank, scorer,
+embedding and project-analysis envelopes, and the `kumonosu.source/v1` source-provider envelopes. Definitions
 live in `schema/defs.schema.json`. Canonical request and response examples for each role live in
 `golden/extension-ipc/` and are validated by `TestExtensionIPCFixturesValidate`. Codec extensions use raw
-byte pipes and are not covered by these JSON fixtures. `weave-ai` mirrors these fixtures for its own
+byte pipes and are not covered by these JSON fixtures. `kumonosu-ai` mirrors these fixtures for its own
 conformance tests; that mirror is not updated by this change.
 
 ## Normalization
@@ -97,7 +97,7 @@ conformance tests; that mirror is not updated by this change.
 - Concepts, graph nodes, edges and search results are sorted deterministically.
 - Scores are rounded to four decimals.
 - Path separators are POSIX.
-- `weave parse` includes bodies; graph/search/list/backlinks/path do not; `show` does.
+- `kumonosu parse` includes bodies; graph/search/list/backlinks/path do not; `show` does.
 
 ## Fixture Notes
 
@@ -111,25 +111,25 @@ conformance tests; that mirror is not updated by this change.
 
 ## Compatibility
 
-`weave.cli/v1` output is additive inside the v1 contract:
+`kumonosu.cli/v1` output is additive inside the v1 contract:
 
 - no result field is removed and no field changes JSON type;
 - new fields are optional;
 - enum values may be added but not removed;
 - every `--json` success result validates against its schema, and every failure validates against
   the envelope schema;
-- `weave sync --watch --events --json` writes one initial success envelope followed by JSONL
+- `kumonosu sync --watch --events --json` writes one initial success envelope followed by JSONL
   `WatchEvent` objects;
 - stdout contains only the envelope or JSONL stream; diagnostics go to stderr.
 
 `golden/schema-baseline.json` records definitions, properties and entrypoint variants.
 `cmd/schema-diff` rejects removals, changed property shapes and newly required properties, while
 allowing optional additions and new enum values. See
-[ADR 0002](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0002-config-paths-and-db-location.md).
+[ADR 0002](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/adr/0002-config-paths-and-db-location.md).
 
 ## Contract Version
 
-- Domain: `weave.contract/v1` (new in-place v1 with keywords and search).
-- CLI envelope: `weave.cli/v1`.
+- Domain: `kumonosu.contract/v1` (new in-place v1 with keywords and search).
+- CLI envelope: `kumonosu.cli/v1`.
 - Until 1.0.0, `contract/v1` may evolve in place. After 1.0.0, breaking changes require
   `contract/v2` or `cli/v2`.

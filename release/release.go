@@ -35,7 +35,7 @@ func ArtifactName(version, goos, goarch string) string {
 	if goos == "windows" {
 		extension = ".zip"
 	}
-	return fmt.Sprintf("weave_%s_%s_%s%s", version, goos, goarch, extension)
+	return fmt.Sprintf("kumonosu_%s_%s_%s%s", version, goos, goarch, extension)
 }
 
 // PackageOptions describes one archive build.
@@ -73,9 +73,9 @@ func Package(options PackageOptions) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	binaryName := "weave"
+	binaryName := "kumonosu"
 	if options.GOOS == "windows" {
-		binaryName = "weave.exe"
+		binaryName = "kumonosu.exe"
 	}
 	files := []archiveEntry{
 		{Name: binaryName, Body: binary, Mode: 0o755},
@@ -193,7 +193,7 @@ func WriteChecksums(outDir, version string) (string, error) {
 		sum := sha256.Sum256(data)
 		fmt.Fprintf(&builder, "%s  %s\n", hex.EncodeToString(sum[:]), name)
 	}
-	path := filepath.Join(outDir, fmt.Sprintf("weave_%s_checksums.txt", normalized))
+	path := filepath.Join(outDir, fmt.Sprintf("kumonosu_%s_checksums.txt", normalized))
 	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
 		return "", err
 	}
@@ -211,7 +211,7 @@ func WriteBuildInfo(outDir, version, commit, goVersion string) (string, error) {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return "", err
 	}
-	path := filepath.Join(outDir, "weave_"+strings.TrimPrefix(version, "v")+"_buildinfo.txt")
+	path := filepath.Join(outDir, "kumonosu_"+strings.TrimPrefix(version, "v")+"_buildinfo.txt")
 	if err := os.WriteFile(path, []byte(BuildInfo(version, commit, goVersion)), 0o644); err != nil {
 		return "", err
 	}

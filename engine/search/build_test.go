@@ -3,8 +3,8 @@ package search_test
 import (
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 func TestBuildKeywordsSkipsBodyIndex(t *testing.T) {

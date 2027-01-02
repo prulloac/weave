@@ -7,12 +7,12 @@ import (
 	"path"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/move"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/move"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
-// move implements `weave mv`: plan the file rewrites, apply them, then update the index in one
+// move implements `kumonosu mv`: plan the file rewrites, apply them, then update the index in one
 // transaction. A failed index update restores every touched file.
 func (e *Executor) move(ctx context.Context, request contractv1.OperationRequest) any {
 	if inlineID, field, ok := e.inlineMoveTarget(ctx, request); ok {

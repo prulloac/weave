@@ -41,7 +41,7 @@ var (
 	waveRefPattern   = regexp.MustCompile(`Wave\s+(\d+)`)
 	tierHeading      = regexp.MustCompile(`^##\s+Tier\s+(\d+)`)
 	tableSeparator   = regexp.MustCompile(`^[\s|:-]+$`)
-	externalPrefixes = []string{"http://", "https://", "mailto:", "tel:", "data:", "weave://"}
+	externalPrefixes = []string{"http://", "https://", "mailto:", "tel:", "data:", "kumonosu://"}
 )
 
 func lint(root string) (report, error) {

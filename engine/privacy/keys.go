@@ -39,13 +39,13 @@ var securityKeysCache = securityFileCache{
 }
 
 // ResolveKey resolves one key id from the environment or the bundle's
-// .weave/security.yaml. The returned material is never logged.
+// .kumonosu/security.yaml. The returned material is never logged.
 func ResolveKey(root, keyID string) ([]byte, error) {
 	keyID = strings.TrimSpace(keyID)
 	if keyID == "" {
 		return nil, fmt.Errorf("%w: missing key id", ErrKeyUnavailable)
 	}
-	if value, ok := os.LookupEnv("WEAVE_KEY_" + normalizeKeyID(keyID)); ok && strings.TrimSpace(value) != "" {
+	if value, ok := os.LookupEnv("KUMONOSU_KEY_" + normalizeKeyID(keyID)); ok && strings.TrimSpace(value) != "" {
 		return deriveKey(value), nil
 	}
 	keys, err := loadSecurityFile(root)
@@ -68,7 +68,7 @@ func HasKey(root, keyID string) bool {
 
 // SecurityFileWarning reports an overly permissive security file.
 func SecurityFileWarning(root string) string {
-	path := filepath.Join(root, ".weave", "security.yaml")
+	path := filepath.Join(root, ".kumonosu", "security.yaml")
 	info, err := os.Stat(path)
 	if err != nil {
 		return ""
@@ -80,7 +80,7 @@ func SecurityFileWarning(root string) string {
 }
 
 func loadSecurityFile(root string) (map[string]string, error) {
-	path := filepath.Join(root, ".weave", "security.yaml")
+	path := filepath.Join(root, ".kumonosu", "security.yaml")
 	cacheKey := canonicalSecurityPath(root)
 	info, err := os.Stat(path)
 	if err != nil {
@@ -158,7 +158,7 @@ func canonicalSecurityPath(root string) string {
 	} else {
 		root = filepath.Clean(root)
 	}
-	return filepath.Join(root, ".weave", "security.yaml")
+	return filepath.Join(root, ".kumonosu", "security.yaml")
 }
 
 func keyValue(value any) string {

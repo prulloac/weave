@@ -2,11 +2,11 @@
 
 Human-readable behavior cases for text-raw storage, binary zstd defaults and codec extensions.
 
-**Spec reference:** [compression.md](https://github.com/prulloac/weave-docs/blob/main/specs/compression.md)
-**Go tests:** `cmd/weave/compression_bdd_test.go`, `engine/compression/compression_test.go`, `engine/codecs/codecs_test.go`
+**Spec reference:** [compression.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/compression.md)
+**Go tests:** `cmd/kumonosu/compression_bdd_test.go`, `engine/compression/compression_test.go`, `engine/codecs/codecs_test.go`
 
 Text-readable content is stored without compression. Binary blobs use zstd by default. LZ4 and other
-algorithms come from `weave-codec-<name>` extensions.
+algorithms come from `kumonosu-codec-<name>` extensions.
 
 ---
 
@@ -15,10 +15,10 @@ algorithms come from `weave-codec-<name>` extensions.
 ### Scenario: Markdown bodies are stored raw
 
 - **Given** a Markdown document
-- **When** I run `weave ingest` without `--codec`
+- **When** I run `kumonosu ingest` without `--codec`
 - **Then** `body_raw` contains the Markdown body
 - **And** `body_compressed` and `body_codec` are NULL
-- **And** `weave show` returns the original body
+- **And** `kumonosu show` returns the original body
 
 ### Scenario: Text-readable blobs are stored raw
 
@@ -38,7 +38,7 @@ algorithms come from `weave-codec-<name>` extensions.
 ### Scenario: Text ignores --codec with a warning
 
 - **Given** a Markdown document and a source-code blob
-- **When** I run `weave ingest --codec zstd`
+- **When** I run `kumonosu ingest --codec zstd`
 - **Then** both rows still use `body_raw`
 - **And** `body_codec` stays NULL
 - **And** the report counts one warning per text document
@@ -49,7 +49,7 @@ algorithms come from `weave-codec-<name>` extensions.
 - **When** I ingest it
 - **Then** `body_raw` contains the `enc:v1:` envelope
 - **And** `body_compressed` and `body_codec` are NULL
-- **When** I run `weave show --decrypt`
+- **When** I run `kumonosu show --decrypt`
 - **Then** the body matches the source plaintext
 
 ---
@@ -63,7 +63,7 @@ algorithms come from `weave-codec-<name>` extensions.
 - **Then** `body_compressed` contains the zstd bytes
 - **And** `body_raw` is NULL
 - **And** `body_codec` is `zstd`
-- **And** `weave show --out` returns the original bytes
+- **And** `kumonosu show --out` returns the original bytes
 
 ### Scenario: Zstd is used even when output is larger
 
@@ -94,7 +94,7 @@ algorithms come from `weave-codec-<name>` extensions.
 
 ### Scenario: Missing codec fails before writing
 
-- **Given** no `weave-codec-lz4` on disk
+- **Given** no `kumonosu-codec-lz4` on disk
 - **When** I ingest a binary blob with `--codec lz4`
 - **Then** the command exits `2`
 - **And** the error code is `CODEC_NOT_FOUND`
@@ -102,16 +102,16 @@ algorithms come from `weave-codec-<name>` extensions.
 
 ### Scenario: LZ4 extension stores and reads LZ4
 
-- **Given** `weave-codec-lz4` is installed
+- **Given** `kumonosu-codec-lz4` is installed
 - **When** I ingest a binary blob with `--codec lz4`
 - **Then** `body_compressed` holds LZ4 bytes
 - **And** `body_raw` is NULL
 - **And** `body_codec` is `lz4`
-- **And** `weave show --out` returns the original bytes
+- **And** `kumonosu show --out` returns the original bytes
 
 ### Scenario: Custom codec extension round-trips
 
-- **Given** a custom `weave-codec-<name>` with compress and decompress
+- **Given** a custom `kumonosu-codec-<name>` with compress and decompress
 - **When** I ingest a binary blob with `--codec <name>`
 - **Then** `body_compressed` stores the encoded bytes
 - **And** `body_codec` stores the codec name
@@ -120,7 +120,7 @@ algorithms come from `weave-codec-<name>` extensions.
 ### Scenario: Missing stored codec fails reads
 
 - **Given** a row with `body_compressed` and `body_codec = lz4` but no LZ4 extension
-- **When** I run `weave show --out`
+- **When** I run `kumonosu show --out`
 - **Then** the command fails with `CODEC_UNAVAILABLE`
 - **And** it does not return empty or partial bytes
 
@@ -157,17 +157,17 @@ Executable coverage: `TestCodecTimeoutAbortsWrite`, `TestCodecTimeoutAbortsSync`
 ### Scenario: Migration requires the LZ4 codec for text rows
 
 - **Given** a v6 database with LZ4-compressed Markdown rows
-- **When** I open it without `weave-codec-lz4`
+- **When** I open it without `kumonosu-codec-lz4`
 - **Then** the migration fails with `CODEC_UNAVAILABLE`
 - **And** `user_version` stays 6
-- **When** I install `weave-codec-lz4` and reopen
+- **When** I install `kumonosu-codec-lz4` and reopen
 - **Then** those rows migrate into `body_raw`
 - **And** their bodies round-trip unchanged
 
 ### Scenario: Rebuild re-encodes binary rows only
 
 - **Given** text and binary rows with mixed codecs
-- **When** I run `weave rebuild --codec zstd`
+- **When** I run `kumonosu rebuild --codec zstd`
 - **Then** text rows use `body_raw`
 - **And** binary rows use `body_compressed` with `zstd`
 - **And** all bodies round-trip
@@ -175,10 +175,10 @@ Executable coverage: `TestCodecTimeoutAbortsWrite`, `TestCodecTimeoutAbortsSync`
 ### Scenario: Sync preserves per-row codecs
 
 - **Given** a binary row using LZ4 and a text row using `body_raw`
-- **When** I modify both and run `weave sync` without `--codec`
+- **When** I modify both and run `kumonosu sync` without `--codec`
 - **Then** the binary row stays LZ4
 - **And** the text row stays `body_raw`
-- **When** I run `weave sync --codec zstd`
+- **When** I run `kumonosu sync --codec zstd`
 - **Then** the binary row uses zstd
 - **And** the text row stays `body_raw`
 

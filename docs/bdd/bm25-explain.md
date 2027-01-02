@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for lexical and persistent-hybrid explanations.
 
-**Spec reference:** [weave-explain.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-explain.md)
-**Go tests:** `cmd/weave/bm25_explain_bdd_test.go`
+**Spec reference:** [kumonosu-explain.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/kumonosu-explain.md)
+**Go tests:** `cmd/kumonosu/bm25_explain_bdd_test.go`
 
 ---
 
@@ -40,7 +40,7 @@ Human-readable behavior cases for lexical and persistent-hybrid explanations.
 
 ### Scenario: Removed `--no-db` is rejected for BM25 explain
 
-- **When** I run `weave explain <bundle> alpha --mode bm25 --no-db --json`
+- **When** I run `kumonosu explain <bundle> alpha --mode bm25 --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite
@@ -51,7 +51,7 @@ Executable coverage: `TestBM25ExplainBehavior`, `TestNoDBFlagRejectedAcrossComma
 
 - **Given** an indexed bundle whose derived-index marker is outdated
 - **When** I run explain in bm25 or hybrid mode
-- **Then** the failure reports `INVALID_REQUEST` naming `weave rebuild`
+- **Then** the failure reports `INVALID_REQUEST` naming `kumonosu rebuild`
 
 Executable coverage: `TestSearchIndexUnavailableReturnsRebuildHint`.
 

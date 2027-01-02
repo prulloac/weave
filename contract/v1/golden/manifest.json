@@ -1,6 +1,6 @@
 {
-	"contract": "weave.contract/v1",
-	"description": "Golden corpus for the Weave contract v1. Generated with `bun run contract:export`; reviewed diffs only.",
+	"contract": "kumonosu.contract/v1",
+	"description": "Golden corpus for the Kumonosu contract v1. Generated with `bun run contract:export`; reviewed diffs only.",
 	"cases": [
 		{
 			"name": "okf-bundle",

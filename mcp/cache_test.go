@@ -9,11 +9,11 @@ import (
 	"sync"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func mcpCacheWrite(t *testing.T, root, name, keyword, body string) {
@@ -38,9 +38,9 @@ func mcpCacheShow(t *testing.T, server *mcp.Server, id string, args map[string]a
 		args = map[string]any{}
 	}
 	args["id"] = id
-	value, err := server.Call(context.Background(), "weave_show", args)
+	value, err := server.Call(context.Background(), "kumonosu_show", args)
 	if err != nil {
-		t.Fatalf("weave_show %s: %v", id, err)
+		t.Fatalf("kumonosu_show %s: %v", id, err)
 	}
 	view, ok := value.(*contractv1.ShowResult)
 	if !ok {
@@ -86,12 +86,12 @@ func TestMCPCacheExternalWriterAndStoreInvalidation(t *testing.T) {
 		t.Fatalf("external writer not visible to MCP: %+v", view)
 	}
 
-	// MCP weave_store create/update invalidate the cached read model.
-	createResult, err := server.Call(ctx, "weave_store", map[string]any{
+	// MCP kumonosu_store create/update invalidate the cached read model.
+	createResult, err := server.Call(ctx, "kumonosu_store", map[string]any{
 		"id": "inline", "type": "note", "keywords": []any{"inline"}, "content": "MCP inline v1",
 	})
 	if err != nil {
-		t.Fatalf("weave_store create: %v", err)
+		t.Fatalf("kumonosu_store create: %v", err)
 	}
 	if stored := createResult.(contractv1.StoreResult); !stored.Created {
 		t.Fatalf("store create = %+v", stored)
@@ -99,11 +99,11 @@ func TestMCPCacheExternalWriterAndStoreInvalidation(t *testing.T) {
 	if view := mcpCacheShow(t, server, "inline", nil); !strings.Contains(view.Body, "MCP inline v1") {
 		t.Fatalf("post-store show = %+v", view)
 	}
-	updateResult, err := server.Call(ctx, "weave_store", map[string]any{
+	updateResult, err := server.Call(ctx, "kumonosu_store", map[string]any{
 		"id": "inline", "type": "note", "keywords": []any{"inline"}, "content": "MCP inline v2",
 	})
 	if err != nil {
-		t.Fatalf("weave_store update: %v", err)
+		t.Fatalf("kumonosu_store update: %v", err)
 	}
 	if stored := updateResult.(contractv1.StoreResult); !stored.Updated {
 		t.Fatalf("store update = %+v", stored)
@@ -143,7 +143,7 @@ func TestMCPCachePrivacyPerRequestProjection(t *testing.T) {
 	if redacted.Privacy == nil || !redacted.Privacy.Redacted {
 		t.Fatalf("privacy state lost on cached read: %+v", redacted.Privacy)
 	}
-	content, err := redactedServer.ReadResource(context.Background(), "weave://concept/secret")
+	content, err := redactedServer.ReadResource(context.Background(), "kumonosu://concept/secret")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestMCPCacheWorkspaceSourceInvalidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.Close()
-	_, err = server.Call(ctx, "weave_show", map[string]any{"id": "two", "source": "notes"})
+	_, err = server.Call(ctx, "kumonosu_show", map[string]any{"id": "two", "source": "notes"})
 	if err == nil {
 		t.Fatal("expected pruned source read to fail")
 	}
@@ -257,17 +257,17 @@ func TestMCPCacheConcurrentCalls(t *testing.T) {
 			for i := 0; i < 20; i++ {
 				switch (worker + i) % 3 {
 				case 0:
-					if _, err := server.Call(ctx, "weave_show", map[string]any{"id": "a"}); err != nil {
+					if _, err := server.Call(ctx, "kumonosu_show", map[string]any{"id": "a"}); err != nil {
 						errCh <- err
 						return
 					}
 				case 1:
-					if _, err := server.Call(ctx, "weave_list", map[string]any{}); err != nil {
+					if _, err := server.Call(ctx, "kumonosu_list", map[string]any{}); err != nil {
 						errCh <- err
 						return
 					}
 				default:
-					if _, err := server.Call(ctx, "weave_audit", map[string]any{}); err != nil {
+					if _, err := server.Call(ctx, "kumonosu_audit", map[string]any{}); err != nil {
 						errCh <- err
 						return
 					}
@@ -279,7 +279,7 @@ func TestMCPCacheConcurrentCalls(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < 6; i++ {
-			_, err := server.Call(ctx, "weave_store", map[string]any{
+			_, err := server.Call(ctx, "kumonosu_store", map[string]any{
 				"id": "concurrent", "type": "note", "keywords": []any{"concurrent"},
 				"content": fmt.Sprintf("Concurrent body %d", i),
 			})

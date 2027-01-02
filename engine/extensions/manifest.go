@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // MaxRelationKinds bounds the relation kinds one extension may declare.
@@ -20,7 +20,7 @@ var coreRelationKinds = map[string]bool{
 	string(contractv1.RelationContains): true,
 }
 
-// Manifest is the capability document returned by `weave-<name> --describe --json`.
+// Manifest is the capability document returned by `kumonosu-<name> --describe --json`.
 type Manifest struct {
 	V                  string                    `json:"v"`
 	Name               string                    `json:"name"`
@@ -39,7 +39,7 @@ type Manifest struct {
 	RelationKinds      []RelationKindDeclaration `json:"relation_kinds,omitempty"`
 }
 
-// Requirement is one version requirement on `weave` or on another extension.
+// Requirement is one version requirement on `kumonosu` or on another extension.
 type Requirement struct {
 	Name       string `json:"name"`
 	MinVersion string `json:"min_version"`
@@ -112,7 +112,7 @@ func DescribeWithTimeout(ctx context.Context, extension Extension, timeout time.
 	if err := json.Unmarshal(stdout.Bytes(), &manifest); err != nil {
 		return Manifest{}, fmt.Errorf("%w: %s returned invalid manifest JSON", ErrProtocol, extension.Name)
 	}
-	if manifest.V != "weave.extension/v1" || manifest.Name != extension.Name {
+	if manifest.V != "kumonosu.extension/v1" || manifest.Name != extension.Name {
 		return Manifest{}, fmt.Errorf("%w: %s returned an invalid manifest", ErrProtocol, extension.Name)
 	}
 	if err := ValidateManifestDeclarations(manifest); err != nil {

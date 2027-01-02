@@ -6,10 +6,10 @@ import (
 	"math"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 func TestExplainHybridMatchesSearch(t *testing.T) {

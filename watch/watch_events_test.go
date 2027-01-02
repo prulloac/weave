@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
-	"github.com/prulloac/weave/watch"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
+	"github.com/prulloac/kumonosu/watch"
 )
 
 const onePixelPNGBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
@@ -320,7 +320,7 @@ func TestWatchIgnoresIgnoredDirectories(t *testing.T) {
 	paths := map[string]string{
 		".git/ignored-git.md":        "ignored-git",
 		"node_modules/ignored-nm.md": "ignored-nm",
-		".weave/ignored-weave.md":    "ignored-weave",
+		".kumonosu/ignored-kumonosu.md":    "ignored-kumonosu",
 		".hidden/ignored-dot.md":     "ignored-dot",
 	}
 	for relative := range paths {
@@ -335,7 +335,7 @@ func TestWatchIgnoresIgnoredDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, concept := range bundle.Concepts {
-		for _, forbidden := range []string{".git/", "node_modules/", ".weave/", ".hidden/"} {
+		for _, forbidden := range []string{".git/", "node_modules/", ".kumonosu/", ".hidden/"} {
 			if strings.Contains(concept.Path, forbidden) {
 				t.Fatalf("ignored concept appeared: %+v", concept)
 			}

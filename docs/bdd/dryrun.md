@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for write-command previews and `--no-input`.
 
-**Spec reference:** [optimization.md § O2](https://github.com/prulloac/weave-docs/blob/main/specs/optimization.md)
-**Go tests:** `cmd/weave/dryrun_bdd_test.go`
+**Spec reference:** [optimization.md § O2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/optimization.md)
+**Go tests:** `cmd/kumonosu/dryrun_bdd_test.go`
 
 ---
 
@@ -11,7 +11,7 @@ Human-readable behavior cases for write-command previews and `--no-input`.
 
 ### Scenario: Ingest previews without creating the database
 
-- **When** I run `weave ingest <path> --db <file> --dry-run --json`
+- **When** I run `kumonosu ingest <path> --db <file> --dry-run --json`
 - **Then** the report has `dry_run: true`
 - **And** document and edge counts are present
 - **And** the resolved database file is not created or modified
@@ -19,7 +19,7 @@ Human-readable behavior cases for write-command previews and `--no-input`.
 ### Scenario: Sync previews without writing
 
 - **Given** an indexed bundle and a modified document
-- **When** I run `weave sync <path> --db <file> --dry-run`
+- **When** I run `kumonosu sync <path> --db <file> --dry-run`
 - **Then** the report has `dry_run: true`
 - **And** the stored document is unchanged
 

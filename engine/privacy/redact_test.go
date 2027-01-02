@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/privacy"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 func TestRedactForAI(t *testing.T) {
@@ -41,7 +41,7 @@ func TestRedactForAI(t *testing.T) {
 		{
 			name: "mixed keeps prose",
 			concept: contractv1.OkfConcept{
-				Body: "Public: <!-- weave:tokenize key_id=\"k\" -->internal-client-alpha<!-- /weave:tokenize --> done",
+				Body: "Public: <!-- kumonosu:tokenize key_id=\"k\" -->internal-client-alpha<!-- /kumonosu:tokenize --> done",
 			},
 			want: "Public: [redacted] done",
 		},

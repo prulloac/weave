@@ -89,24 +89,24 @@ jobs:
         run: |
           mkdir -p dist
           CGO_ENABLED=0 GOOS=${{ matrix.os }} GOARCH=${{ matrix.arch }} \
-            go build -trimpath -ldflags "-s -w -X main.version=${RELEASE_TAG}" -o dist/weave ./cmd/weave
+            go build -trimpath -ldflags "-s -w -X main.version=${RELEASE_TAG}" -o dist/kumonosu ./cmd/kumonosu
       - name: Smoke test
         if: matrix.os == 'linux' && matrix.arch == 'amd64'
         run: |
-          ./dist/weave version --json
-          ./dist/weave contract --json
+          ./dist/kumonosu version --json
+          ./dist/kumonosu contract --json
       - name: Package archive
         run: |
           go run ./cmd/release-package \
             -version "${RELEASE_TAG}" \
             -os "${{ matrix.os }}" \
             -arch "${{ matrix.arch }}" \
-            -binary dist/weave \
+            -binary dist/kumonosu \
             -root . \
             -out dist
       - uses: actions/upload-artifact@v4
         with:
-          name: weave-${{ matrix.os }}-${{ matrix.arch }}
+          name: kumonosu-${{ matrix.os }}-${{ matrix.arch }}
           path: |
             dist/*.tar.gz
             dist/*.zip
@@ -142,7 +142,7 @@ jobs:
           cache: true
       - uses: actions/download-artifact@v4
         with:
-          name: weave-${{ matrix.os }}-${{ matrix.arch }}
+          name: kumonosu-${{ matrix.os }}-${{ matrix.arch }}
           path: dist
       - name: Extract and smoke (Unix)
         if: matrix.os != 'windows'
@@ -150,27 +150,27 @@ jobs:
           VERSION="${RELEASE_TAG#v}"
           mkdir -p smoke
           if [ "${{ matrix.os }}" = "linux" ]; then
-            tar -xzf "dist/weave_${VERSION}_linux_${{ matrix.arch }}.tar.gz" -C smoke
-            BINARY="$PWD/smoke/weave"
+            tar -xzf "dist/kumonosu_${VERSION}_linux_${{ matrix.arch }}.tar.gz" -C smoke
+            BINARY="$PWD/smoke/kumonosu"
           else
-            tar -xzf "dist/weave_${VERSION}_darwin_${{ matrix.arch }}.tar.gz" -C smoke
-            BINARY="$PWD/smoke/weave"
+            tar -xzf "dist/kumonosu_${VERSION}_darwin_${{ matrix.arch }}.tar.gz" -C smoke
+            BINARY="$PWD/smoke/kumonosu"
           fi
           "$BINARY" version --json
           "$BINARY" contract --json
-          WEAVE_SMOKE_BINARY="$BINARY" WEAVE_SMOKE_VERSION="${RELEASE_TAG}" \
-            go test ./cmd/weave -run '^TestSmoke$' -count=1
+          KUMONOSU_SMOKE_BINARY="$BINARY" KUMONOSU_SMOKE_VERSION="${RELEASE_TAG}" \
+            go test ./cmd/kumonosu -run '^TestSmoke$' -count=1
       - name: Extract and smoke (Windows)
         if: matrix.os == 'windows'
         shell: pwsh
         run: |
           $version = $env:RELEASE_TAG -replace '^v',''
-          Expand-Archive -Path "dist/weave_${version}_windows_${{ matrix.arch }}.zip" -DestinationPath smoke
-          .\smoke\weave.exe version --json
-          .\smoke\weave.exe contract --json
-          $env:WEAVE_SMOKE_BINARY = (Resolve-Path .\smoke\weave.exe)
-          $env:WEAVE_SMOKE_VERSION = $env:RELEASE_TAG
-          go test ./cmd/weave -run '^TestSmoke$' -count=1
+          Expand-Archive -Path "dist/kumonosu_${version}_windows_${{ matrix.arch }}.zip" -DestinationPath smoke
+          .\smoke\kumonosu.exe version --json
+          .\smoke\kumonosu.exe contract --json
+          $env:KUMONOSU_SMOKE_BINARY = (Resolve-Path .\smoke\kumonosu.exe)
+          $env:KUMONOSU_SMOKE_VERSION = $env:RELEASE_TAG
+          go test ./cmd/kumonosu -run '^TestSmoke$' -count=1
 
   release:
     needs: [build, artifact-smoke]
@@ -207,8 +207,8 @@ jobs:
       - name: Verify checksums and build info
         run: |
           VERSION="${RELEASE_TAG#v}"
-          (cd dist && sha256sum -c "weave_${VERSION}_checksums.txt")
-          test -f "dist/weave_${VERSION}_buildinfo.txt"
+          (cd dist && sha256sum -c "kumonosu_${VERSION}_checksums.txt")
+          test -f "dist/kumonosu_${VERSION}_buildinfo.txt"
       - name: Refuse to overwrite an existing release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -223,21 +223,21 @@ jobs:
           PREV="$(git describe --tags --abbrev=0 "${TARGET}^" 2>/dev/null || true)"
           {
             printf '%s\n' \
-              'Weave is a local-first related-document database for OKF bundles.' \
+              'Kumonosu is a local-first related-document database for OKF bundles.' \
               '' \
               'Install without compiling:' \
               '' \
               '```sh' \
-              'curl -fsSL https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.sh | sh' \
+              'curl -fsSL https://raw.githubusercontent.com/prulloac/kumonosu/main/scripts/install.sh | sh' \
               '```' \
               '' \
               'Windows PowerShell:' \
               '' \
               '```powershell' \
-              'irm https://raw.githubusercontent.com/prulloac/weave/main/scripts/install.ps1 | iex' \
+              'irm https://raw.githubusercontent.com/prulloac/kumonosu/main/scripts/install.ps1 | iex' \
               '```' \
               '' \
-              'The optional AI extension lives at https://github.com/prulloac/weave-ai.' \
+              'The optional AI extension lives at https://github.com/prulloac/kumonosu-ai.' \
               '' \
               'Or download an archive below.' \
               '' \

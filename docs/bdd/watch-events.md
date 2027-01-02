@@ -1,7 +1,7 @@
 # BDD: Watch Event Delivery
 
 Human-readable behavior cases for event-driven watch delivery and its polling fallback. The contract
-is the [Watch Mode Specification](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md).
+is the [Watch Mode Specification](https://github.com/prulloac/kumonosu-docs/blob/main/specs/watch-mode.md).
 
 These scenarios describe observable behavior only. Executable tests are listed after each scenario.
 
@@ -59,7 +59,7 @@ Executable coverage: `TestWatchIgnoresChangesOutsideBundleRoot`.
 ## Scenario: Ignored directories never trigger sync
 
 - **Given** an indexed bundle and a running event-driven watcher
-- **When** I create or modify a Markdown file under `.git/`, `node_modules/`, `.weave/` or another dot-directory
+- **When** I create or modify a Markdown file under `.git/`, `node_modules/`, `.kumonosu/` or another dot-directory
 - **Then** no sync event is emitted
 - **And** those files never become concepts
 
@@ -173,11 +173,11 @@ Executable coverage: `TestWatchRuntimeBackendErrorFallsBackToPolling`, `TestWatc
 
 Executable coverage: `TestWatchBackendUnavailableFallsBackToPolling`.
 
-## Scenario: Polling fallback preserves `weave sync --watch` behavior
+## Scenario: Polling fallback preserves `kumonosu sync --watch` behavior
 
-- **Given** `weave sync <path> --watch --db <file> --json --events` running through polling fallback
+- **Given** `kumonosu sync <path> --watch --db <file> --json --events` running through polling fallback
 - **When** the watcher starts
-- **Then** stdout begins with one `weave.cli/v1` success envelope
+- **Then** stdout begins with one `kumonosu.cli/v1` success envelope
 - **When** I change a document
 - **Then** stdout receives a `{"event":"sync", ...}` line with update counts
 - **And** the database reflects the new content

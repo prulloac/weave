@@ -1,4 +1,4 @@
-// Package extensionipc exposes the canonical weave extension IPC fixtures at runtime.
+// Package extensionipc exposes the canonical kumonosu extension IPC fixtures at runtime.
 package extensionipc
 
 import (

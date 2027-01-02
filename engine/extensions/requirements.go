@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// CoreVersion is the release version of the running weave binary. "dev" means the version is unknown.
+// CoreVersion is the release version of the running kumonosu binary. "dev" means the version is unknown.
 var CoreVersion = "dev"
 
 // DescriptorMinVersion is the oldest manifest version core accepts for a role that depends on the
@@ -88,7 +88,7 @@ func checkRequirement(ctx context.Context, root string, requirement Requirement,
 	if _, ok := parseVersion(requirement.MinVersion); !ok {
 		return "", fmt.Sprintf("requires %s with invalid min_version %q", requirement.Name, requirement.MinVersion)
 	}
-	if requirement.Name == "weave" {
+	if requirement.Name == "kumonosu" {
 		return checkCoreRequirement(requirement)
 	}
 	companion, err := Resolve(root, requirement.Name)
@@ -115,10 +115,10 @@ func checkRequirement(ctx context.Context, root string, requirement Requirement,
 func checkCoreRequirement(requirement Requirement) (string, string) {
 	comparison, ok := CompareVersions(CoreVersion, requirement.MinVersion)
 	if !ok {
-		return fmt.Sprintf("cannot compare requires weave >= %s: core version %q is unknown", requirement.MinVersion, CoreVersion), ""
+		return fmt.Sprintf("cannot compare requires kumonosu >= %s: core version %q is unknown", requirement.MinVersion, CoreVersion), ""
 	}
 	if comparison < 0 {
-		return "", fmt.Sprintf("requires weave >= %s; core is %s", requirement.MinVersion, CoreVersion)
+		return "", fmt.Sprintf("requires kumonosu >= %s; core is %s", requirement.MinVersion, CoreVersion)
 	}
 	return "", ""
 }

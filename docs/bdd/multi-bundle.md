@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for reading and writing several bundle roots in one invocation.
 
-**Spec reference:** [multi-bundle.md](https://github.com/prulloac/weave-docs/blob/main/specs/multi-bundle.md)
-**Go tests:** `cmd/weave/multi_bundle_bdd_test.go`
+**Spec reference:** [multi-bundle.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/multi-bundle.md)
+**Go tests:** `cmd/kumonosu/multi_bundle_bdd_test.go`
 
 Sources use aliases derived from the directory name or supplied as `alias=path`. Graph and links
 stay bundle-scoped; search, list and audit merge deterministically.
@@ -31,7 +31,7 @@ stay bundle-scoped; search, list and audit merge deterministically.
 - **Then** the command exits `2`
 - **When** I pass an alias with uppercase or symbols
 - **Then** the command exits `2`
-- **When** I pass `contract`, `weave` or `workspace` as an alias
+- **When** I pass `contract`, `kumonosu` or `workspace` as an alias
 - **Then** the command exits `2`
 - **When** I pass the same root twice
 - **Then** the command exits `2`

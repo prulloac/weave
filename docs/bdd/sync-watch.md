@@ -1,12 +1,12 @@
-# BDD: `weave sync --watch`
+# BDD: `kumonosu sync --watch`
 
 Human-readable behavior cases for the sync watch CLI wrapper.
 
-**Spec reference:** [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md)
-**Go tests:** `cmd/weave/sync_watch_bdd_test.go`
+**Spec reference:** [watch-mode.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/watch-mode.md)
+**Go tests:** `cmd/kumonosu/sync_watch_bdd_test.go`
 
-The shared watcher (event-driven with polling fallback) powers `weave mcp --watch`. This slice wires
-the same watcher into `weave sync` with JSON events and clean shutdown.
+The shared watcher (event-driven with polling fallback) powers `kumonosu mcp --watch`. This slice wires
+the same watcher into `kumonosu sync` with JSON events and clean shutdown.
 
 ---
 
@@ -14,9 +14,9 @@ the same watcher into `weave sync` with JSON events and clean shutdown.
 
 ### Scenario: Watch requires a database
 
-- **When** I run `weave sync <path> --watch` without `--db`
+- **When** I run `kumonosu sync <path> --watch` without `--db`
 - **Then** the command exits `2`
-- **When** I run `weave sync <path> --watch --no-db --json`
+- **When** I run `kumonosu sync <path> --watch --no-db --json`
 - **Then** the command exits `2`
 - **And** the error says `--no-db was removed` and names SQLite
 
@@ -25,7 +25,7 @@ Executable coverage: `TestSyncWatchRequiresDB`, `TestNoDBFlagRejectedAcrossComma
 ### Scenario: Watch requires an indexed bundle
 
 - **Given** a database that does not contain the bundle
-- **When** I run `weave sync <path> --watch --db <file> --json`
+- **When** I run `kumonosu sync <path> --watch --db <file> --json`
 - **Then** the command exits `1`
 - **And** the error code is `BUNDLE_NOT_INDEXED`
 
@@ -57,7 +57,7 @@ Executable coverage: `TestSyncWatchHonorsTimeout`.
 
 ### Scenario: Changes are synced
 
-- **Given** a running `weave sync --watch`
+- **Given** a running `kumonosu sync --watch`
 - **When** I change a document
 - **Then** a later line reports `updated=1`
 - **And** the database reflects the new content
@@ -66,7 +66,7 @@ Executable coverage: `TestSyncWatchHonorsTimeout`.
 
 - **Given** `--json --events`
 - **When** the watcher starts
-- **Then** stdout begins with one `weave.cli/v1` success envelope
+- **Then** stdout begins with one `kumonosu.cli/v1` success envelope
 - **When** a document changes
 - **Then** stdout receives a `{"event":"sync", ...}` line
 - **And** update counts are included

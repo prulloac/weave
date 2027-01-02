@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 // ErrSourceUnsupported marks a provider that does not advertise the diff capability.

@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/codecs"
-	"github.com/prulloac/weave/engine/extensions"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/codecs"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 const checkHelperSource = `package main
@@ -27,7 +27,7 @@ import (
 )
 
 func main() {
-	name := strings.TrimPrefix(filepath.Base(os.Args[0]), "weave-codec-")
+	name := strings.TrimPrefix(filepath.Base(os.Args[0]), "kumonosu-codec-")
 	if len(os.Args) > 1 && os.Args[1] == "--describe" {
 		if os.Getenv("CODEC_CHECK_BAD_MANIFEST") != "" {
 			os.Stdout.WriteString("not json")
@@ -38,7 +38,7 @@ func main() {
 			directions = append(directions, "rewrite")
 		}
 		json.NewEncoder(os.Stdout).Encode(map[string]any{
-			"v": "weave.extension/v1", "name": name, "kind": "codec",
+			"v": "kumonosu.extension/v1", "name": name, "kind": "codec",
 			"version": "1.0.0", "directions": directions,
 		})
 		return
@@ -74,7 +74,7 @@ func buildCheckCodec(t *testing.T, dir, name string) string {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, "weave-codec-"+name)
+	path := filepath.Join(dir, "kumonosu-codec-"+name)
 	command := exec.Command("go", "build", "-o", path, source)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("build codec: %v\n%s", err, output)
@@ -96,7 +96,7 @@ func codecCheck(t *testing.T, report contractv1.ExtensionCheckReport, name strin
 
 func TestCheckPassesCodec(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	registry := codecs.New(root, time.Second)
 
 	report, err := registry.Check(context.Background(), "upper")
@@ -115,7 +115,7 @@ func TestCheckPassesCodec(t *testing.T) {
 
 func TestCheckFailsBadCodecManifest(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_BAD_MANIFEST", "1")
 	registry := codecs.New(root, time.Second)
 
@@ -131,7 +131,7 @@ func TestCheckFailsBadCodecManifest(t *testing.T) {
 
 func TestCheckFailsBadDirection(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_BAD_DIRECTION", "1")
 	registry := codecs.New(root, time.Second)
 
@@ -147,7 +147,7 @@ func TestCheckFailsBadDirection(t *testing.T) {
 
 func TestCheckFailsCodecRoundTrip(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_LOSSY", "1")
 	registry := codecs.New(root, time.Second)
 
@@ -163,7 +163,7 @@ func TestCheckFailsCodecRoundTrip(t *testing.T) {
 
 func TestCheckFailsCodecExit(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_FAIL", "1")
 	registry := codecs.New(root, time.Second)
 
@@ -179,7 +179,7 @@ func TestCheckFailsCodecExit(t *testing.T) {
 
 func TestCheckFailsCodecTimeout(t *testing.T) {
 	root := t.TempDir()
-	buildCheckCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCheckCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	t.Setenv("CODEC_CHECK_SLEEP", "1")
 	registry := codecs.New(root, time.Second)
 

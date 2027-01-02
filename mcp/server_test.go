@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func fixture() string {
@@ -21,7 +21,7 @@ func fixture() string {
 }
 
 func auditFixture() string {
-	return "../cmd/weave/testdata/audit/graph-issues"
+	return "../cmd/kumonosu/testdata/audit/graph-issues"
 }
 
 func indexedDB(t *testing.T, roots ...string) string {
@@ -77,10 +77,10 @@ func TestMCPToolDiscovery(t *testing.T) {
 		names[index] = tool.Name
 	}
 	want := []string{
-		"weave_audit", "weave_audit_log", "weave_changes", "weave_delete",
-		"weave_explain", "weave_graph", "weave_list", "weave_redact",
-		"weave_restore", "weave_search", "weave_show", "weave_store",
-		"weave_update",
+		"kumonosu_audit", "kumonosu_audit_log", "kumonosu_changes", "kumonosu_delete",
+		"kumonosu_explain", "kumonosu_graph", "kumonosu_list", "kumonosu_redact",
+		"kumonosu_restore", "kumonosu_search", "kumonosu_show", "kumonosu_store",
+		"kumonosu_update",
 	}
 	slices.Sort(names)
 	if !slices.Equal(names, want) {
@@ -101,10 +101,10 @@ func TestMCPToolDiscovery(t *testing.T) {
 		}
 	}
 
-	assertRequired(t, tools, "weave_search", "query")
-	assertRequired(t, tools, "weave_explain", "query")
-	assertRequired(t, tools, "weave_show", "id")
-	assertRequired(t, tools, "weave_store", "content", "type", "keywords")
+	assertRequired(t, tools, "kumonosu_search", "query")
+	assertRequired(t, tools, "kumonosu_explain", "query")
+	assertRequired(t, tools, "kumonosu_show", "id")
+	assertRequired(t, tools, "kumonosu_store", "content", "type", "keywords")
 }
 
 func assertRequired(t *testing.T, tools []mcp.ToolDescriptor, name string, fields ...string) {
@@ -143,8 +143,8 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 		request contractv1.OperationRequest
 	}{
 		{
-			name: "weave_graph neighbors",
-			tool: "weave_graph",
+			name: "kumonosu_graph neighbors",
+			tool: "kumonosu_graph",
 			args: map[string]any{
 				"operation": "neighbors", "id": "concepts/okf-bundle",
 				"depth": float64(2), "direction": "both", "relations": []any{"link"},
@@ -156,8 +156,8 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 			},
 		},
 		{
-			name: "weave_graph path",
-			tool: "weave_graph",
+			name: "kumonosu_graph path",
+			tool: "kumonosu_graph",
 			args: map[string]any{
 				"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users",
 			},
@@ -167,8 +167,8 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 			},
 		},
 		{
-			name: "weave_graph backlinks",
-			tool: "weave_graph",
+			name: "kumonosu_graph backlinks",
+			tool: "kumonosu_graph",
 			args: map[string]any{
 				"operation": "backlinks", "id": "concepts/search-index",
 			},
@@ -177,49 +177,49 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 			},
 		},
 		{
-			name: "weave_search",
+			name: "kumonosu_search",
 			args: map[string]any{"query": "graph"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpSearch, Path: bundle, DB: db, Query: "graph",
 			},
 		},
 		{
-			name: "weave_explain",
+			name: "kumonosu_explain",
 			args: map[string]any{"query": "graph"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpExplain, Path: bundle, DB: db, Query: "graph",
 			},
 		},
 		{
-			name: "weave_relate",
+			name: "kumonosu_relate",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpRelate, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
-			name: "weave_audit",
+			name: "kumonosu_audit",
 			args: map[string]any{},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpAudit, Path: bundle, DB: db,
 			},
 		},
 		{
-			name: "weave_show",
+			name: "kumonosu_show",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpShow, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
-			name: "weave_backlinks",
+			name: "kumonosu_backlinks",
 			args: map[string]any{"id": "concepts/okf-bundle"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpBacklinks, Path: bundle, DB: db, Target: "concepts/okf-bundle",
 			},
 		},
 		{
-			name: "weave_path",
+			name: "kumonosu_path",
 			args: map[string]any{"from": "concepts/okf-bundle", "to": "tables/users"},
 			request: contractv1.OperationRequest{
 				Op: contractv1.OpPath, Path: bundle, DB: db,
@@ -227,7 +227,7 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 			},
 		},
 		{
-			name:    "weave_contract",
+			name:    "kumonosu_contract",
 			args:    map[string]any{},
 			request: contractv1.OperationRequest{Op: contractv1.OpContract},
 		},
@@ -254,7 +254,7 @@ func TestMCPToolDispatchMatchesOperations(t *testing.T) {
 
 func TestMCPAuditFindingsAreSuccessful(t *testing.T) {
 	server, _, _ := newServer(t, auditFixture())
-	result, err := server.Call(context.Background(), "weave_audit", map[string]any{})
+	result, err := server.Call(context.Background(), "kumonosu_audit", map[string]any{})
 	if err != nil {
 		t.Fatalf("audit call failed: %v", err)
 	}
@@ -277,12 +277,12 @@ func TestMCPValidationAndErrors(t *testing.T) {
 		args map[string]any
 		code contractv1.ErrorCode
 	}{
-		{name: "unknown tool", tool: "weave_unknown", args: map[string]any{}, code: contractv1.ErrInvalidRequest},
-		{name: "missing query", tool: "weave_search", args: map[string]any{}, code: contractv1.ErrInvalidRequest},
-		{name: "wrong top-k type", tool: "weave_search", args: map[string]any{"query": "graph", "top_k": "ten"}, code: contractv1.ErrInvalidRequest},
-		{name: "invalid mode", tool: "weave_search", args: map[string]any{"query": "graph", "mode": "semantic"}, code: contractv1.ErrInvalidRequest},
-		{name: "unknown concept", tool: "weave_show", args: map[string]any{"id": "missing"}, code: contractv1.ErrConceptNotFound},
-		{name: "invalid relate depth", tool: "weave_relate", args: map[string]any{"id": "concepts/okf-bundle", "depth": float64(6)}, code: contractv1.ErrInvalidRequest},
+		{name: "unknown tool", tool: "kumonosu_unknown", args: map[string]any{}, code: contractv1.ErrInvalidRequest},
+		{name: "missing query", tool: "kumonosu_search", args: map[string]any{}, code: contractv1.ErrInvalidRequest},
+		{name: "wrong top-k type", tool: "kumonosu_search", args: map[string]any{"query": "graph", "top_k": "ten"}, code: contractv1.ErrInvalidRequest},
+		{name: "invalid mode", tool: "kumonosu_search", args: map[string]any{"query": "graph", "mode": "semantic"}, code: contractv1.ErrInvalidRequest},
+		{name: "unknown concept", tool: "kumonosu_show", args: map[string]any{"id": "missing"}, code: contractv1.ErrConceptNotFound},
+		{name: "invalid relate depth", tool: "kumonosu_relate", args: map[string]any{"id": "concepts/okf-bundle", "depth": float64(6)}, code: contractv1.ErrInvalidRequest},
 	}
 	for _, test := range tests {
 		test := test
@@ -301,7 +301,7 @@ func TestMCPValidationAndErrors(t *testing.T) {
 
 func TestMCPDefaultTopK(t *testing.T) {
 	server, _, _ := newServer(t, fixture())
-	result, err := server.Call(context.Background(), "weave_search", map[string]any{"query": "graph"})
+	result, err := server.Call(context.Background(), "kumonosu_search", map[string]any{"query": "graph"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +321,7 @@ func TestMCPRelationSchemaIncludesAllKinds(t *testing.T) {
 		"contains", "depends_on", "parent_of",
 	}
 	tools := server.Tools()
-	for _, toolName := range []string{"weave_graph"} {
+	for _, toolName := range []string{"kumonosu_graph"} {
 		var schema map[string]any
 		for _, tool := range tools {
 			if tool.Name == toolName {
@@ -373,7 +373,7 @@ func TestMCPMissingDatabaseFailsReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = server.Call(context.Background(), "weave_list", map[string]any{})
+	_, err = server.Call(context.Background(), "kumonosu_list", map[string]any{})
 	if err == nil {
 		t.Fatal("expected missing database error")
 	}

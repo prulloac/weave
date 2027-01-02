@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/prulloac/weave/engine/search"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // Tokenizer supplies index and query terms for one selected tokenizer extension.
@@ -31,7 +31,7 @@ func (i TokenizerIdentity) Builtin() bool { return i.ID == "" || i.Name == "" }
 
 func tokenizerColumns(tokenizer *Tokenizer) (name, version, cacheKey, id string) {
 	if tokenizer == nil {
-		return "builtin", "weave.contract/v1", "", ""
+		return "builtin", "kumonosu.contract/v1", "", ""
 	}
 	return tokenizer.Name, tokenizer.Version, tokenizer.CacheKey, tokenizer.ID
 }

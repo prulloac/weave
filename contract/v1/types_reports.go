@@ -91,7 +91,7 @@ type SourceReport struct {
 	Errors    int    `json:"errors"`
 }
 
-// ExportReport is the result of `weave export`.
+// ExportReport is the result of `kumonosu export`.
 type ExportReport struct {
 	Source               string `json:"source"`
 	Out                  string `json:"out"`
@@ -107,7 +107,7 @@ type ExportReport struct {
 	Confirmation         bool   `json:"confirmation_required,omitempty"`
 }
 
-// StoreResult is the result of `weave store` and the MCP `weave_store` tool.
+// StoreResult is the result of `kumonosu store` and the MCP `kumonosu_store` tool.
 type StoreResult struct {
 	Bundle      string `json:"bundle"`
 	DB          string `json:"db"`
@@ -128,7 +128,7 @@ type CodecInfo struct {
 	CanDecompress bool   `json:"can_decompress"`
 }
 
-// CodecList is the result of `weave codecs list`.
+// CodecList is the result of `kumonosu codecs list`.
 type CodecList struct {
 	Codecs []CodecInfo `json:"codecs"`
 }

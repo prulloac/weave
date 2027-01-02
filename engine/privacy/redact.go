@@ -3,7 +3,7 @@ package privacy
 import (
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // AllowsAI reports whether a document opts into sending unredacted content to

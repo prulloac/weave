@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/privacy"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 const testKeyID = "test-key"
 
 func testKey(t *testing.T) {
 	t.Helper()
-	t.Setenv("WEAVE_KEY_TEST_KEY", strings.Repeat("ab", 32))
+	t.Setenv("KUMONOSU_KEY_TEST_KEY", strings.Repeat("ab", 32))
 }
 
 func TestParseFrontmatter(t *testing.T) {
@@ -48,7 +48,7 @@ func TestParseFrontmatter(t *testing.T) {
 }
 
 func TestScanInline(t *testing.T) {
-	body := "Owner: <!-- weave:tokenize key_id=\"tenant\" -->internal-client<!-- /weave:tokenize -->\n"
+	body := "Owner: <!-- kumonosu:tokenize key_id=\"tenant\" -->internal-client<!-- /kumonosu:tokenize -->\n"
 	spans, warnings := privacy.ScanInline(body)
 	if len(warnings) != 0 {
 		t.Fatalf("unexpected warnings: %v", warnings)
@@ -57,22 +57,22 @@ func TestScanInline(t *testing.T) {
 		t.Fatalf("unexpected spans: %+v", spans)
 	}
 
-	fenced := "```\n<!-- weave:hash key_id=\"x\" -->secret<!-- /weave:hash -->\n```\n"
+	fenced := "```\n<!-- kumonosu:hash key_id=\"x\" -->secret<!-- /kumonosu:hash -->\n```\n"
 	if spans, _ := privacy.ScanInline(fenced); len(spans) != 0 {
 		t.Fatalf("directives in code fences must be ignored: %+v", spans)
 	}
 
-	inlineCode := "`<!-- weave:hash key_id=\"x\" -->secret<!-- /weave:hash -->`\n"
+	inlineCode := "`<!-- kumonosu:hash key_id=\"x\" -->secret<!-- /kumonosu:hash -->`\n"
 	if spans, _ := privacy.ScanInline(inlineCode); len(spans) != 0 {
 		t.Fatalf("directives in inline code must be ignored: %+v", spans)
 	}
 
-	unclosed := "<!-- weave:hash key_id=\"x\" -->secret\n"
+	unclosed := "<!-- kumonosu:hash key_id=\"x\" -->secret\n"
 	if _, warnings := privacy.ScanInline(unclosed); len(warnings) == 0 {
 		t.Fatal("expected unclosed directive warning")
 	}
 
-	nested := "<!-- weave:hash key_id=\"x\" -->a<!-- weave:hash key_id=\"x\" -->b<!-- /weave:hash -->\n"
+	nested := "<!-- kumonosu:hash key_id=\"x\" -->a<!-- kumonosu:hash key_id=\"x\" -->b<!-- /kumonosu:hash -->\n"
 	if _, warnings := privacy.ScanInline(nested); len(warnings) == 0 {
 		t.Fatal("expected nested directive warning")
 	}
@@ -189,11 +189,11 @@ func TestEncodedDirective(t *testing.T) {
 
 func TestResolveKeyPrecedence(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".weave"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".kumonosu"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	file := "keys:\n  test-key: \"" + strings.Repeat("cd", 32) + "\"\n"
-	if err := os.WriteFile(filepath.Join(root, ".weave", "security.yaml"), []byte(file), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".kumonosu", "security.yaml"), []byte(file), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -201,7 +201,7 @@ func TestResolveKeyPrecedence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolve file key: %v", err)
 	}
-	t.Setenv("WEAVE_KEY_TEST_KEY", strings.Repeat("ab", 32))
+	t.Setenv("KUMONOSU_KEY_TEST_KEY", strings.Repeat("ab", 32))
 	fromEnv, err := privacy.ResolveKey(root, testKeyID)
 	if err != nil {
 		t.Fatalf("resolve env key: %v", err)
@@ -230,12 +230,12 @@ func TestResolveKeyFormats(t *testing.T) {
 	}
 	encoded := base64.StdEncoding.EncodeToString(decoded)
 
-	t.Setenv("WEAVE_KEY_TEST_KEY", raw)
+	t.Setenv("KUMONOSU_KEY_TEST_KEY", raw)
 	hexKey, err := privacy.ResolveKey(root, testKeyID)
 	if err != nil {
 		t.Fatalf("hex key: %v", err)
 	}
-	t.Setenv("WEAVE_KEY_TEST_KEY", encoded)
+	t.Setenv("KUMONOSU_KEY_TEST_KEY", encoded)
 	b64Key, err := privacy.ResolveKey(root, testKeyID)
 	if err != nil {
 		t.Fatalf("base64 key: %v", err)

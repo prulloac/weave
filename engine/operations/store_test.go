@@ -14,8 +14,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func strPtr(value string) *string { return &value }
@@ -195,16 +195,16 @@ func TestStoreDefaultDatabaseDirectoryPermissions(t *testing.T) {
 	request := storeReq(root, "", "note", []string{"alpha"}, "body")
 	result := successResult(t, executor().Execute(context.Background(), request))
 	stored := result.(contractv1.StoreResult)
-	wantDB := filepath.Join(home, ".weave", "index.db")
+	wantDB := filepath.Join(home, ".kumonosu", "index.db")
 	if stored.DB != wantDB {
 		t.Fatalf("db = %q, want %q", stored.DB, wantDB)
 	}
-	info, err := os.Stat(filepath.Join(home, ".weave"))
+	info, err := os.Stat(filepath.Join(home, ".kumonosu"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if info.Mode().Perm() != 0o700 {
-		t.Fatalf(".weave mode = %o, want 700", info.Mode().Perm())
+		t.Fatalf(".kumonosu mode = %o, want 700", info.Mode().Perm())
 	}
 	if _, err := os.Stat(wantDB); err != nil {
 		t.Fatalf("default database missing: %v", err)
@@ -223,7 +223,7 @@ func TestStoreGeneratedIDRules(t *testing.T) {
 	request := storeReq(root, dbPath, "note", []string{"oauth", "rotation"}, "Rotate signing keys every 30 days.")
 	request.Title = strPtr("OAuth token rotation")
 	result := successResult(t, exec.Execute(ctx, request)).(contractv1.StoreResult)
-	if result.ID != "knowledge-oauth-token-rotation-ca25c2e0d6a0" {
+	if result.ID != "knowledge-oauth-token-rotation-4cc3d89d6a0e" {
 		t.Fatalf("generated id = %q", result.ID)
 	}
 	if result.ContentHash != "6868c7c63d4a8ed35efa4d07a5d66a22b28cb2748098ae90cff60eba16b2271e" {
@@ -287,7 +287,7 @@ func TestStoreExplicitIDValidationAndUpsert(t *testing.T) {
 	exec := executor()
 	invalidIDs := []string{
 		"/a", "a/", "a//b", "a/./b", "a/../b", "../a", ".hidden", "a/.hidden",
-		"a\\b", "a\x01b", "a\x7fb", "index", "a.md", "a.MD", ".weave/x", ".git/x",
+		"a\\b", "a\x01b", "a\x7fb", "index", "a.md", "a.MD", ".kumonosu/x", ".git/x",
 		"node_modules/x", "_code/x", "_extensions/x", "_repo/x", strings.Repeat("a", 256),
 		"a b", "a?b", "caf\xc3", "\u00e9",
 	}
@@ -827,7 +827,7 @@ func TestStoreExportRawAndEncrypted(t *testing.T) {
 	if !strings.HasSuffix(string(alphaFile), "# Alpha\n\nSee [Beta](beta.md).\n") {
 		t.Fatalf("raw export did not preserve body:\n%s", alphaFile)
 	}
-	manifest, err := os.ReadFile(filepath.Join(rawOut, "weave-export.json"))
+	manifest, err := os.ReadFile(filepath.Join(rawOut, "kumonosu-export.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -882,7 +882,7 @@ func TestStoreExportRawAndEncrypted(t *testing.T) {
 	}
 
 	// Encrypted export seals bodies, keeps frontmatter plaintext, and decrypts.
-	t.Setenv("WEAVE_KEY_EXPORT_KEY", strings.Repeat("ef", 32))
+	t.Setenv("KUMONOSU_KEY_EXPORT_KEY", strings.Repeat("ef", 32))
 	encOut := filepath.Join(t.TempDir(), "enc-out")
 	encReport := successResult(t, exec.Execute(ctx, contractv1.OperationRequest{
 		Op: contractv1.OpExport, Path: root, DB: dbPath, Out: encOut, Format: "encrypted", KeyID: "export-key",

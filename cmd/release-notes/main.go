@@ -8,7 +8,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/prulloac/weave/release"
+	"github.com/prulloac/kumonosu/release"
 )
 
 func main() {

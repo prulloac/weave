@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func corpusBundle(b *testing.B, name string) *contractv1.Bundle {

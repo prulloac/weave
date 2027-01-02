@@ -1,17 +1,17 @@
 # AGENTS.md
 
-Weave is a local-first related-document database for OKF bundles: a Go CLI, mandatory physical
+Kumonosu is a local-first related-document database for OKF bundles: a Go CLI, mandatory physical
 SQLite persistence and a bounded in-memory read cache/build pipeline. There is no browser UI or HTTP
-API; `cmd/weave` is the integration boundary, and MCP is an additional foreground transport. Go 1.27.5+ (see `go.mod`); the
+API; `cmd/kumonosu` is the integration boundary, and MCP is an additional foreground transport. Go 1.27.5+ (see `go.mod`); the
 `.devcontainer/` pins Go 1.27. Project documentation (roadmap, backlog, specs, architecture, ADRs,
-knowledge and style) lives in the sibling `../weave-docs/` repository; this repo keeps end-user docs,
+knowledge and style) lives in the sibling `../kumonosu-docs/` repository; this repo keeps end-user docs,
 BDD scenarios and tests.
 
 ## Commands
 
-- Build: `go build -o weave ./cmd/weave`
+- Build: `go build -o kumonosu ./cmd/kumonosu`
 - All tests: `go test ./...`
-- One test (example): `go test ./cmd/weave -run TestVersionJSON -v`
+- One test (example): `go test ./cmd/kumonosu -run TestVersionJSON -v`
 - Race: `go test -race ./...`
 - Import-direction check: `go test ./internal/archcheck -run TestDependencyDirection -v`
 - Vet / format: `go vet ./...`; `gofmt -l .` must print nothing
@@ -20,13 +20,13 @@ BDD scenarios and tests.
 - Additive schema check: `go run ./cmd/schema-diff` (`-write` only after a reviewed addition)
 - Calibration: `go test ./engine/search -run 'TestCalibration|TestBM25Calibration' -v`
 - Docs gate (this repo): `go run ./cmd/docs-lint`
-- Project docs: see `../weave-docs/AGENTS.md`; run its link and Markdown checks there
-- Built-binary smoke: `go test ./cmd/weave -run '^TestSmoke$'`
-  (`WEAVE_SMOKE_BINARY` reuses a prebuilt binary; `WEAVE_SMOKE_VERSION` sets the expected version)
+- Project docs: see `../kumonosu-docs/AGENTS.md`; run its link and Markdown checks there
+- Built-binary smoke: `go test ./cmd/kumonosu -run '^TestSmoke$'`
+  (`KUMONOSU_SMOKE_BINARY` reuses a prebuilt binary; `KUMONOSU_SMOKE_VERSION` sets the expected version)
 - Parser fuzz smoke: `go test ./engine/okf -run '^$' -fuzz '^FuzzExtractFrontmatter$' -fuzztime=5s`
 - Corpus: `go run ./benchmarks/corpus/gen -out benchmarks/corpus`
-- Benchmark binary: `go build -o /tmp/weave ./cmd/weave`
-- Benchmarks: `go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 -weave /tmp/weave -baseline= -json`
+- Benchmark binary: `go build -o /tmp/kumonosu ./cmd/kumonosu`
+- Benchmarks: `go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 1 -kumonosu /tmp/kumonosu -baseline= -json`
 - Full gate: `./scripts/verify.sh`
 - User-level install: `./scripts/install.sh --help` (or `./scripts/install.ps1` on Windows)
 
@@ -49,32 +49,32 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
   four decimals.
 - Core: `engine/` (parse, graph, search, nav, audit, relate, privacy, compression, extensions).
   `storage/sqlite/` is the persistent adapter; `engine/operations/` is the transport-neutral layer
-  shared by `cmd/weave` and `mcp/`. `watch/` polls incremental sync.
-- `docs/` holds end-user documentation and BDD scenarios. Project docs live in `../weave-docs/`
+  shared by `cmd/kumonosu` and `mcp/`. `watch/` polls incremental sync.
+- `docs/` holds end-user documentation and BDD scenarios. Project docs live in `../kumonosu-docs/`
   (`specs/`, `architecture/`, `knowledge/`, `ROADMAP.md`, `backlog.md`, `STYLE.md`,
   `release-checklist.md`).
 - Import direction is enforced by `internal/archcheck` (`TestDependencyDirection`): `contract` is a
   leaf; `engine/*` (except `engine/operations`) must not import `storage`, `internal` or transports
   (`cmd`, `mcp`, `watch`); `storage` must not import `operations` or transports; `operations` must
   not import transports; `mcp` must not import `storage`, `watch` or `cmd`; `watch` must not import
-  `mcp` or `cmd`. `cmd/weave` composes them.
+  `mcp` or `cmd`. `cmd/kumonosu` composes them.
 - Dependencies are deliberately small: stdlib first, plus `yaml.v3`, `jsonschema/v6`,
   `klauspost/compress` and pure-Go `modernc.org/sqlite` plus its `vec` subpackage; releases are static
   `CGO_ENABLED=0` builds.
-  LZ4 and other codecs are `weave-codec-<name>` extensions. No UI, HTTP framework or CGO dependency.
+  LZ4 and other codecs are `kumonosu-codec-<name>` extensions. No UI, HTTP framework or CGO dependency.
 
 ## Invariants
 
-1. **Pipeline order:** SDD → BDD → TDD. Write the spec in `../weave-docs/specs/`, get explicit user
+1. **Pipeline order:** SDD → BDD → TDD. Write the spec in `../kumonosu-docs/specs/`, get explicit user
    approval, write Given/When/Then scenarios in `docs/bdd/`, get explicit user approval, then write
    failing Go tests, then implement. Never write implementation before tests or tests before the spec.
 2. **CLI-first:** no HTTP API, daemon, mount or browser UI. MCP is an additional transport over
    `engine/operations`, not a second product surface.
-3. **Documents:** the Weave profile requires `type` and `keywords`; missing keywords invalidate the
+3. **Documents:** the Kumonosu profile requires `type` and `keywords`; missing keywords invalidate the
    document for keyword search but it remains available for graph/fuzzy. `contract/v1` is
    authoritative; do not invent fields.
-4. **Storage:** every knowledge read/write requires physical SQLite (`--db`, `WEAVE_DB`, config
-   `db`, or the bundle-scoped `~/.weave/index.db`); `--no-db`, `no_db` and `WEAVE_NO_DB` are
+4. **Storage:** every knowledge read/write requires physical SQLite (`--db`, `KUMONOSU_DB`, config
+   `db`, or the bundle-scoped `~/.kumonosu/index.db`); `--no-db`, `no_db` and `KUMONOSU_NO_DB` are
    removed and fail with explicit migration errors. In-memory structures are limited to the write
    build pipeline and a bounded, generation-validated read cache; SQLite is the only query backend.
 5. **Search:** keyword is exact + prefix with AND semantics; fuzzy weights are title 1.00,
@@ -85,7 +85,7 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
    baseline without explicit review. See `engine/search/testdata/calibration.json`.
 7. **Commits:** atomic conventional commits (`feat:`, `fix:`, `docs(spec):`, `test:`, `perf:`).
    PRs are optional; stacked PRs via `gh stack` may be used when review is requested.
-8. **Backlog:** update `../weave-docs/backlog.md` as phases advance (`backlog` → `in-progress` →
+8. **Backlog:** update `../kumonosu-docs/backlog.md` as phases advance (`backlog` → `in-progress` →
    `red` → `green` → `review` → `done`). A `review` row may be closed to `done` when at least 5
    different end-to-end tests have been run against real services and connections with no mocked
    services or connections (test data may be mocked); the cases must differ meaningfully and be
@@ -99,31 +99,31 @@ demand), three fuzzers, docs-lint and gofmt. It needs bash and network: use WSL 
 
 - This repo owns end-user docs (`README.md`, `docs/`) and BDD behavior scenarios (`docs/bdd/`).
   Project docs — roadmap, backlog, specifications, architecture, ADRs, knowledge, style and release
-  checklist — live in `../weave-docs/`.
-- Commit project docs in `../weave-docs/`, not here. A cross-repo change needs a commit in each
+  checklist — live in `../kumonosu-docs/`.
+- Commit project docs in `../kumonosu-docs/`, not here. A cross-repo change needs a commit in each
   repo; PRs are optional, and when used the code PR links its spec.
 - `go run ./cmd/docs-lint` checks links, anchors and the remaining docs here. It no longer checks
-  specs, ADRs or the roadmap; run the `weave-docs` checks (`python3 scripts/check-links.py`,
+  specs, ADRs or the roadmap; run the `kumonosu-docs` checks (`python3 scripts/check-links.py`,
   `npx --yes markdownlint-cli2 "**/*.md"`) from that repo.
 - Specs use frontmatter `status: draft|stable|deprecated`; ADRs use
   `proposed|accepted|superseded|rejected`. Never add a body `Status:` line; delivery status belongs
-  in `../weave-docs/ROADMAP.md` and `../weave-docs/backlog.md`.
-- A new roadmap feature needs a Feature Register row in `../weave-docs/ROADMAP.md` and a backlog row.
-  Every spec needs a row in `../weave-docs/specs/README.md`; every behavior set belongs in
+  in `../kumonosu-docs/ROADMAP.md` and `../kumonosu-docs/backlog.md`.
+- A new roadmap feature needs a Feature Register row in `../kumonosu-docs/ROADMAP.md` and a backlog row.
+  Every spec needs a row in `../kumonosu-docs/specs/README.md`; every behavior set belongs in
   `docs/bdd/README.md`.
 - Keep docs reachable from a documentation index; orphan docs fail the lint.
-- Style rules: `../weave-docs/STYLE.md`. CI also runs markdownlint
+- Style rules: `../kumonosu-docs/STYLE.md`. CI also runs markdownlint
   (`.markdownlint-cli2.jsonc`); `docs-lint` does not cover Markdown style.
-- Cross-repo links use absolute GitHub URLs: `https://github.com/prulloac/weave-docs/blob/main/...`
-  from here, and `https://github.com/prulloac/weave/blob/main/...` from `weave-docs`.
+- Cross-repo links use absolute GitHub URLs: `https://github.com/prulloac/kumonosu-docs/blob/main/...`
+  from here, and `https://github.com/prulloac/kumonosu/blob/main/...` from `kumonosu-docs`.
 
 ## Testing quirks
 
-- Most CLI behavior tests run in-process via the shared harness in `cmd/weave/harness_test.go`
+- Most CLI behavior tests run in-process via the shared harness in `cmd/kumonosu/harness_test.go`
   (`Invoke`, `InvokeRead`, `InvokePersistent`); release and smoke tests build the real binary.
   Reuse the harness instead of adding invokers or database openers.
-- `TestSmoke` copies fixtures from `cmd/weave/testdata/` and isolates HOME/XDG/WEAVE_* env, so it
-  does not touch your real `~/.weave/index.db`.
+- `TestSmoke` copies fixtures from `cmd/kumonosu/testdata/` and isolates HOME/XDG/KUMONOSU_* env, so it
+  does not touch your real `~/.kumonosu/index.db`.
 - `contract/v1/golden/bundles/symlinked-dirs` uses committed symlinks; Windows checkouts need
   Developer Mode (or use WSL).
 - Benchmark corpora under `benchmarks/corpus/{100,1k,10k,dirty-10k}` are generated and gitignored.

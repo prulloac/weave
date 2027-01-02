@@ -3,8 +3,8 @@ package operations
 import (
 	"context"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) multiWrite(

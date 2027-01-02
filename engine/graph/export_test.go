@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func exportFixture() contractv1.Graph {
@@ -27,7 +27,7 @@ func TestRenderExportDOT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `digraph weave {
+	want := `digraph kumonosu {
   rankdir=LR;
   "concepts/a.md" [label="Alpha \"quoted\" <tag>"];
   "concepts/no-title.md" [label="concepts/no-title.md"];

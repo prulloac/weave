@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 var (
@@ -267,7 +267,7 @@ func (s *Store) StoreInline(
 	if !created {
 		action = "update"
 	}
-	if err := appendAuditLogTx(ctx, tx, root, action, concept.ID, "weave", "", now); err != nil {
+	if err := appendAuditLogTx(ctx, tx, root, action, concept.ID, "kumonosu", "", now); err != nil {
 		return contractv1.StoreResult{}, err
 	}
 

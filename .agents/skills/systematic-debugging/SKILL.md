@@ -14,7 +14,7 @@ When a Go test, build, contract export, or CLI process test fails:
    - Run only the failing package or test:
      ```sh
      go test ./engine/search -run TestCalibration -v
-     go test ./cmd/weave -run TestSearch -v
+     go test ./cmd/kumonosu -run TestSearch -v
      ```
    - Inspect the smallest input/output boundary.
 3. **Minimal Fix:**

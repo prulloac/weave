@@ -4,16 +4,16 @@ import (
 	"context"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func knowledgeReadToolDescriptors() []ToolDescriptor {
 	return []ToolDescriptor{
 		{
-			Name: "weave_audit_log",
+			Name: "kumonosu_audit_log",
 			Description: "Query the append-only document lifecycle audit log in reverse chronological order. " +
 				"Use when you need recent create, update, read_detail, reveal_sensitive, redact, soft_delete or restore events. " +
-				"Do not use for bundle conformance checks (use weave_audit). " +
+				"Do not use for bundle conformance checks (use kumonosu_audit). " +
 				"Returns an AuditLogResult object with entries and limit. " +
 				"Example: {\"limit\":25}",
 			InputSchema: objectSchema(
@@ -24,10 +24,10 @@ func knowledgeReadToolDescriptors() []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_changes",
+			Name: "kumonosu_changes",
 			Description: "Query documents mutated since a monotonic revision cursor. " +
 				"Use when checking for Knowledge UI changes after CLI or MCP mutations without polling full documents. " +
-				"Do not use to list document metadata (use weave_list). " +
+				"Do not use to list document metadata (use kumonosu_list). " +
 				"Returns a ChangesResult object with revision, since and doc_ids. " +
 				"Example: {\"since\":0,\"limit\":100}",
 			InputSchema: objectSchema(
@@ -44,10 +44,10 @@ func knowledgeReadToolDescriptors() []ToolDescriptor {
 func knowledgeWriteToolDescriptors() []ToolDescriptor {
 	return []ToolDescriptor{
 		{
-			Name: "weave_update",
+			Name: "kumonosu_update",
 			Description: "Partially update document metadata without re-sending body content. " +
 				"Use when changing title, tags, status (draft|stable|deprecated), sensitive, scope, workspace_root, source_type or source_uri on an existing document. " +
-				"Do not use to replace document body content (use weave_store) or redact spans (use weave_redact). " +
+				"Do not use to replace document body content (use kumonosu_store) or redact spans (use kumonosu_redact). " +
 				"Returns an UpdateResult object with bundle, db, id, updated_at and revision. " +
 				"Example: {\"id\":\"note-1\",\"status\":\"deprecated\",\"tags\":[\"oauth\"]}",
 			InputSchema: objectSchema(
@@ -67,10 +67,10 @@ func knowledgeWriteToolDescriptors() []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_redact",
+			Name: "kumonosu_redact",
 			Description: "Redact sensitive spans or character ranges from an existing document body and re-index search. " +
 				"Use when removing secrets or sensitive text by exact span, [start, end) offset or chunk_id. " +
-				"Do not use for metadata-only edits (use weave_update) or soft-delete (use weave_delete). " +
+				"Do not use for metadata-only edits (use kumonosu_update) or soft-delete (use kumonosu_delete). " +
 				"Returns a RedactResult object with replacements, chunk_count, updated_at and revision. " +
 				"Example: {\"id\":\"note-1\",\"targets\":[{\"span\":\"secret-token\"}]}",
 			InputSchema: objectSchema(
@@ -97,10 +97,10 @@ func knowledgeWriteToolDescriptors() []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_delete",
+			Name: "kumonosu_delete",
 			Description: "Soft-delete a document into Trash with session or project scope. " +
 				"Use when hiding a document from default list and search results without destroying it. " +
-				"Do not use to redact sensitive substrings (use weave_redact). " +
+				"Do not use to redact sensitive substrings (use kumonosu_redact). " +
 				"Returns a DeleteResult object with deleted_at, deleted_scope, deleted_session_id and revision. " +
 				"Example: {\"id\":\"note-1\",\"deleted_scope\":\"project\"}",
 			InputSchema: objectSchema(
@@ -114,10 +114,10 @@ func knowledgeWriteToolDescriptors() []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_restore",
+			Name: "kumonosu_restore",
 			Description: "Restore a soft-deleted document from Trash back to active list and search results. " +
-				"Use when reversing a session- or project-scoped weave_delete. " +
-				"Do not use to create new documents (use weave_store). " +
+				"Use when reversing a session- or project-scoped kumonosu_delete. " +
+				"Do not use to create new documents (use kumonosu_store). " +
 				"Returns a RestoreResult object with bundle, db, id, updated_at and revision. " +
 				"Example: {\"id\":\"note-1\"}",
 			InputSchema: objectSchema(
@@ -153,7 +153,7 @@ func (s *Server) callKnowledgeWrite(ctx context.Context, name string, arguments 
 		Actor:  actor,
 	}
 	switch name {
-	case "weave_update":
+	case "kumonosu_update":
 		req.Op = contractv1.OpUpdate
 		if title, err := optionalStringPointer(arguments, "title"); err != nil {
 			return nil, err
@@ -198,7 +198,7 @@ func (s *Server) callKnowledgeWrite(ctx context.Context, name string, arguments 
 		} else {
 			req.Sensitive = sens
 		}
-	case "weave_redact":
+	case "kumonosu_redact":
 		req.Op = contractv1.OpRedact
 		rawTargets, ok := arguments["targets"].([]any)
 		if !ok || len(rawTargets) == 0 {
@@ -239,7 +239,7 @@ func (s *Server) callKnowledgeWrite(ctx context.Context, name string, arguments 
 			targets = append(targets, t)
 		}
 		req.RedactTargets = targets
-	case "weave_delete":
+	case "kumonosu_delete":
 		req.Op = contractv1.OpDelete
 		if scope, err := optionalString(arguments, "deleted_scope"); err != nil {
 			return nil, err
@@ -251,7 +251,7 @@ func (s *Server) callKnowledgeWrite(ctx context.Context, name string, arguments 
 		} else {
 			req.DeletedSessionID = sid
 		}
-	case "weave_restore":
+	case "kumonosu_restore":
 		req.Op = contractv1.OpRestore
 	}
 	return s.execute(ctx, req)
@@ -263,14 +263,14 @@ func (s *Server) callKnowledgeRead(ctx context.Context, name string, arguments m
 		DB:   s.db,
 	}
 	switch name {
-	case "weave_audit_log":
+	case "kumonosu_audit_log":
 		req.Op = contractv1.OpAuditLog
 		limit, err := optionalInt(arguments, "limit")
 		if err != nil {
 			return nil, err
 		}
 		req.Limit = limit
-	case "weave_changes":
+	case "kumonosu_changes":
 		req.Op = contractv1.OpChanges
 		limit, err := optionalInt(arguments, "limit")
 		if err != nil {

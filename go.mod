@@ -1,4 +1,4 @@
-module github.com/prulloac/weave
+module github.com/prulloac/kumonosu
 
 go 1.27.5
 

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 
 func configurePrivacyTestKey(t *testing.T) {
 	t.Helper()
-	t.Setenv("WEAVE_KEY_TEST_KEY", strings.Repeat("ab", 32))
+	t.Setenv("KUMONOSU_KEY_TEST_KEY", strings.Repeat("ab", 32))
 }
 
 func decodePostingsForTest(t *testing.T, data []byte) []int32 {
@@ -151,20 +151,20 @@ func TestPrivacySearchTokensAlignWithSearchableDocuments(t *testing.T) {
 			{
 				ID: "inline-token", Path: "inline-token.md", Type: "Concept",
 				Title: title("Inline Token"), Keywords: []string{"inlinetokenkw"},
-				Body: inlineTokenPublic + ` <!-- weave:tokenize key_id="` + testPrivacyKeyID + `" -->` +
-					inlineTokenSecret + `<!-- /weave:tokenize -->`,
+				Body: inlineTokenPublic + ` <!-- kumonosu:tokenize key_id="` + testPrivacyKeyID + `" -->` +
+					inlineTokenSecret + `<!-- /kumonosu:tokenize -->`,
 			},
 			{
 				ID: "inline-hash", Path: "inline-hash.md", Type: "Concept",
 				Title: title("Inline Hash"), Keywords: []string{"inlinehashkw"},
-				Body: `mixed <!-- weave:hash key_id="` + testPrivacyKeyID + `" -->` +
-					inlineHashSecret + `<!-- /weave:hash -->`,
+				Body: `mixed <!-- kumonosu:hash key_id="` + testPrivacyKeyID + `" -->` +
+					inlineHashSecret + `<!-- /kumonosu:hash -->`,
 			},
 			{
 				ID: "inline-encrypt", Path: "inline-encrypt.md", Type: "Concept",
 				Title: title("Inline Encrypt"), Keywords: []string{"inlineencryptkw"},
-				Body: `mixed <!-- weave:encrypt key_id="` + testPrivacyKeyID + `" -->` +
-					inlineEncryptSecret + `<!-- /weave:encrypt -->`,
+				Body: `mixed <!-- kumonosu:encrypt key_id="` + testPrivacyKeyID + `" -->` +
+					inlineEncryptSecret + `<!-- /kumonosu:encrypt -->`,
 			},
 		},
 		Validation: contractv1.Validation{Valid: true},
@@ -424,7 +424,7 @@ title: "Inline"
 keywords:
   - "inline"
 ---
-`+inlinePublic+` <!-- weave:tokenize key_id="`+testPrivacyKeyID+`" -->`+inlineSecret+`<!-- /weave:tokenize -->
+`+inlinePublic+` <!-- kumonosu:tokenize key_id="`+testPrivacyKeyID+`" -->`+inlineSecret+`<!-- /kumonosu:tokenize -->
 `)
 
 	bundle, err := okf.ParseBundle(ctx, root, okf.Options{Cache: false})

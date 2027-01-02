@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prulloac/weave/engine/codecs"
-	"github.com/prulloac/weave/engine/compression"
+	"github.com/prulloac/kumonosu/engine/codecs"
+	"github.com/prulloac/kumonosu/engine/compression"
 )
 
 func encodeStoredBody(ctx context.Context, root, codec string, data []byte, timeout time.Duration) ([]byte, string, error) {

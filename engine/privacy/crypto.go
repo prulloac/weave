@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func encryptString(value string, key []byte) (string, error) {

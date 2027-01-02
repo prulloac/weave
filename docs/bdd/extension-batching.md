@@ -1,7 +1,7 @@
 # Extension Batching
 
 Behavior scenarios for the opt-in `batch` capability. The contract is
-[Extension Subprocess IPC §2.2.1](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md).
+[Extension Subprocess IPC §2.2.1](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-ipc.md).
 
 ## Scenario: a batch-capable enricher receives one process for many documents
 
@@ -71,7 +71,7 @@ Executable coverage: `TestEnrichBatchCount`.
 ## Scenario: the conformance check covers a declared batch capability
 
 - Given an extension that declares `batch`
-- When I run `weave extensions check <name> <bundle> --json`
+- When I run `kumonosu extensions check <name> <bundle> --json`
 - Then the `batch` check passes
 - And a malformed batch response fails it with `EXTENSION_PROTOCOL`
 

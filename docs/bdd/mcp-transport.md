@@ -2,7 +2,7 @@
 
 Human-readable behavior cases for the M2/M3 JSON-RPC transport.
 
-**Spec reference:** [mcp-server.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-server.md)
+**Spec reference:** [mcp-server.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/mcp-server.md)
 **Go tests:** `mcp/transport_test.go`
 
 Both transports use newline-delimited JSON-RPC 2.0.
@@ -17,7 +17,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 - **When** I send `initialize` with a valid token
 - **And** I send `tools/list`
 - **Then** initialize returns the protocol version, `tools` capability and server info
-- **And** tools list contains all eight Weave tools
+- **And** tools list contains all eight Kumonosu tools
 
 ### Scenario: Initialized notification has no response
 
@@ -38,7 +38,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 ### Scenario: Tool call returns structured content
 
 - **Given** an initialized session
-- **When** I call `weave_search` with `graph`
+- **When** I call `kumonosu_search` with `graph`
 - **Then** `isError` is `false`
 - **And** `structuredContent` is a SearchResponse
 - **And** the text content is the same JSON payload
@@ -46,7 +46,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 ### Scenario: Tool failure is a tool error, not a protocol crash
 
 - **Given** an initialized session
-- **When** I call `weave_show` for a missing concept
+- **When** I call `kumonosu_show` for a missing concept
 - **Then** the JSON-RPC response has no protocol error
 - **And** the result has `isError: true`
 - **And** `structuredContent.code` is `CONCEPT_NOT_FOUND`
@@ -63,7 +63,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 
 ### Scenario: Unknown method returns method-not-found
 
-- **When** I send `weave_magic`
+- **When** I send `kumonosu_magic`
 - **Then** the response is JSON-RPC `-32601`
 
 ### Scenario: Ping returns an empty result
@@ -95,7 +95,7 @@ Both transports use newline-delimited JSON-RPC 2.0.
 
 - **Given** an indexed bundle and database
 - **When** the source changes without a sync
-- **Then** `weave_search` and `weave_show` still return the indexed snapshot
+- **Then** `kumonosu_search` and `kumonosu_show` still return the indexed snapshot
 - **When** another process syncs the database
 - **Then** the existing server observes the new content without restarting
 
@@ -103,7 +103,7 @@ Executable coverage: `TestMCPPersistentBindingE2E`.
 
 ### Scenario: CLI watch reloads edits end to end
 
-- **Given** the built binary serving `weave mcp --bundle <path> --db <file> --watch --stdio`
+- **Given** the built binary serving `kumonosu mcp --bundle <path> --db <file> --watch --stdio`
 - **When** a document is edited on disk
 - **Then** a subsequent tool call observes the new content without restarting the process
 
@@ -115,10 +115,10 @@ Executable coverage: `TestMCPWatchReloadE2E`.
 
 - **Given** a TCP listener on an ephemeral loopback port
 - **When** a client connects and initializes
-- **Then** the client can list tools and call `weave_search`
+- **Then** the client can list tools and call `kumonosu_search`
 
 ### Scenario: Concurrent TCP clients
 
 - **Given** two TCP clients connected to the same server
-- **When** both initialize and call `weave_search`
+- **When** both initialize and call `kumonosu_search`
 - **Then** both receive the same result payload

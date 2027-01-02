@@ -15,9 +15,9 @@ go vet ./...
 go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/weave-verify ./cmd/weave
-go test ./cmd/weave -run '^TestSmoke$' -count=1
-rm -f /tmp/weave-verify
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/kumonosu-verify ./cmd/kumonosu
+go test ./cmd/kumonosu -run '^TestSmoke$' -count=1
+rm -f /tmp/kumonosu-verify
 
 go test ./engine/okf -run '^$' -fuzz '^FuzzExtractFrontmatter$' -fuzztime=10s
 go test ./engine/okf -run '^$' -fuzz '^FuzzExtractLinks$' -fuzztime=10s

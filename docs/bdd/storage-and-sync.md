@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for the mandatory SQLite storage foundation.
 
-**Spec reference:** [storage-and-sync.md](https://github.com/prulloac/weave-docs/blob/main/specs/storage-and-sync.md)
-**Go tests:** `cmd/weave/storage_bdd_test.go`, `storage/sqlite/schema_v15_test.go`,
+**Spec reference:** [storage-and-sync.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/storage-and-sync.md)
+**Go tests:** `cmd/kumonosu/storage_bdd_test.go`, `storage/sqlite/schema_v15_test.go`,
 `storage/sqlite/schema_v14_test.go`, `storage/sqlite/schema_v13_test.go`,
 `engine/operations/operations_test.go`, `engine/operations/read_cache_test.go`
 
@@ -21,9 +21,9 @@ As a knowledge worker, I want my bundle indexed once so that reads do not repars
 ### Scenario: Ingest creates the default database
 
 - **Given** an OKF bundle with three concepts and three edges
-- **When** I run `weave ingest <bundle> --json`
+- **When** I run `kumonosu ingest <bundle> --json`
 - **Then** the process exits `0`
-- **And** the report names `$HOME/.weave/index.db`
+- **And** the report names `$HOME/.kumonosu/index.db`
 - **And** the report names the absolute bundle root
 - **And** the report contains `documents: 3`, `edges: 3`
 - **And** the default database file exists
@@ -31,16 +31,16 @@ As a knowledge worker, I want my bundle indexed once so that reads do not repars
 ### Scenario: Repeated ingest is idempotent
 
 - **Given** a bundle already ingested into the default database
-- **When** I run `weave ingest <bundle> --json` again
+- **When** I run `kumonosu ingest <bundle> --json` again
 - **Then** the document and edge counts are unchanged
 - **And** a database-backed `parse` still returns exactly three concepts
 
 ### Scenario: Ingest never writes into the source bundle
 
 - **Given** a copied bundle with known file contents
-- **When** I run `weave ingest <bundle> --json`
+- **When** I run `kumonosu ingest <bundle> --json`
 - **Then** every source file remains byte-identical
-- **And** no `.weave` directory is created inside the bundle
+- **And** no `.kumonosu` directory is created inside the bundle
 
 ---
 
@@ -52,17 +52,17 @@ As a CLI user, I want every read to use the database so that reads never reparse
 
 - **Given** a bundle ingested into the default database
 - **When** I delete the source directory
-- **And** I run `weave parse <bundle> --json`
+- **And** I run `kumonosu parse <bundle> --json`
 - **Then** the process exits `0`
 - **And** the result still contains three concepts
 - **And** the command does not reparse Markdown sources
 
 ### Scenario: Removed `--no-db` is rejected with migration guidance
 
-- **When** I run `weave parse <bundle> --no-db --json`
+- **When** I run `kumonosu parse <bundle> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
-- **And** the message says `--no-db was removed` and names SQLite and `weave ingest`
+- **And** the message says `--no-db was removed` and names SQLite and `kumonosu ingest`
 - **And** no database is opened or created
 
 Executable coverage: `TestNoDBFlagRejectedAcrossCommands`, `TestStorageBehavior`.
@@ -70,19 +70,19 @@ Executable coverage: `TestNoDBFlagRejectedAcrossCommands`, `TestStorageBehavior`
 ### Scenario: `--db` overrides the default path
 
 - **Given** a custom database path
-- **When** I run `weave ingest <bundle> --db <custom> --json`
+- **When** I run `kumonosu ingest <bundle> --db <custom> --json`
 - **Then** the report names the custom path
 - **And** the custom database exists
 - **And** the default database does not exist
-- **When** I run `weave parse <bundle> --db <custom> --json`
+- **When** I run `kumonosu parse <bundle> --db <custom> --json`
 - **Then** the result contains three concepts
 
 ### Scenario: Rebuild preserves database-backed search results
 
 - **Given** a bundle ingested into the default database
-- **When** I run `weave search <bundle> alpha --json`
-- **And** I run `weave rebuild <bundle> --strict --json`
-- **And** I run `weave search <bundle> alpha --json` again
+- **When** I run `kumonosu search <bundle> alpha --json`
+- **And** I run `kumonosu rebuild <bundle> --strict --json`
+- **And** I run `kumonosu search <bundle> alpha --json` again
 - **Then** both search responses are identical
 
 ---
@@ -107,7 +107,7 @@ As a user with several projects, I want one index database without projects over
 ### Scenario: Rebuild only affects its bundle
 
 - **Given** bundles A and B already ingested
-- **When** I run `weave rebuild <bundle A> --json`
+- **When** I run `kumonosu rebuild <bundle A> --json`
 - **Then** the rebuild report contains three documents and three edges
 - **And** a database-backed `parse` of B still returns two concepts
 
@@ -132,8 +132,8 @@ Executable coverage: `TestSchemaV14DerivedIndexMarkerColumn`,
 - **When** the current binary opens it
 - **Then** the schema migrates through v14 to v15
 - **And** the existing bundle records `derived_index_version` `0`
-- **And** bundle reads fail with an incomplete derived-index error naming the bundle and `weave rebuild`
-- **When** I run `weave rebuild <bundle> --strict`
+- **And** bundle reads fail with an incomplete derived-index error naming the bundle and `kumonosu rebuild`
+- **When** I run `kumonosu rebuild <bundle> --strict`
 - **Then** the marker is current and reads return the bundle
 
 Executable coverage: `TestMigrateV13ToV14MarksBundlesIncomplete`,
@@ -155,7 +155,7 @@ Executable coverage: `TestDerivedIndexWritePathsSetMarker`,
 
 - **Given** an indexed bundle whose derived-index marker is outdated
 - **When** I run search or explain against it
-- **Then** the failure reports `INVALID_REQUEST` naming the bundle and `weave rebuild`
+- **Then** the failure reports `INVALID_REQUEST` naming the bundle and `kumonosu rebuild`
 - **And** no in-memory or transient search fallback runs
 
 Executable coverage: `TestSearchIndexUnavailableReturnsRebuildHint`,
@@ -177,7 +177,7 @@ Executable coverage: `TestSchemaV12OriginMigration`.
 ### Scenario: Missing database is a usage error
 
 - **Given** a database path that does not exist
-- **When** I run `weave parse <bundle> --db <missing> --json`
+- **When** I run `kumonosu parse <bundle> --db <missing> --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** no database file is created
@@ -188,14 +188,14 @@ Executable coverage: `TestStorageBehavior`, `TestMissingDatabaseFailsReads`.
 
 - **Given** bundle A ingested into the default database
 - **And** bundle B not ingested
-- **When** I run `weave parse <bundle B> --json`
+- **When** I run `kumonosu parse <bundle B> --json`
 - **Then** the process exits `1`
 - **And** the failure envelope reports `BUNDLE_NOT_INDEXED`
 
 ### Scenario: `--no-db` is rejected even with `--db`
 
 - **Given** a custom database path
-- **When** I run `weave parse <bundle> --db <file> --no-db --json`
+- **When** I run `kumonosu parse <bundle> --db <file> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite
@@ -204,7 +204,7 @@ Executable coverage: `TestStorageBehavior`.
 
 ### Scenario: Ingest rejects `--no-db`
 
-- **When** I run `weave ingest <bundle> --no-db --json`
+- **When** I run `kumonosu ingest <bundle> --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite
@@ -213,6 +213,6 @@ Executable coverage: `TestStorageBehavior`.
 
 ### Scenario: Invalid root is rejected
 
-- **When** I run `weave ingest <missing-root> --json`
+- **When** I run `kumonosu ingest <missing-root> --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_ROOT`

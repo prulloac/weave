@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Weave includes the pure-Go vector extension bundled by `modernc.org/sqlite/vec` (sqlite-vec
+Kumonosu includes the pure-Go vector extension bundled by `modernc.org/sqlite/vec` (sqlite-vec
 v0.1.9). sqlite-vec is dual-licensed under MIT or Apache-2.0. Both license texts follow.
 
 ## sqlite-vec (MIT OR Apache-2.0)

@@ -17,11 +17,11 @@ func diffExtension(t *testing.T, response string) Extension {
 		t.Skip("shell-script extensions are POSIX only")
 	}
 	root := t.TempDir()
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, "weave-git")
+	path := filepath.Join(dir, "kumonosu-git")
 	body := "#!/bin/sh\ncat >/dev/null\nprintf '%s' '" + response + "'\n"
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func diffExtension(t *testing.T, response string) Extension {
 }
 
 func TestDiffSourceValidatesAndSorts(t *testing.T) {
-	extension := diffExtension(t, `{"v":"weave.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"modified","path":"z.md","patch":"x"},{"kind":"added","path":"a.md","binary":true,"patch":"ignored"}]}`)
+	extension := diffExtension(t, `{"v":"kumonosu.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"modified","path":"z.md","patch":"x"},{"kind":"added","path":"a.md","binary":true,"patch":"ignored"}]}`)
 	response, err := (Runner{Timeout: time.Second}).DiffSource(context.Background(), extension, SourceDiffRequest{
 		SourceID: "src-test", URI: "/tmp/repo", From: "a", To: "b",
 	})
@@ -54,11 +54,11 @@ func TestDiffSourceRejectsInvalidResponses(t *testing.T) {
 		name     string
 		response string
 	}{
-		{"unknown kind", `{"v":"weave.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"teleported","path":"a.md"}]}`},
-		{"unsafe path", `{"v":"weave.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"added","path":"../a.md"}]}`},
-		{"missing echo", `{"v":"weave.source/v1","type":"source_diff_response","changes":[]}`},
-		{"duplicate path", `{"v":"weave.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"added","path":"a.md"},{"kind":"modified","path":"a.md"}]}`},
-		{"stray previous path", `{"v":"weave.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"modified","path":"a.md","previous_path":"b.md"}]}`},
+		{"unknown kind", `{"v":"kumonosu.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"teleported","path":"a.md"}]}`},
+		{"unsafe path", `{"v":"kumonosu.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"added","path":"../a.md"}]}`},
+		{"missing echo", `{"v":"kumonosu.source/v1","type":"source_diff_response","changes":[]}`},
+		{"duplicate path", `{"v":"kumonosu.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"added","path":"a.md"},{"kind":"modified","path":"a.md"}]}`},
+		{"stray previous path", `{"v":"kumonosu.source/v1","type":"source_diff_response","from":"a","to":"b","changes":[{"kind":"modified","path":"a.md","previous_path":"b.md"}]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for the watch loop and MCP reload.
 
-**Spec reference:** [watch-mode.md](https://github.com/prulloac/weave-docs/blob/main/specs/watch-mode.md)
-**Go tests:** `watch/watcher_test.go`, `cmd/weave/mcp_test.go`
+**Spec reference:** [watch-mode.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/watch-mode.md)
+**Go tests:** `watch/watcher_test.go`, `cmd/kumonosu/mcp_test.go`
 
 Event-driven delivery and its polling fallback are specified in
 [Watch events](watch-events.md).
@@ -69,7 +69,7 @@ Event-driven delivery and its polling fallback are specified in
 - **Given** an indexed bundle, a running watcher and an MCP server
 - **When** I change a document to include a new keyword
 - **And** the watcher syncs it
-- **Then** an MCP `weave_search` call for the new keyword returns the document
+- **Then** an MCP `kumonosu_search` call for the new keyword returns the document
 
 ### Scenario: Queries remain available during reindex
 
@@ -84,10 +84,10 @@ Event-driven delivery and its polling fallback are specified in
 
 ### Scenario: Watch requires an explicit database for bundles
 
-- **When** I run `weave mcp --bundle <path> --watch` without `--db`
+- **When** I run `kumonosu mcp --bundle <path> --watch` without `--db`
 - **Then** the process exits `2`
 - **And** the error says `--watch requires --db`
-- **And** `weave mcp --workspace <dir> --watch` uses the manifest index without an explicit `--db`
+- **And** `kumonosu mcp --workspace <dir> --watch` uses the manifest index without an explicit `--db`
 
 Executable coverage: `TestParseMCPOptions`, `TestWorkspaceMCPWatchReportsIndexLocked`.
 

@@ -12,9 +12,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func cacheTestWrite(t *testing.T, root, name, keywords, body string) {
@@ -330,7 +330,7 @@ func TestReadCacheExternalWriterAndStaleGeneration(t *testing.T) {
 func TestReadCachePrivacyBoundaries(t *testing.T) {
 	ctx := context.Background()
 	key := strings.Repeat("ab", 32)
-	t.Setenv("WEAVE_KEY_CACHE_PRIVACY", key)
+	t.Setenv("KUMONOSU_KEY_CACHE_PRIVACY", key)
 	root := t.TempDir()
 	secret := "zanzibar-cache-secret"
 	content := "---\ntype: Concept\ntitle: \"Secret\"\nkeywords:\n  - \"secret\"\nprivacy:\n  policy: encrypt\n  provider: aes-256-gcm\n  key_id: cache-privacy\n---\n\n# Secret\n\n" + secret + "\n"

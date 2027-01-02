@@ -16,9 +16,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const (
@@ -29,7 +29,7 @@ const (
 var (
 	storeSegmentPattern        = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	storeReservedFirstSegments = map[string]bool{
-		".weave":       true,
+		".kumonosu":       true,
 		".git":         true,
 		"node_modules": true,
 		"_extensions":  true,
@@ -321,7 +321,7 @@ func generateStoreID(storeType string, title *string, content string) string {
 	}
 	slug := storeSlug(slugSource)
 	var encoded strings.Builder
-	encoded.WriteString("weave-store-v1\n")
+	encoded.WriteString("kumonosu-store-v1\n")
 	writeLengthPrefixed(&encoded, storeType)
 	writeLengthPrefixed(&encoded, titleValue)
 	writeLengthPrefixed(&encoded, content)

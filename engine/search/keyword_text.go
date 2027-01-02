@@ -3,7 +3,7 @@ package search
 import (
 	"unicode"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // KeywordMatcher scores keyword strings against one query token without

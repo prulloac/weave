@@ -16,10 +16,10 @@ func TestSchemaV9SourceProvenance(t *testing.T) {
 	}
 	defer store.Close()
 
-	metadata := json.RawMessage(`{"v":1,"uri":"git+https://example.com/team/weave.git","ref_name":"main","commit_sha":"8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c"}`)
+	metadata := json.RawMessage(`{"v":1,"uri":"git+https://example.com/team/kumonosu.git","ref_name":"main","commit_sha":"8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c"}`)
 	if err := store.UpsertSource(context.Background(), SourceRecord{
 		Alias:      "core",
-		Path:       "/cache/weave/sources/core/worktree",
+		Path:       "/cache/kumonosu/sources/core/worktree",
 		Status:     SourceActive,
 		Generation: 1,
 		Provider:   "git",
@@ -37,7 +37,7 @@ func TestSchemaV9SourceProvenance(t *testing.T) {
 	if string(record.Metadata) != string(metadata) {
 		t.Fatalf("metadata = %s", record.Metadata)
 	}
-	found, ok, err := store.SourceByInput(context.Background(), "git+https://example.com/team/weave.git")
+	found, ok, err := store.SourceByInput(context.Background(), "git+https://example.com/team/kumonosu.git")
 	if err != nil || !ok || found.Alias != "core" {
 		t.Fatalf("source by input: ok=%v alias=%q err=%v", ok, found.Alias, err)
 	}

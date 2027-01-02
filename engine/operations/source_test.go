@@ -7,24 +7,24 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func writeSourceProvider(t *testing.T, root string) {
 	t.Helper()
-	path := filepath.Join(root, ".weave", "bin", "weave-git")
+	path := filepath.Join(root, ".kumonosu", "bin", "kumonosu-git")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	body := `#!/bin/sh
 if [ "$1" = "--describe" ]; then
-  printf '{"v":"weave.extension/v1","name":"git","source_providers":["git"],"document_namespaces":["_repo"]}'
+  printf '{"v":"kumonosu.extension/v1","name":"git","source_providers":["git"],"document_namespaces":["_repo"]}'
   exit 0
 fi
 cat >/dev/null
-printf '{"v":"weave.source/v1","type":"source_response","snapshot":{"path":"%s","source_id":"%s","revision":"rev-8f3c","ref":"main","read_only":true},"source_metadata":{"provider":"git","name":"fixture"},"documents":[{"id":"_repo","type":"Repository","content_kind":"blob","title":"Fixture"}],"warnings":[]}' "$TEST_SNAPSHOT" "$TEST_SOURCE_ID"
+printf '{"v":"kumonosu.source/v1","type":"source_response","snapshot":{"path":"%s","source_id":"%s","revision":"rev-8f3c","ref":"main","read_only":true},"source_metadata":{"provider":"git","name":"fixture"},"documents":[{"id":"_repo","type":"Repository","content_kind":"blob","title":"Fixture"}],"warnings":[]}' "$TEST_SNAPSHOT" "$TEST_SOURCE_ID"
 `
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
@@ -55,7 +55,7 @@ func TestResolveSourcesMaterializesGitProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeSourceProvider(t, root)
-	t.Setenv("WEAVE_CACHE_DIR", root)
+	t.Setenv("KUMONOSU_CACHE_DIR", root)
 	t.Setenv("TEST_SNAPSHOT", snapshot)
 	t.Setenv("TEST_SOURCE_ID", extensions.SingleSourceID(root))
 
@@ -138,7 +138,7 @@ func TestResolveWriteSourcesMarksDegraded(t *testing.T) {
 	if err := os.MkdirAll(snapshot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("WEAVE_CACHE_DIR", cache)
+	t.Setenv("KUMONOSU_CACHE_DIR", cache)
 	t.Setenv("TEST_SNAPSHOT", snapshot)
 	t.Setenv("TEST_SOURCE_ID", extensions.WorkspaceSourceID(workspace, "good", good))
 	db := filepath.Join(t.TempDir(), "index.db")

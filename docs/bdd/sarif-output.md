@@ -1,14 +1,14 @@
 # SARIF Audit Output
 
-Behavior scenarios for `weave audit --format sarif`. The contract is
-[SARIF Audit Output](https://github.com/prulloac/weave-docs/blob/main/specs/sarif-output.md).
+Behavior scenarios for `kumonosu audit --format sarif`. The contract is
+[SARIF Audit Output](https://github.com/prulloac/kumonosu-docs/blob/main/specs/sarif-output.md).
 
 ## Scenario: audit findings become SARIF results
 
 - Given a bundle with an error and a warning finding
-- When I run `weave audit <bundle> --format sarif`
+- When I run `kumonosu audit <bundle> --format sarif`
 - Then stdout is one SARIF 2.1.0 log
-- And `tool.driver.name` is `weave`
+- And `tool.driver.name` is `kumonosu`
 - And each finding has its code as `ruleId`
 - And errors map to `level: error`, warnings to `warning` and info to `note`
 
@@ -42,7 +42,7 @@ Executable coverage: `TestSARIFGate`, `TestSARIFFailOnWarning`.
 
 ## Scenario: format and JSON are mutually exclusive
 
-- When I run `weave audit <bundle> --format sarif --json`
+- When I run `kumonosu audit <bundle> --format sarif --json`
 - Then the command exits `2`
 - And the error code is `INVALID_REQUEST`
 
@@ -50,7 +50,7 @@ Executable coverage: `TestSARIFWithJSON`.
 
 ## Scenario: --out writes a complete file
 
-- When I run `weave audit <bundle> --format sarif --out audit.sarif`
+- When I run `kumonosu audit <bundle> --format sarif --out audit.sarif`
 - Then stdout stays empty
 - And the file contains the same log
 - And a failed render leaves no partial file

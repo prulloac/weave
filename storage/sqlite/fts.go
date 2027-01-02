@@ -7,9 +7,9 @@ import (
 	"errors"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/privacy"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // SearchBM25 returns lexical hits for a bundle.

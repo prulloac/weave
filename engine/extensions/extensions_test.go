@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func writeScript(t *testing.T, path, body string) {
@@ -40,12 +40,12 @@ func TestValidName(t *testing.T) {
 
 func TestDiscoverPrecedenceAndOrdering(t *testing.T) {
 	root := t.TempDir()
-	writeScript(t, filepath.Join(root, ".weave", "bin", "weave-bundle"), "cat >/dev/null\n")
+	writeScript(t, filepath.Join(root, ".kumonosu", "bin", "kumonosu-bundle"), "cat >/dev/null\n")
 	pathDir := t.TempDir()
-	writeScript(t, filepath.Join(pathDir, "weave-bundle"), "cat >/dev/null\n")
-	writeScript(t, filepath.Join(pathDir, "weave-alpha"), "cat >/dev/null\n")
-	writeScript(t, filepath.Join(pathDir, "weave-skip"), "cat >/dev/null\n")
-	if err := os.Chmod(filepath.Join(pathDir, "weave-skip"), 0o644); err != nil {
+	writeScript(t, filepath.Join(pathDir, "kumonosu-bundle"), "cat >/dev/null\n")
+	writeScript(t, filepath.Join(pathDir, "kumonosu-alpha"), "cat >/dev/null\n")
+	writeScript(t, filepath.Join(pathDir, "kumonosu-skip"), "cat >/dev/null\n")
+	if err := os.Chmod(filepath.Join(pathDir, "kumonosu-skip"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", pathDir)
@@ -71,9 +71,9 @@ func TestDiscoverPrecedenceAndOrdering(t *testing.T) {
 }
 
 func TestRunnerEnrichment(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "weave-echo")
+	path := filepath.Join(t.TempDir(), "kumonosu-echo")
 	writeScript(t, path, `cat >/dev/null
-printf '%s' '{"v":"weave.cli/v1","inferred_keywords":[" one ","ONE","two","", "`+strings.Repeat("x", 200)+`"],"custom_metadata":{"a":1}}'
+printf '%s' '{"v":"kumonosu.cli/v1","inferred_keywords":[" one ","ONE","two","", "`+strings.Repeat("x", 200)+`"],"custom_metadata":{"a":1}}'
 `)
 	extension := extensions.Extension{Name: "echo", Path: path}
 	response, err := extensions.Runner{}.Enrich(context.Background(), extension, extensions.EnrichmentRequest{
@@ -96,10 +96,10 @@ func TestRunnerFailures(t *testing.T) {
 		"exit":    {"exit 3\n", extensions.ErrFailed},
 		"json":    {"cat >/dev/null\nprintf 'nope'\n", extensions.ErrProtocol},
 		"version": {"cat >/dev/null\nprintf '%s' '{\"v\":\"v2\"}'\n", extensions.ErrProtocol},
-		"timeout": {"cat >/dev/null\nsleep 5\nprintf '%s' '{\"v\":\"weave.cli/v1\"}'\n", extensions.ErrTimeout},
+		"timeout": {"cat >/dev/null\nsleep 5\nprintf '%s' '{\"v\":\"kumonosu.cli/v1\"}'\n", extensions.ErrTimeout},
 	}
 	for name, testCase := range cases {
-		path := filepath.Join(dir, "weave-"+name)
+		path := filepath.Join(dir, "kumonosu-"+name)
 		writeScript(t, path, testCase.body)
 		runner := extensions.Runner{Timeout: time.Second}
 		_, err := runner.Enrich(context.Background(), extensions.Extension{Name: name, Path: path}, extensions.EnrichmentRequest{})
@@ -115,13 +115,13 @@ func TestRunnerRerankValidation(t *testing.T) {
 		body  string
 		valid bool
 	}{
-		"valid":   {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"b","rerank_score":1.4}]}'`, true},
-		"missing": {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4}]}'`, false},
-		"extra":   {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"b","rerank_score":0.2},{"id":"c","rerank_score":0.1}]}'`, false},
-		"dup":     {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"a","rerank_score":0.2}]}'`, false},
+		"valid":   {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"b","rerank_score":1.4}]}'`, true},
+		"missing": {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4}]}'`, false},
+		"extra":   {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"b","rerank_score":0.2},{"id":"c","rerank_score":0.1}]}'`, false},
+		"dup":     {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","rerank_score":0.4},{"id":"a","rerank_score":0.2}]}'`, false},
 	}
 	for name, testCase := range cases {
-		path := filepath.Join(dir, "weave-"+name)
+		path := filepath.Join(dir, "kumonosu-"+name)
 		writeScript(t, path, "cat >/dev/null\n"+testCase.body+"\n")
 		scores, err := extensions.Runner{}.Rerank(context.Background(), extensions.Extension{Name: name, Path: path}, extensions.RerankRequest{
 			Candidates: []extensions.Candidate{{ID: "a"}, {ID: "b"}},

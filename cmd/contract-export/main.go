@@ -8,10 +8,10 @@ import (
 	"os"
 	"path/filepath"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/nav"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/nav"
 )
 
 type manifest struct {

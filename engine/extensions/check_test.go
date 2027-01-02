@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func installCheckExtension(t *testing.T, root, name, manifest, response, prelude string) {
@@ -19,13 +19,13 @@ func installCheckExtension(t *testing.T, root, name, manifest, response, prelude
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script extensions are POSIX only")
 	}
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\n" +
 		prelude + "cat >/dev/null\nprintf '%s' '" + response + "'\n"
-	if err := os.WriteFile(filepath.Join(dir, "weave-"+name), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-"+name), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	trustFixture(t, root, name)
@@ -33,8 +33,8 @@ func installCheckExtension(t *testing.T, root, name, manifest, response, prelude
 
 func trustFixture(t *testing.T, root, name string) {
 	t.Helper()
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := TrustExtension(root, name); err != nil {
 		t.Fatalf("trust %s: %v", name, err)
@@ -145,8 +145,8 @@ func TestCheckPassesDeclaredRoles(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "ok",
-		`{"v":"weave.extension/v1","name":"ok","version":"0.11.0","protocols":["weave.cli/v1"]}`,
-		`{"v":"weave.cli/v1","inferred_keywords":["ok"]}`,
+		`{"v":"kumonosu.extension/v1","name":"ok","version":"0.11.0","protocols":["kumonosu.cli/v1"]}`,
+		`{"v":"kumonosu.cli/v1","inferred_keywords":["ok"]}`,
 		"")
 
 	report, err := Check(context.Background(), root, "ok", time.Second)
@@ -166,8 +166,8 @@ func TestCheckFailsMalformedRoleResponse(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "bad",
-		`{"v":"weave.extension/v1","name":"bad","version":"0.11.0"}`,
-		`{"v":"weave.cli/v1","inferred_keywords":"not-an-array"}`,
+		`{"v":"kumonosu.extension/v1","name":"bad","version":"0.11.0"}`,
+		`{"v":"kumonosu.cli/v1","inferred_keywords":"not-an-array"}`,
 		"")
 
 	report, err := Check(context.Background(), root, "bad", time.Second)
@@ -190,8 +190,8 @@ func TestCheckFailsTimeout(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "slow",
-		`{"v":"weave.extension/v1","name":"slow","version":"0.11.0"}`,
-		`{"v":"weave.cli/v1","inferred_keywords":["slow"]}`,
+		`{"v":"kumonosu.extension/v1","name":"slow","version":"0.11.0"}`,
+		`{"v":"kumonosu.cli/v1","inferred_keywords":["slow"]}`,
 		"sleep 5\n")
 
 	report, err := Check(context.Background(), root, "slow", time.Second)
@@ -210,8 +210,8 @@ func TestCheckRequirementsFailureSkipsRoles(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "invoked")
 	t.Setenv("TEST_CHECK_MARKER", marker)
 	installCheckExtension(t, root, "newer",
-		`{"v":"weave.extension/v1","name":"newer","version":"0.1.0","requires":[{"name":"weave","min_version":"0.12.0"}]}`,
-		`{"v":"weave.cli/v1","inferred_keywords":["newer"]}`,
+		`{"v":"kumonosu.extension/v1","name":"newer","version":"0.1.0","requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`,
+		`{"v":"kumonosu.cli/v1","inferred_keywords":["newer"]}`,
 		"echo invoked >> \"$TEST_CHECK_MARKER\"\n")
 
 	report, err := Check(context.Background(), root, "newer", time.Second)
@@ -234,8 +234,8 @@ func TestCheckDescriptorMinimumBlocksUnversionedProvider(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "git",
-		`{"v":"weave.extension/v1","name":"git","source_providers":["git"]}`,
-		`{"v":"weave.source/v1","type":"source_response"}`,
+		`{"v":"kumonosu.extension/v1","name":"git","source_providers":["git"]}`,
+		`{"v":"kumonosu.source/v1","type":"source_response"}`,
 		"")
 
 	report, err := Check(context.Background(), root, "git", time.Second)
@@ -273,7 +273,7 @@ func installCheckDispatch(t *testing.T, root, name, manifest string, responses m
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script extensions are POSIX only")
 	}
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func installCheckDispatch(t *testing.T, root, name, manifest string, responses m
 		body += "  *" + marker + "*) printf '%s' '" + response + "';;\n"
 	}
 	body += "  *) printf '%s' '{}';;\nesac\n"
-	if err := os.WriteFile(filepath.Join(dir, "weave-"+name), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-"+name), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	trustFixture(t, root, name)
@@ -294,10 +294,10 @@ func TestCheckUsesDeclaredRoles(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckDispatch(t, root, "multi",
-		`{"v":"weave.extension/v1","name":"multi","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["enrichment","rerank"]}`,
+		`{"v":"kumonosu.extension/v1","name":"multi","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["enrichment","rerank"]}`,
 		map[string]string{
-			"enrichment_request": `{"v":"weave.cli/v1","inferred_keywords":["ok"]}`,
-			"rerank_request":     `{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":0.9},{"id":"docs/adr-001.md","rerank_score":0.1}]}`,
+			"enrichment_request": `{"v":"kumonosu.cli/v1","inferred_keywords":["ok"]}`,
+			"rerank_request":     `{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":0.9},{"id":"docs/adr-001.md","rerank_score":0.1}]}`,
 		})
 
 	report, err := Check(context.Background(), root, "multi", time.Second)
@@ -320,9 +320,9 @@ func TestCheckLegacyKeysStillDeclareRoles(t *testing.T) {
 		role     string
 		response string
 	}{
-		{"document", `{"v":"weave.extension/v1","name":"x","version":"0.11.0","protocols":["weave.cli/v1"],"analysis_modes":["document"]}`, "enrichment", `{"v":"weave.cli/v1","inferred_keywords":["ok"]}`},
-		{"project", `{"v":"weave.extension/v1","name":"x","version":"0.11.0","protocols":["weave.cli/v1"],"analysis_modes":["project"]}`, "project", `{"v":"weave.cli/v1","documents":[{"id":"src/main.go","title":"main"}],"relations":[]}`},
-		{"source", `{"v":"weave.extension/v1","name":"x","version":"0.11.0","protocols":["weave.source/v1"],"source_providers":["git"]}`, "source", `{"v":"weave.source/v1","type":"source_response","snapshot":{"path":"/home/user/.cache/weave/sources/git-7f3a/worktree","source_id":"git-7f3a","revision":"8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c"},"documents":[{"id":"_repo"}]}`},
+		{"document", `{"v":"kumonosu.extension/v1","name":"x","version":"0.11.0","protocols":["kumonosu.cli/v1"],"analysis_modes":["document"]}`, "enrichment", `{"v":"kumonosu.cli/v1","inferred_keywords":["ok"]}`},
+		{"project", `{"v":"kumonosu.extension/v1","name":"x","version":"0.11.0","protocols":["kumonosu.cli/v1"],"analysis_modes":["project"]}`, "project", `{"v":"kumonosu.cli/v1","documents":[{"id":"src/main.go","title":"main"}],"relations":[]}`},
+		{"source", `{"v":"kumonosu.extension/v1","name":"x","version":"0.11.0","protocols":["kumonosu.source/v1"],"source_providers":["git"]}`, "source", `{"v":"kumonosu.source/v1","type":"source_response","snapshot":{"path":"/home/user/.cache/kumonosu/sources/git-7f3a/worktree","source_id":"git-7f3a","revision":"8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c"},"documents":[{"id":"_repo"}]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -344,8 +344,8 @@ func TestCheckRolesTakePrecedence(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "score",
-		`{"v":"weave.extension/v1","name":"score","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["scorer"],"analysis_modes":["document"]}`,
-		`{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9},{"id":"docs/adr-001.md","score":0.1}]}`,
+		`{"v":"kumonosu.extension/v1","name":"score","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["scorer"],"analysis_modes":["document"]}`,
+		`{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9},{"id":"docs/adr-001.md","score":0.1}]}`,
 		"")
 
 	report, err := Check(context.Background(), root, "score", time.Second)
@@ -364,8 +364,8 @@ func TestCheckRejectsUnknownRole(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "odd",
-		`{"v":"weave.extension/v1","name":"odd","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["enrichment","telepathy"]}`,
-		`{"v":"weave.cli/v1","inferred_keywords":["ok"]}`,
+		`{"v":"kumonosu.extension/v1","name":"odd","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["enrichment","telepathy"]}`,
+		`{"v":"kumonosu.cli/v1","inferred_keywords":["ok"]}`,
 		"")
 
 	report, err := Check(context.Background(), root, "odd", time.Second)
@@ -388,8 +388,8 @@ func TestCheckRerankRole(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "rerank",
-		`{"v":"weave.extension/v1","name":"rerank","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["rerank"]}`,
-		`{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":0.9},{"id":"docs/adr-001.md","rerank_score":0.1}]}`,
+		`{"v":"kumonosu.extension/v1","name":"rerank","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["rerank"]}`,
+		`{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":0.9},{"id":"docs/adr-001.md","rerank_score":0.1}]}`,
 		"")
 
 	report, err := Check(context.Background(), root, "rerank", time.Second)
@@ -405,8 +405,8 @@ func TestCheckRerankMalformed(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "rerank",
-		`{"v":"weave.extension/v1","name":"rerank","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["rerank"]}`,
-		`{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":"high"}]}`,
+		`{"v":"kumonosu.extension/v1","name":"rerank","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["rerank"]}`,
+		`{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","rerank_score":"high"}]}`,
 		"")
 
 	report, err := Check(context.Background(), root, "rerank", time.Second)
@@ -427,16 +427,16 @@ func TestCheckScorerEmbedderTokenizerRoles(t *testing.T) {
 		role     string
 		response string
 	}{
-		{"scorer", `{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9},{"id":"docs/adr-001.md","score":0.1}]}`},
-		{"embedder", `{"v":"weave.cli/v1","model":"nomic-embed-text","dim":4,"vector":"AACAPwAAAAAAAAAAAAAAAA=="}`},
-		{"tokenizer", `{"v":"weave.cli/v1","type":"tokenizer_response","terms":["token","normal","text"]}`},
+		{"scorer", `{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9},{"id":"docs/adr-001.md","score":0.1}]}`},
+		{"embedder", `{"v":"kumonosu.cli/v1","model":"nomic-embed-text","dim":4,"vector":"AACAPwAAAAAAAAAAAAAAAA=="}`},
+		{"tokenizer", `{"v":"kumonosu.cli/v1","type":"tokenizer_response","terms":["token","normal","text"]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.role, func(t *testing.T) {
 			useCheckCoreVersion(t, "0.11.0")
 			root := t.TempDir()
 			installCheckExtension(t, root, c.role,
-				`{"v":"weave.extension/v1","name":"`+c.role+`","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["`+c.role+`"]}`,
+				`{"v":"kumonosu.extension/v1","name":"`+c.role+`","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["`+c.role+`"]}`,
 				c.response, "")
 			report, err := Check(context.Background(), root, c.role, time.Second)
 			if err != nil {
@@ -458,16 +458,16 @@ func TestCheckRoleValidators(t *testing.T) {
 		role     string
 		response string
 	}{
-		{"scorer missing candidate", "scorer", `{"v":"weave.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9}]}`},
-		{"embedder bad vector", "embedder", `{"v":"weave.cli/v1","model":"nomic-embed-text","dim":4,"vector":"AAAA"}`},
-		{"tokenizer empty term", "tokenizer", `{"v":"weave.cli/v1","type":"tokenizer_response","terms":[""]}`},
+		{"scorer missing candidate", "scorer", `{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"docs/adr-004.md","score":0.9}]}`},
+		{"embedder bad vector", "embedder", `{"v":"kumonosu.cli/v1","model":"nomic-embed-text","dim":4,"vector":"AAAA"}`},
+		{"tokenizer empty term", "tokenizer", `{"v":"kumonosu.cli/v1","type":"tokenizer_response","terms":[""]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			useCheckCoreVersion(t, "0.11.0")
 			root := t.TempDir()
 			installCheckExtension(t, root, c.role,
-				`{"v":"weave.extension/v1","name":"`+c.role+`","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["`+c.role+`"]}`,
+				`{"v":"kumonosu.extension/v1","name":"`+c.role+`","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["`+c.role+`"]}`,
 				c.response, "")
 			report, err := Check(context.Background(), root, c.role, time.Second)
 			if err != nil {
@@ -484,9 +484,9 @@ func TestCheckRoleValidators(t *testing.T) {
 func TestTokenizerIndexExpansionsRejected(t *testing.T) {
 	root := t.TempDir()
 	installCheckExtension(t, root, "tokenizer",
-		`{"v":"weave.extension/v1","name":"tokenizer","version":"0.11.0","protocols":["weave.cli/v1"],"roles":["tokenizer"]}`,
-		`{"v":"weave.cli/v1","type":"tokenizer_response","terms":["token"],"expansions":{"token":["tokenize"]}}`, "")
-	extension := Extension{Name: "tokenizer", Path: filepath.Join(root, ".weave", "bin", "weave-tokenizer")}
+		`{"v":"kumonosu.extension/v1","name":"tokenizer","version":"0.11.0","protocols":["kumonosu.cli/v1"],"roles":["tokenizer"]}`,
+		`{"v":"kumonosu.cli/v1","type":"tokenizer_response","terms":["token"],"expansions":{"token":["tokenize"]}}`, "")
+	extension := Extension{Name: "tokenizer", Path: filepath.Join(root, ".kumonosu", "bin", "kumonosu-tokenizer")}
 	_, err := (Runner{Timeout: time.Second}).Tokenize(context.Background(), extension, TokenizerRequest{Text: "token", Mode: "index"})
 	if !errors.Is(err, ErrProtocol) {
 		t.Fatalf("expected ErrProtocol for index-mode expansions, got %v", err)

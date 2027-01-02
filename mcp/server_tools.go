@@ -3,10 +3,10 @@ package mcp
 func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	tools := []ToolDescriptor{
 		{
-			Name: "weave_search",
+			Name: "kumonosu_search",
 			Description: "Search the persisted snapshot by keyword, fuzzy, hybrid or BM25 ranking. " +
 				"Use when you need to find concepts by text; default mode is hybrid and filters include top_k and source. " +
-				"Do not use to read a known concept (use weave_show), browse metadata without a query (use weave_list), or inspect ranking internals (use weave_explain). " +
+				"Do not use to read a known concept (use kumonosu_show), browse metadata without a query (use kumonosu_list), or inspect ranking internals (use kumonosu_explain). " +
 				"Returns ranked search hits with scores and source annotations. " +
 				"Example: {\"query\":\"graph\",\"mode\":\"hybrid\",\"top_k\":10}",
 			InputSchema: objectSchema(
@@ -19,10 +19,10 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_explain",
+			Name: "kumonosu_explain",
 			Description: "Explain ranking evidence for one search result. " +
 				"Use when you need to debug why a search matched; use only to inspect ranking, score components or mode differences. " +
-				"Do not use for primary discovery (use weave_search) or reading content (use weave_show). " +
+				"Do not use for primary discovery (use kumonosu_search) or reading content (use kumonosu_show). " +
 				"Returns ExplainResult with matched tokens, field scores and rank evidence. " +
 				"Example: {\"query\":\"graph\",\"mode\":\"hybrid\"}",
 			InputSchema: objectSchema(
@@ -36,10 +36,10 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_show",
+			Name: "kumonosu_show",
 			Description: "Read one concept, including metadata, links, backlinks, privacy state and blob URI. " +
 				"Use when you know the concept id and need its body or full metadata. " +
-				"Do not use to search by text (use weave_search), browse many concepts (use weave_list), or traverse graph neighborhoods or paths (use weave_graph). " +
+				"Do not use to search by text (use kumonosu_search), browse many concepts (use kumonosu_list), or traverse graph neighborhoods or paths (use kumonosu_graph). " +
 				"Returns ShowResult for the concept or blob. " +
 				"Example: {\"id\":\"concepts/example\"}",
 			InputSchema: objectSchema(
@@ -53,10 +53,10 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_list",
+			Name: "kumonosu_list",
 			Description: "Browse concepts by metadata filters without a text query. " +
 				"Use when you need a concept inventory filtered by types, tags or status. " +
-				"Do not use to search keywords or text (use weave_search) or read one concept body (use weave_show). " +
+				"Do not use to search keywords or text (use kumonosu_search) or read one concept body (use kumonosu_show). " +
 				"Returns an object with an items array of matching ListResult metadata entries. " +
 				"Example: {\"types\":[\"Concept\"],\"limit\":20}",
 			InputSchema: objectSchema(
@@ -78,11 +78,11 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			),
 		},
 		{
-			Name: "weave_graph",
+			Name: "kumonosu_graph",
 			Description: "Navigate the knowledge graph with operation neighbors (default), path or backlinks. " +
 				"Use when you need a bounded neighborhood (neighbors with id, optional depth 0-5, direction out|in|both and relations), " +
 				"a shortest route (path with from and to), or incoming references (backlinks with id). " +
-				"Do not use to search text (use weave_search) or read concept bodies (use weave_show). " +
+				"Do not use to search text (use kumonosu_search) or read concept bodies (use kumonosu_show). " +
 				"Returns RelateResult for neighbors, PathResult for path, and BacklinksResult for backlinks. " +
 				"Examples: {\"operation\":\"neighbors\",\"id\":\"concepts/example\",\"depth\":2,\"direction\":\"both\"}; " +
 				"{\"operation\":\"path\",\"from\":\"concepts/a\",\"to\":\"tables/b\"}; " +
@@ -90,10 +90,10 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 			InputSchema: graphSchema(),
 		},
 		{
-			Name: "weave_audit",
+			Name: "kumonosu_audit",
 			Description: "Audit bundle conformance, links, schema and graph quality. " +
 				"Use when you need validation findings, broken links or quality summaries for the served bundle or workspace. " +
-				"Do not use to search content (use weave_search) or inspect graph relationships (use weave_graph). " +
+				"Do not use to search content (use kumonosu_search) or inspect graph relationships (use kumonosu_graph). " +
 				"Returns AuditReport with summary counts and findings. " +
 				"Example: {\"fail_on\":\"warning\"}",
 			InputSchema: objectSchema(
@@ -115,12 +115,12 @@ func toolDescriptors(writeEnabled bool) []ToolDescriptor {
 	}
 	if writeEnabled {
 		tools = append(tools, ToolDescriptor{
-			Name: "weave_store",
+			Name: "kumonosu_store",
 			Description: "Store a Markdown knowledge document inline in the persistent SQLite database. " +
 				"Enabled by default on single-bundle servers; start the server with --read-only to disable. " +
 				"Writes affect only inline SQLite documents and never modify Markdown files. " +
 				"Use when you need to create or update inline knowledge from an agent. " +
-				"Do not use to edit source Markdown files, or to read existing content (use weave_search or weave_show). " +
+				"Do not use to edit source Markdown files, or to read existing content (use kumonosu_search or kumonosu_show). " +
 				"Returns StoreResult with id, path, origin, created/updated flags and content hash. " +
 				"Links and backlinks are indexed from standard Markdown links in content ([label](target.md), not [[wikilinks]]), frontmatter.related ID arrays, or the optional links ID array (merged into frontmatter.related). " +
 				"Example: {\"type\":\"note\",\"keywords\":[\"alpha\"],\"content\":\"# Note\\n\\nSee [Beta](beta.md).\",\"links\":[\"gamma\"]}",

@@ -8,8 +8,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/prulloac/weave/engine/compression"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	"github.com/prulloac/kumonosu/engine/compression"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const schemaV6 = `

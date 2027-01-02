@@ -16,12 +16,12 @@ generated:
 # Behavior Scenarios: Generic Extension Output Boundary
 
 Specification:
-[extension-output-boundary.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-output-boundary.md)
+[extension-output-boundary.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-output-boundary.md)
 
 Architecture decision:
-[extension-owned documents and opaque options](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0012-extension-owned-documents-and-opaque-options.md)
+[extension-owned documents and opaque options](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/adr/0012-extension-owned-documents-and-opaque-options.md)
 
-**Go tests:** `cmd/weave/extension_boundary_bdd_test.go`,
+**Go tests:** `cmd/kumonosu/extension_boundary_bdd_test.go`,
 `engine/operations/source_boundary_test.go`, `storage/sqlite/schema_v10_test.go`,
 `mcp/workspace_test.go`, and the extension repositories' conformance tests.
 
@@ -130,7 +130,7 @@ Executable coverage: `TestGenericProviderDescriptors`, `TestProviderOptionsFromF
 ### Scenario: Source metadata is generic
 
 - **Given** a source provider returning `source_metadata`
-- **When** I run `weave source list --json`
+- **When** I run `kumonosu source list --json`
 - **Then** the registry exposes the provider and metadata map
 - **And** git host, owner and URL values are ordinary metadata keys
 
@@ -139,7 +139,7 @@ Executable coverage: `TestGenericSourceMetadata`, `TestResolvedWorkspaceSourcesU
 ### Scenario: MCP exposes generic provenance
 
 - **Given** a workspace source with generic source metadata
-- **When** an MCP client reads `weave://workspace/sources`
+- **When** an MCP client reads `kumonosu://workspace/sources`
 - **Then** it receives the provider and metadata
 - **And** MCP does not require git-specific fields
 
@@ -212,7 +212,7 @@ Executable coverage: `TestMergeArtifactRecordsRejectsDuplicatePaths`, `TestValid
 ### Scenario: The supported extension floor is explicit
 
 - **Given** a core release with the generic boundary
-- **When** the operator uses a descriptor-capable `weave-git` or `weave-code`
+- **When** the operator uses a descriptor-capable `kumonosu-git` or `kumonosu-code`
 - **Then** ingestion and export succeed
 - **And** older extension releases must be upgraded before use
 - **And** the release notes state the minimum extension versions

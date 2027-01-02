@@ -40,19 +40,19 @@ func defaultCacheDir() string {
 	if runtime.GOOS != "windows" && runtime.GOOS != "darwin" {
 		if dir := os.Getenv("XDG_CACHE_HOME"); dir != "" && !filepath.IsAbs(dir) {
 			if home, err := os.UserHomeDir(); err == nil {
-				return filepath.Join(home, ".cache", "weave", "okf")
+				return filepath.Join(home, ".cache", "kumonosu", "okf")
 			}
 		}
 	}
 	if dir, err := os.UserCacheDir(); err == nil && dir != "" {
-		return filepath.Join(dir, "weave", "okf")
+		return filepath.Join(dir, "kumonosu", "okf")
 	}
-	return filepath.Join(os.TempDir(), "weave-okf-cache")
+	return filepath.Join(os.TempDir(), "kumonosu-okf-cache")
 }
 
 func openParseCache(root, directory string) (*parseCache, error) {
 	if directory == "" {
-		directory = os.Getenv("WEAVE_CACHE_DIR")
+		directory = os.Getenv("KUMONOSU_CACHE_DIR")
 	}
 	if directory == "" {
 		directory = defaultCacheDir()

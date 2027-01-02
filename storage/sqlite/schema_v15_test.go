@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func bundleGeneration(t *testing.T, db *sql.DB, root string) int64 {

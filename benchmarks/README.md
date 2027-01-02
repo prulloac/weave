@@ -1,4 +1,4 @@
-# Weave Benchmarks
+# Kumonosu Benchmarks
 
 Deterministic corpus, package benchmarks and the end-to-end `cmd/bench` harness.
 
@@ -26,9 +26,9 @@ Profiles: `100`, `1k`, `10k`, `dirty-10k`. Generated bundles are gitignored; the
 ## Harness
 
 ```sh
-go build -o /tmp/weave ./cmd/weave
+go build -o /tmp/kumonosu ./cmd/kumonosu
 go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all \
-  -samples 1 -weave /tmp/weave -baseline= -json
+  -samples 1 -kumonosu /tmp/kumonosu -baseline= -json
 ```
 
 Scenarios: `parse`, `ingest`, `sync`, `search`, `explain`, `audit`, `export`, `space`.
@@ -49,5 +49,5 @@ together; `ingest` also prepares the sync scenarios.
 
 ## Reports
 
-[Performance baseline](https://github.com/prulloac/weave-docs/blob/main/architecture/performance.md) records the current numbers, budgets
+[Performance baseline](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/performance.md) records the current numbers, budgets
 and findings for O4/O5.

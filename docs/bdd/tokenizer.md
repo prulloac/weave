@@ -1,7 +1,7 @@
 # Pluggable Tokenizer
 
 Behavior scenarios for the opt-in tokenizer role. The contract is
-[Pluggable Tokenizer Role](https://github.com/prulloac/weave-docs/blob/main/specs/tokenizer.md).
+[Pluggable Tokenizer Role](https://github.com/prulloac/kumonosu-docs/blob/main/specs/tokenizer.md).
 
 ## Scenario: the default tokenizer is unchanged
 
@@ -35,7 +35,7 @@ Executable coverage: `TestTokenizerExpansion`.
 - Given an index built with tokenizer `a`
 - When I search with tokenizer `b`
 - Then the command exits `1` with `TOKENIZER_CHANGED`
-- When I run `weave rebuild --tokenizer b`
+- When I run `kumonosu rebuild --tokenizer b`
 - Then the rebuild succeeds and the index records `b`
 
 Executable coverage: `TestTokenizerChanged`.
@@ -52,7 +52,7 @@ Executable coverage: `TestTokenizerUsesRecorded`.
 ## Scenario: sync uses or records the tokenizer
 
 - Given an index built with `--tokenizer stem`
-- When files change and I run `weave sync --tokenizer stem`
+- When files change and I run `kumonosu sync --tokenizer stem`
 - Then new documents are indexed with the tokenizer terms
 - And a later sync without `--tokenizer` keeps the recorded tokenizer
 - And the recorded identity remains `stem`
@@ -88,7 +88,7 @@ Executable coverage: `TestTokenizerProtocol`, `TestTokenizerTimeout`.
 ## Scenario: removed `--no-db` is rejected
 
 - Given a tokenizer would be selected for search
-- When I run `weave search --no-db --tokenizer <name>`
+- When I run `kumonosu search --no-db --tokenizer <name>`
 - Then the command exits `2`
 - And the error reports `INVALID_REQUEST`
 - And the message says `--no-db was removed` and names SQLite

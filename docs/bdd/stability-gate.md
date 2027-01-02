@@ -12,9 +12,9 @@ status: stable
 
 # Behavior Scenarios: 1.0 Stability Gate
 
-Specification: [stability-gate.md](https://github.com/prulloac/weave-docs/blob/main/specs/stability-gate.md)
+Specification: [stability-gate.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/stability-gate.md)
 
-Go tests: `cmd/weave/stability_gate_bdd_test.go`
+Go tests: `cmd/kumonosu/stability_gate_bdd_test.go`
 
 The gate uses one configurable window start (default `2026-11-25`) and compares calendar dates
 portably without GNU-only `date` flags. `STABILITY_TODAY` overrides the evaluation date in tests.

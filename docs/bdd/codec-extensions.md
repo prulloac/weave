@@ -1,12 +1,12 @@
 # BDD: Codec Extensions
 
-Human-readable behavior cases for `weave-codec-<name>` discovery, manifests and raw-byte compression.
+Human-readable behavior cases for `kumonosu-codec-<name>` discovery, manifests and raw-byte compression.
 
-**Spec reference:** [codec-extensions.md](https://github.com/prulloac/weave-docs/blob/main/specs/codec-extensions.md)
-**Go tests:** `cmd/weave/codecs_bdd_test.go`, `engine/codecs/codecs_test.go`, `engine/codecs/check_test.go`, `storage/sqlite/schema_v7_test.go`
+**Spec reference:** [codec-extensions.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/codec-extensions.md)
+**Go tests:** `cmd/kumonosu/codecs_bdd_test.go`, `engine/codecs/codecs_test.go`, `engine/codecs/check_test.go`, `storage/sqlite/schema_v7_test.go`
 
 Core ships `none` and `zstd`. Any other codec is an extension. Codec extensions use raw stdin/stdout,
-not `weave.cli/v1` JSON.
+not `kumonosu.cli/v1` JSON.
 
 ---
 
@@ -15,15 +15,15 @@ not `weave.cli/v1` JSON.
 ### Scenario: Built-ins and extensions are listed
 
 - **Given** a bundle-local codec and a PATH codec
-- **When** I run `weave codecs list --json`
+- **When** I run `kumonosu codecs list --json`
 - **Then** `none` and `zstd` appear as built-ins
 - **And** both extensions appear with their source and path
 - **And** entries are sorted deterministically
 
 ### Scenario: Machine-readable manifest
 
-- **When** I run `weave-codec-<name> --describe --json`
-- **Then** it returns `weave.extension/v1`
+- **When** I run `kumonosu-codec-<name> --describe --json`
+- **Then** it returns `kumonosu.extension/v1`
 - **And** it names the codec and its directions
 - **And** the name matches the binary suffix
 
@@ -45,7 +45,7 @@ not `weave.cli/v1` JSON.
 - **Then** the extension receives raw bytes on stdin
 - **And** returns only codec bytes on stdout
 - **And** the stored row records the codec name
-- **When** I run `weave show --out`
+- **When** I run `kumonosu show --out`
 - **Then** the extension decompresses the row
 - **And** the output matches the source bytes
 
@@ -79,7 +79,7 @@ not `weave.cli/v1` JSON.
 
 ### Scenario: Explicit missing codec fails before write
 
-- **Given** no `weave-codec-<name>` on disk
+- **Given** no `kumonosu-codec-<name>` on disk
 - **When** I ingest a binary blob with `--codec <name>`
 - **Then** the command exits `2`
 - **And** the error code is `CODEC_NOT_FOUND`
@@ -88,14 +88,14 @@ not `weave.cli/v1` JSON.
 ### Scenario: Missing stored codec fails reads
 
 - **Given** a `body_compressed` row whose codec extension is not installed
-- **When** I run `weave show --out`
+- **When** I run `kumonosu show --out`
 - **Then** the command fails with `CODEC_UNAVAILABLE`
 - **And** no empty or partial bytes are returned
 
 ### Scenario: Custom codec decompression failure fails reads
 
 - **Given** a `body_compressed` row whose custom codec rejects the stored bytes
-- **When** I run `weave show --out`
+- **When** I run `kumonosu show --out`
 - **Then** the command fails with `BODY_DECODE_FAILED`
 - **And** no empty or partial bytes are returned
 
@@ -104,7 +104,7 @@ Executable coverage: `TestMissingStoredCodecFailsRead`, `TestCustomCodecDecodeFa
 
 ### Scenario: LZ4 is an extension
 
-- **Given** `weave-codec-lz4` is not installed
+- **Given** `kumonosu-codec-lz4` is not installed
 - **When** I run `--codec lz4`
 - **Then** the command fails with `CODEC_NOT_FOUND`
 - **Given** the extension is installed

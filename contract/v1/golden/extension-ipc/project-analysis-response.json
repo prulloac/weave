@@ -1,5 +1,5 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"documents": [
 		{
 			"id": "src/main.go",

@@ -1,4 +1,4 @@
-// Package sqlite implements Weave's persistent bundle storage.
+// Package sqlite implements Kumonosu's persistent bundle storage.
 package sqlite
 
 import (
@@ -15,8 +15,8 @@ import (
 	_ "modernc.org/sqlite"
 	_ "modernc.org/sqlite/vec"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/privacy"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 var (
@@ -81,13 +81,22 @@ type SyncOptions struct {
 	ValidateBundle func(*contractv1.Bundle, bool) error
 }
 
-// DefaultPath returns the default user database path.
+// DefaultPath returns the default user database path, falling back to the legacy
+// ~/.weave/index.db path if it exists and ~/.kumonosu/index.db does not.
 func DefaultPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".weave", "index.db"), nil
+	primary := filepath.Join(home, ".kumonosu", "index.db")
+	if _, err := os.Stat(primary); err == nil {
+		return primary, nil
+	}
+	legacy := filepath.Join(home, ".weave", "index.db")
+	if _, err := os.Stat(legacy); err == nil {
+		return legacy, nil
+	}
+	return primary, nil
 }
 
 // ExpandPath expands a leading ~ to the user home directory.

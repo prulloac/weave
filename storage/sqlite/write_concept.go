@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/privacy"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 func insertConcept(ctx context.Context, tx *sql.Tx, root string, item preparedConcept, now int64, timeout time.Duration) error {

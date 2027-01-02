@@ -1,6 +1,6 @@
-# Contributing to Weave
+# Contributing to Kumonosu
 
-Weave is a Go engine and CLI for local-first related-document search over OKF bundles, with optional
+Kumonosu is a Go engine and CLI for local-first related-document search over OKF bundles, with optional
 SQLite persistence, privacy directives, subprocess extensions and an MCP server. There is no browser
 UI.
 
@@ -14,10 +14,10 @@ UI.
 ## Getting Started
 
 ```sh
-git clone https://github.com/prulloac/weave.git
-cd weave
-go build -o weave ./cmd/weave
-./weave --help
+git clone https://github.com/prulloac/kumonosu.git
+cd kumonosu
+go build -o kumonosu ./cmd/kumonosu
+./kumonosu --help
 ```
 
 ## Development Pipeline
@@ -26,12 +26,12 @@ We follow a strict **SDD → BDD → TDD** pipeline. Never write implementation 
 never write tests before the specification.
 
 Specs, ADRs, architecture, roadmap and backlog live in the sibling
-[`weave-docs`](https://github.com/prulloac/weave-docs) repository; BDD scenarios and end-user docs
+[`kumonosu-docs`](https://github.com/prulloac/kumonosu-docs) repository; BDD scenarios and end-user docs
 stay in this repository.
 
 ### Phase 1: Specification (SDD)
 
-1. Write a markdown spec in the `weave-docs` repository at `specs/<feature-name>.md`.
+1. Write a markdown spec in the `kumonosu-docs` repository at `specs/<feature-name>.md`.
 2. Get the spec approved before proceeding.
 
 ### Phase 2: Behavior Testing (BDD)
@@ -48,11 +48,11 @@ stay in this repository.
 
 ### Working across the two repositories
 
-- Spec, ADR, architecture, roadmap and backlog changes go in `weave-docs`.
+- Spec, ADR, architecture, roadmap and backlog changes go in `kumonosu-docs`.
 - BDD scenarios, implementation and unit tests go in this repository after the spec is approved.
 - A feature may span commits in both repositories. PRs are optional; when used, link the spec from
   the code PR and link the code PR from the docs PR.
-- In `weave-docs`, run `python3 scripts/check-links.py` and
+- In `kumonosu-docs`, run `python3 scripts/check-links.py` and
   `npx --yes markdownlint-cli2 "**/*.md"`.
 - In this repository, run `go run ./cmd/docs-lint` and `./scripts/verify.sh`.
 
@@ -63,20 +63,20 @@ stay in this repository.
 | `go test ./...` | Unit, contract, conformance and CLI tests |
 | `go test -race ./...` | Race suite |
 | `go vet ./...` | Static checks |
-| `go test ./cmd/weave -run '^TestSmoke$'` | Built-binary end-to-end smoke suite |
+| `go test ./cmd/kumonosu -run '^TestSmoke$'` | Built-binary end-to-end smoke suite |
 | `go test ./engine/okf -run '^$' -fuzz FuzzExtractFrontmatter -fuzztime=5s` | Parser fuzzing |
-| `go build ./cmd/weave` | Build the CLI |
+| `go build ./cmd/kumonosu` | Build the CLI |
 | `go run ./cmd/contract-export` | Regenerate golden output |
 | `go test ./engine/search -run TestCalibration -v` | Ranking calibration |
 | `go run ./cmd/docs-lint` | Documentation links and cross-reference gate for this repo |
 | `./scripts/verify.sh` | Full local gate used by CI and release |
 
-Documentation rules are in the [documentation style guide](https://github.com/prulloac/weave-docs/blob/main/STYLE.md).
+Documentation rules are in the [documentation style guide](https://github.com/prulloac/kumonosu-docs/blob/main/STYLE.md).
 
 ## Reporting Issues
 
-Only [`prulloac/weave`](https://github.com/prulloac/weave/issues/new/choose) accepts issues. The
-other repositories (`weave-ai`, `weave-codec-lz4`, `weave-image`, `weave-skills`, `weave-docs`)
+Only [`prulloac/kumonosu`](https://github.com/prulloac/kumonosu/issues/new/choose) accepts issues. The
+other repositories (`kumonosu-ai`, `kumonosu-codec-lz4`, `kumonosu-image`, `kumonosu-skills`, `kumonosu-docs`)
 disable issues and point here.
 
 Supported:
@@ -86,7 +86,7 @@ Supported:
 - **Documentation defects** with the file and a suggested correction.
 - **Packaging or install defects** for archives, installers, checksums or version floors.
 - **Security defects** only through
-  [private vulnerability reporting](https://github.com/prulloac/weave/security/advisories/new).
+  [private vulnerability reporting](https://github.com/prulloac/kumonosu/security/advisories/new).
 
 Not supported as issues: usage questions, feature requests, third-party extension bugs and reports
 without a reproducible command.
@@ -94,14 +94,14 @@ without a reproducible command.
 Triage targets: acknowledge within 3 business days, reproduce within 7 days, confirm or close within
 14 days. Confirmed defects get `confirmed-defect`; a fix on `main` restarts the 30-day 1.0 stability
 window. The full policy is the
-[1.0 Stability Gate and Issue Policy](https://github.com/prulloac/weave-docs/blob/main/specs/stability-gate.md).
+[1.0 Stability Gate and Issue Policy](https://github.com/prulloac/kumonosu-docs/blob/main/specs/stability-gate.md).
 
 ## Code Style
 
 - `gofmt` and `goimports` formatting; tabs.
 - Conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `perf:`, `build:`.
 - Keep packages one-directional: `contract` → `okf`/`graph` → `search`/`nav` → `operations` →
-  `cmd/weave`.
+  `cmd/kumonosu`.
 - Do not reintroduce UI, HTTP, Astro, Preact or Playwright dependencies.
 
 ## Tests and Calibration
@@ -110,7 +110,7 @@ window. The full policy is the
 - Conformance: `engine/conformance_test.go`.
 - Calibration: `engine/search/testdata/calibration.json` and
   `engine/search/calibration_test.go`.
-- CLI process tests: `cmd/weave/main_test.go`.
+- CLI process tests: `cmd/kumonosu/main_test.go`.
 
 Ranking changes must include a calibration diff. Never lower the baseline to make a failing test
 pass without an explicit review.
@@ -120,6 +120,6 @@ pass without an explicit review.
 Pull requests are optional; direct commits to `main` are acceptable. When using PRs:
 
 - Keep changes atomic.
-- Update the relevant docs and the `weave-docs` backlog (`weave-docs/backlog.md`).
+- Update the relevant docs and the `kumonosu-docs` backlog (`kumonosu-docs/backlog.md`).
 - Run `./scripts/verify.sh` before pushing.
 - Stacked PRs are available for multi-phase work but not required.

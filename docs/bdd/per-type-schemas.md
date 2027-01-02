@@ -1,12 +1,12 @@
 # Per-Type Frontmatter Schemas
 
-Behavior scenarios for `.weave/types/<type>.schema.json`. The contract is
-[Per-Type Frontmatter Schemas](https://github.com/prulloac/weave-docs/blob/main/specs/per-type-schemas.md)
-and the [per-type schema decision](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0020-per-type-frontmatter-schemas.md).
+Behavior scenarios for `.kumonosu/types/<type>.schema.json`. The contract is
+[Per-Type Frontmatter Schemas](https://github.com/prulloac/kumonosu-docs/blob/main/specs/per-type-schemas.md)
+and the [per-type schema decision](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/adr/0020-per-type-frontmatter-schemas.md).
 
 ## Scenario: a bundle without schemas is unchanged
 
-- Given a bundle with no `.weave/types` directory
+- Given a bundle with no `.kumonosu/types` directory
 - When I ingest it
 - Then the command behaves exactly as before
 - And output is byte-identical to the previous run
@@ -15,7 +15,7 @@ Executable coverage: `TestNoTypeSchemasUnchanged`.
 
 ## Scenario: a valid document passes its type schema
 
-- Given `.weave/types/adr.schema.json` requires a `status` field
+- Given `.kumonosu/types/adr.schema.json` requires a `status` field
 - And a document of type `adr` has `status: accepted`
 - When I ingest the bundle
 - Then the document is indexed
@@ -64,7 +64,7 @@ Executable coverage: `TestTypeSchemaAdditionalProperties`.
 
 ## Scenario: local references work, remote references do not
 
-- Given two schema files under `.weave/types` with a local `$ref`
+- Given two schema files under `.kumonosu/types` with a local `$ref`
 - Then the bundle loads
 - Given a schema with an `https://` `$ref`
 - Then the command exits `1` with `TYPE_SCHEMA_UNSUPPORTED`
@@ -92,7 +92,7 @@ Executable coverage: `TestTypeSchemaBaseProfile`.
 ## Scenario: audit reports the same violations
 
 - Given an invalid document under a type schema
-- When I run `weave audit`
+- When I run `kumonosu audit`
 - Then the finding uses `TYPE_SCHEMA_INVALID`
 - And `--fail-on` and exit codes are unchanged
 - Given an unsupported schema reference
@@ -104,10 +104,10 @@ Executable coverage: `TestTypeSchemaAuditParity`, `TestTypeSchemaAuditGate`,
 ## Scenario: sync validates freshly parsed documents
 
 - Given an indexed valid document and a type schema
-- When the source becomes invalid and I run `weave sync --strict`
+- When the source becomes invalid and I run `kumonosu sync --strict`
 - Then the command exits `1` with `TYPE_SCHEMA_INVALID`
 - And the stored valid document is unchanged
-- When I run `weave sync --permissive`
+- When I run `kumonosu sync --permissive`
 - Then the invalid update is indexed with one warning naming the document
 
 Executable coverage: `TestTypeSchemaSyncValidatesFreshDocuments`, `TestTypeSchemaSyncPermissiveWarns`.
@@ -115,7 +115,7 @@ Executable coverage: `TestTypeSchemaSyncValidatesFreshDocuments`, `TestTypeSchem
 ## Scenario: rebuild and dry-run validate before writing
 
 - Given an indexed valid document and a type schema
-- When the source becomes invalid and I run `weave rebuild --strict`
+- When the source becomes invalid and I run `kumonosu rebuild --strict`
 - Then the command exits `1` with `TYPE_SCHEMA_INVALID`
 - And the stored valid document is unchanged
 - When I run ingest or sync with `--dry-run --strict`

@@ -1,7 +1,7 @@
 # Enrichment Caching
 
 Behavior scenarios for reusing stored enrichment when nothing that affects it changed. The contract is
-[Enrichment Caching](https://github.com/prulloac/weave-docs/blob/main/specs/enrichment-caching.md).
+[Enrichment Caching](https://github.com/prulloac/kumonosu-docs/blob/main/specs/enrichment-caching.md).
 
 ## Scenario: unchanged documents reuse the stored enrichment
 
@@ -50,7 +50,7 @@ Executable coverage: `TestEnrichmentCacheFailure`.
 
 ## Scenario: --force requires an enricher
 
-- When I run `weave ingest <bundle> --force` without `--with-enricher`
+- When I run `kumonosu ingest <bundle> --force` without `--with-enricher`
 - Then the command exits `2`
 - And the error code is `INVALID_REQUEST`
 
@@ -59,7 +59,7 @@ Executable coverage: `TestEnrichmentCacheForceRequiresEnricher`.
 ## Scenario: sync reuses unchanged documents and enriches changed ones
 
 - Given a synced bundle with cached enrichments
-- When one document changes and I run `weave sync`
+- When one document changes and I run `kumonosu sync`
 - Then only the changed document is enriched
 - And unchanged documents reuse their stored enrichment
 

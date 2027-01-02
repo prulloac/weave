@@ -52,7 +52,7 @@ func TestRegistry(t *testing.T) {
 	seen := map[string]bool{}
 	ids := constantIDs(t)
 	for _, entry := range value.Entries {
-		if !strings.HasPrefix(entry.ID, "WEAVE-B-") {
+		if !strings.HasPrefix(entry.ID, "KUMONOSU-B-") {
 			t.Errorf("invalid ID %q", entry.ID)
 		}
 		if seen[entry.ID] {

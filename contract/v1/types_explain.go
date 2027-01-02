@@ -65,7 +65,7 @@ type ExplainLexical struct {
 	Tokens        []ExplainLexicalToken `json:"tokens"`
 }
 
-// ExplainResult is the result of `weave explain`.
+// ExplainResult is the result of `kumonosu explain`.
 type ExplainResult struct {
 	Query   string          `json:"query"`
 	Mode    SearchMode      `json:"mode"`
@@ -91,7 +91,7 @@ type ExplainScorer struct {
 	FinalScore  float64 `json:"final_score"`
 }
 
-// IngestReport is the result of `weave ingest` or `weave rebuild`.
+// IngestReport is the result of `kumonosu ingest` or `kumonosu rebuild`.
 type IngestReport struct {
 	DB        string         `json:"db"`
 	Bundle    string         `json:"bundle"`
@@ -105,7 +105,7 @@ type IngestReport struct {
 	Sources   []SourceReport `json:"sources,omitempty"`
 }
 
-// SyncReport is the result of `weave sync`.
+// SyncReport is the result of `kumonosu sync`.
 type SyncReport struct {
 	DB        string         `json:"db"`
 	Bundle    string         `json:"bundle"`
@@ -128,7 +128,7 @@ type MoveRewrite struct {
 	References int    `json:"references"`
 }
 
-// MoveResult is the result of `weave mv`.
+// MoveResult is the result of `kumonosu mv`.
 type MoveResult struct {
 	From      string        `json:"from"`
 	To        string        `json:"to"`
@@ -143,14 +143,14 @@ type OperationDescriptor struct {
 	Result string        `json:"result"`
 }
 
-// ExtensionInfo is one discovered weave-<name> binary.
+// ExtensionInfo is one discovered kumonosu-<name> binary.
 type ExtensionInfo struct {
 	Name   string `json:"name"`
 	Path   string `json:"path"`
 	Source string `json:"source"`
 }
 
-// ExtensionList is the result of `weave extensions list`.
+// ExtensionList is the result of `kumonosu extensions list`.
 type ExtensionList struct {
 	Extensions  []ExtensionInfo `json:"extensions"`
 	SearchPaths []string        `json:"search_paths,omitempty"`
@@ -172,7 +172,7 @@ type ExtensionCheckResult struct {
 	Message string               `json:"message,omitempty"`
 }
 
-// ExtensionCheckReport is the result of `weave extensions check`.
+// ExtensionCheckReport is the result of `kumonosu extensions check`.
 type ExtensionCheckReport struct {
 	V         string                 `json:"v"`
 	Extension string                 `json:"extension"`
@@ -180,7 +180,7 @@ type ExtensionCheckReport struct {
 	Checks    []ExtensionCheckResult `json:"checks"`
 }
 
-// ContractInfo is returned by `weave contract --json`.
+// ContractInfo is returned by `kumonosu contract --json`.
 type ContractInfo struct {
 	Contract      string                `json:"contract"`
 	CLI           string                `json:"cli"`
@@ -189,7 +189,7 @@ type ContractInfo struct {
 	Errors        []ErrorCode           `json:"errors"`
 }
 
-// VersionInfo is returned by `weave version --json`.
+// VersionInfo is returned by `kumonosu version --json`.
 type VersionInfo struct {
 	BinaryVersion string `json:"binary_version"`
 	Contract      string `json:"contract"`
@@ -204,14 +204,14 @@ type ConfigEntry struct {
 	Origin string `json:"origin,omitempty"`
 }
 
-// ConfigShow is the typed result of `weave config show --json`.
+// ConfigShow is the typed result of `kumonosu config show --json`.
 type ConfigShow struct {
 	ConfigPath string        `json:"config_path"`
 	Exists     bool          `json:"exists"`
 	Entries    []ConfigEntry `json:"entries"`
 }
 
-// ConfigGet is the typed result of `weave config get <key> --json`.
+// ConfigGet is the typed result of `kumonosu config get <key> --json`.
 type ConfigGet struct {
 	Key    string `json:"key"`
 	Value  any    `json:"value"`
@@ -219,20 +219,20 @@ type ConfigGet struct {
 	Origin string `json:"origin,omitempty"`
 }
 
-// ConfigPath is the typed result of `weave config path --json`.
+// ConfigPath is the typed result of `kumonosu config path --json`.
 type ConfigPath struct {
 	Path   string `json:"path"`
 	Exists bool   `json:"exists"`
 }
 
-// ConfigInit is the typed result of `weave config init --json`.
+// ConfigInit is the typed result of `kumonosu config init --json`.
 type ConfigInit struct {
 	Path        string `json:"path"`
 	Created     bool   `json:"created"`
 	NextCommand string `json:"next_command,omitempty"`
 }
 
-// ConfigPaths is the typed result of `weave config paths --json`.
+// ConfigPaths is the typed result of `kumonosu config paths --json`.
 type ConfigPaths struct {
 	Config     string   `json:"config"`
 	Database   string   `json:"database"`
@@ -241,7 +241,7 @@ type ConfigPaths struct {
 	Extensions []string `json:"extensions"`
 }
 
-// WatchEvent is one JSONL event emitted by `weave sync --watch --events --json`.
+// WatchEvent is one JSONL event emitted by `kumonosu sync --watch --events --json`.
 type WatchEvent struct {
 	Event   string `json:"event"`
 	At      string `json:"at"`

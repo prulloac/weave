@@ -1,5 +1,5 @@
 {
-	"schema": "weave.bench/v1",
+	"schema": "kumonosu.bench/v1",
 	"commit": "40c09c6d3ce3358a6c60735e0b79ccdc5a4b33ff",
 	"go": "go1.27.5",
 	"runner": "linux/amd64",
@@ -13,7 +13,7 @@
 	},
 	"results": [
 		{
-			"id": "WEAVE-B-OKF-PARSE-10K",
+			"id": "KUMONOSU-B-OKF-PARSE-10K",
 			"unit": "s",
 			"aggregate": "p95",
 			"value": 0.546587211,
@@ -26,7 +26,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-OKF-PARSE-10K-COLD",
+			"id": "KUMONOSU-B-OKF-PARSE-10K-COLD",
 			"unit": "s",
 			"aggregate": "p95",
 			"value": 0.546587211,
@@ -39,7 +39,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-OKF-PARSE-10K-WARM",
+			"id": "KUMONOSU-B-OKF-PARSE-10K-WARM",
 			"unit": "s",
 			"aggregate": "p95",
 			"value": 0.241900617,
@@ -51,7 +51,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-STORE-INGEST-10K",
+			"id": "KUMONOSU-B-STORE-INGEST-10K",
 			"unit": "s",
 			"aggregate": "p50",
 			"value": 3.933219783,
@@ -63,7 +63,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-STORE-LOAD-10K",
+			"id": "KUMONOSU-B-STORE-LOAD-10K",
 			"unit": "ms",
 			"aggregate": "p50",
 			"value": 201.8,
@@ -75,7 +75,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-STORE-BM25-10K",
+			"id": "KUMONOSU-B-STORE-BM25-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 54.537,
@@ -114,7 +114,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-STORE-EXPLAIN-10K",
+			"id": "KUMONOSU-B-STORE-EXPLAIN-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 59.488,
@@ -153,7 +153,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-STORE-SYNC-10K-NONE",
+			"id": "KUMONOSU-B-STORE-SYNC-10K-NONE",
 			"unit": "s",
 			"aggregate": "p50",
 			"value": 0.168296169,
@@ -164,7 +164,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-STORE-SYNC-10K-1PCT",
+			"id": "KUMONOSU-B-STORE-SYNC-10K-1PCT",
 			"unit": "s",
 			"aggregate": "p50",
 			"value": 2.3862909500000002,
@@ -175,7 +175,7 @@
 			"status": "fail"
 		},
 		{
-			"id": "WEAVE-B-CLI-VERSION-COLD",
+			"id": "KUMONOSU-B-CLI-VERSION-COLD",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 9.533,
@@ -188,7 +188,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-SEARCH-KEYWORD-10K",
+			"id": "KUMONOSU-B-CLI-SEARCH-KEYWORD-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 64.129,
@@ -201,7 +201,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-SEARCH-FUZZY-10K",
+			"id": "KUMONOSU-B-CLI-SEARCH-FUZZY-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 95.581,
@@ -214,7 +214,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-SEARCH-BM25-10K",
+			"id": "KUMONOSU-B-CLI-SEARCH-BM25-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 70.004,
@@ -254,7 +254,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-SEARCH-HYBRID-10K",
+			"id": "KUMONOSU-B-CLI-SEARCH-HYBRID-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 123.769,
@@ -267,7 +267,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-EXPLAIN-10K",
+			"id": "KUMONOSU-B-CLI-EXPLAIN-10K",
 			"unit": "ms",
 			"aggregate": "p95",
 			"value": 167.165,
@@ -280,7 +280,7 @@
 			"status": "fail"
 		},
 		{
-			"id": "WEAVE-B-CLI-AUDIT-10K",
+			"id": "KUMONOSU-B-CLI-AUDIT-10K",
 			"unit": "s",
 			"aggregate": "p95",
 			"value": 0.31702400000000003,
@@ -292,7 +292,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-CLI-EXPORT-RAW-10K",
+			"id": "KUMONOSU-B-CLI-EXPORT-RAW-10K",
 			"unit": "s",
 			"aggregate": "p95",
 			"value": 0.901741,
@@ -304,7 +304,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-10K",
+			"id": "KUMONOSU-B-SPACE-DB-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 105.73046875,
@@ -314,7 +314,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-WAL-10K",
+			"id": "KUMONOSU-B-SPACE-DB-WAL-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 0,
@@ -324,7 +324,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-FREE-10K",
+			"id": "KUMONOSU-B-SPACE-DB-FREE-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 0.5078125,
@@ -334,7 +334,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-DOCS-10K",
+			"id": "KUMONOSU-B-SPACE-DB-DOCS-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 41.50390625,
@@ -344,7 +344,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-EDGES-10K",
+			"id": "KUMONOSU-B-SPACE-DB-EDGES-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 2.015625,
@@ -354,7 +354,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-DB-FTS-10K",
+			"id": "KUMONOSU-B-SPACE-DB-FTS-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 47.1796875,
@@ -364,7 +364,7 @@
 			"status": "baseline"
 		},
 		{
-			"id": "WEAVE-B-SPACE-BINARY",
+			"id": "KUMONOSU-B-SPACE-BINARY",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 13.172027587890625,
@@ -375,7 +375,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-MEM-INDEX-10K",
+			"id": "KUMONOSU-B-MEM-INDEX-10K",
 			"unit": "ratio",
 			"aggregate": "ratio",
 			"value": 0.8666253943901926,
@@ -386,7 +386,7 @@
 			"status": "pass"
 		},
 		{
-			"id": "WEAVE-B-MEM-PEAK-INGEST-10K",
+			"id": "KUMONOSU-B-MEM-PEAK-INGEST-10K",
 			"unit": "MB",
 			"aggregate": "value",
 			"value": 480.7578125,

@@ -2,11 +2,11 @@
 
 Human-readable behavior cases for core redaction and consent around AI enrichment.
 
-**Spec reference:** [weave-ai-plugin.md](https://github.com/prulloac/weave-docs/blob/main/specs/weave-ai-plugin.md)
-**Go tests:** `engine/privacy/redact_test.go`, `cmd/weave/ai_bdd_test.go`, `engine/extensions/schema_test.go`
+**Spec reference:** [kumonosu-ai-plugin.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/kumonosu-ai-plugin.md)
+**Go tests:** `engine/privacy/redact_test.go`, `cmd/kumonosu/ai_bdd_test.go`, `engine/extensions/schema_test.go`
 
 Core redacts protected content before IPC. Plugin protocol and provider scenarios live in
-[`weave-ai`](https://github.com/prulloac/weave-ai/blob/main/docs/bdd/ai-plugin.md).
+[`kumonosu-ai`](https://github.com/prulloac/kumonosu-ai/blob/main/docs/bdd/ai-plugin.md).
 
 ---
 

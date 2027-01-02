@@ -11,10 +11,10 @@ import (
 	"strings"
 	"sync"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/privacy"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 type enrichmentItemResult struct {
@@ -204,7 +204,7 @@ type batchEnrichmentItem struct {
 }
 
 func makeEnrichmentWorkspace() (string, error) {
-	workspace, err := os.MkdirTemp("", "weave-extension-*")
+	workspace, err := os.MkdirTemp("", "kumonosu-extension-*")
 	if err != nil {
 		return "", err
 	}

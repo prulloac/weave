@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 const sarifSchemaURI = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -104,9 +104,9 @@ func RenderSARIF(report contractv1.AuditReport, version string) ([]byte, error) 
 		Version: "2.1.0",
 		Runs: []sarifRun{{
 			Tool: sarifTool{Driver: sarifDriver{
-				Name:           "weave",
+				Name:           "kumonosu",
 				Version:        version,
-				InformationURI: "https://github.com/prulloac/weave",
+				InformationURI: "https://github.com/prulloac/kumonosu",
 				Rules:          ruleList,
 			}},
 			Results: results,

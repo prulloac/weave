@@ -7,17 +7,17 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func writeProjectAnalyzer(t *testing.T, root, manifest string) {
 	t.Helper()
-	path := filepath.Join(root, ".weave", "bin", "weave-code")
+	path := filepath.Join(root, ".kumonosu", "bin", "kumonosu-code")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\ncat >/dev/null\nprintf '%s' '{\"v\":\"weave.cli/v1\",\"documents\":[]}'\n"
+	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\ncat >/dev/null\nprintf '%s' '{\"v\":\"kumonosu.cli/v1\",\"documents\":[]}'\n"
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestProjectExtensionRefusesUnversionedAnalyzer(t *testing.T) {
 	t.Cleanup(func() { extensions.CoreVersion = previous })
 
 	root := t.TempDir()
-	writeProjectAnalyzer(t, root, `{"v":"weave.extension/v1","name":"code","analysis_modes":["project"]}`)
+	writeProjectAnalyzer(t, root, `{"v":"kumonosu.extension/v1","name":"code","analysis_modes":["project"]}`)
 	executor := Executor{}
 	_, _, _, err := executor.projectExtension(context.Background(), contractv1.OperationRequest{
 		Path:     root,
@@ -47,7 +47,7 @@ func TestProjectExtensionAcceptsVersionedAnalyzer(t *testing.T) {
 	t.Cleanup(func() { extensions.CoreVersion = previous })
 
 	root := t.TempDir()
-	writeProjectAnalyzer(t, root, `{"v":"weave.extension/v1","name":"code","version":"0.11.0","analysis_modes":["project"]}`)
+	writeProjectAnalyzer(t, root, `{"v":"kumonosu.extension/v1","name":"code","version":"0.11.0","analysis_modes":["project"]}`)
 	executor := Executor{}
 	_, _, project, err := executor.projectExtension(context.Background(), contractv1.OperationRequest{
 		Path:     root,

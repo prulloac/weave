@@ -1,5 +1,5 @@
 name: Defect or regression
-description: Report a reproducible mismatch with documented Weave behavior.
+description: Report a reproducible mismatch with documented Kumonosu behavior.
 title: "[defect] "
 labels:
   - needs-repro
@@ -8,28 +8,28 @@ body:
     attributes:
       value: |
         Use this form only for reproducible defects in a first-party product
-        (`weave`, `weave-ai`, `weave-code`, `weave-codec-lz4`, `weave-git`,
-        `weave-image` or the agent skills).
+        (`kumonosu`, `kumonosu-ai`, `kumonosu-code`, `kumonosu-codec-lz4`, `kumonosu-git`,
+        `kumonosu-image` or the agent skills).
         Security reports must use the private advisory link instead.
   - type: dropdown
     id: product
     attributes:
       label: Product
       options:
-        - weave
-        - weave-ai
-        - weave-code
-        - weave-codec-lz4
-        - weave-git
-        - weave-image
-        - weave-skills
+        - kumonosu
+        - kumonosu-ai
+        - kumonosu-code
+        - kumonosu-codec-lz4
+        - kumonosu-git
+        - kumonosu-image
+        - kumonosu-skills
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: Output of `weave version --json` or the extension `--version`.
+      description: Output of `kumonosu version --json` or the extension `--version`.
       placeholder: v0.8.0
     validations:
       required: true

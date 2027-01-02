@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for raw and encrypted bundle export.
 
-**Spec reference:** [bundle-export.md](https://github.com/prulloac/weave-docs/blob/main/specs/bundle-export.md)
-**Go tests:** `cmd/weave/export_bdd_test.go`
+**Spec reference:** [bundle-export.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/bundle-export.md)
+**Go tests:** `cmd/kumonosu/export_bdd_test.go`
 
 Raw export writes plaintext after confirmation; encrypted export produces a re-ingestable OKF bundle
 whose bodies stay sealed.
@@ -15,15 +15,15 @@ whose bodies stay sealed.
 ### Scenario: Raw export reconstructs the bundle
 
 - **Given** an indexed bundle with plain, tokenized and encrypted documents
-- **When** I run `weave export --format raw --yes`
+- **When** I run `kumonosu export --format raw --yes`
 - **Then** files are written at their concept paths
 - **And** encrypted bodies are decrypted
 - **And** tokenized bodies remain aliases
-- **And** `weave-export.json` is written
+- **And** `kumonosu-export.json` is written
 
 ### Scenario: Raw export requires confirmation
 
-- **When** I run `weave export --format raw --json` without `--yes`
+- **When** I run `kumonosu export --format raw --json` without `--yes`
 - **Then** the command exits `2`
 - **And** the error code is `CONFIRMATION_REQUIRED`
 - **And** nothing is written
@@ -44,7 +44,7 @@ whose bodies stay sealed.
 
 - **Given** an indexed binary blob
 - **When** I run raw export
-- **Then** `weave-export.json` includes its path, media type, body form, codec, hash, sizes and content metadata
+- **Then** `kumonosu-export.json` includes its path, media type, body form, codec, hash, sizes and content metadata
 
 Executable coverage: `TestExportRawBlobManifestRecordsMetadata`.
 
@@ -64,7 +64,7 @@ Executable coverage: `TestExportStoredCodecFailureFailsBeforeWriting`, `TestExpo
 ### Scenario: Every body is re-encrypted
 
 - **Given** an indexed bundle and an export key
-- **When** I run `weave export --format encrypted --key-id export-key`
+- **When** I run `kumonosu export --format encrypted --key-id export-key`
 - **Then** every document body is an `enc:v1:` envelope
 - **And** frontmatter carries `privacy.encoded: true`
 - **And** metadata remains readable
@@ -84,7 +84,7 @@ Executable coverage: `TestExportStoredCodecFailureFailsBeforeWriting`, `TestExpo
 
 - **When** I re-ingest the encrypted export
 - **Then** bodies are stored verbatim
-- **And** `weave show --decrypt` restores the plaintext with the export key
+- **And** `kumonosu show --decrypt` restores the plaintext with the export key
 
 ---
 
@@ -105,7 +105,7 @@ Executable coverage: `TestExportStoredCodecFailureFailsBeforeWriting`, `TestExpo
 
 ### Scenario: A failed forced export leaves no completion marker
 
-- **Given** an existing target with an old `weave-export.json`
+- **Given** an existing target with an old `kumonosu-export.json`
 - **When** I run a forced export that fails after writing files
 - **Then** the old marker is removed and no new marker is written
 
@@ -113,7 +113,7 @@ Executable coverage: `TestExportFailureLeavesNoCompletionMarker`.
 
 ### Scenario: A foreign export target requires force
 
-- **Given** a target whose `weave-export.json` names another source
+- **Given** a target whose `kumonosu-export.json` names another source
 - **When** I export without `--force`
 - **Then** the command exits `2` with `INVALID_REQUEST`
 - **When** I add `--force`

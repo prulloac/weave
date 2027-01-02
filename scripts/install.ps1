@@ -1,26 +1,26 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$Version = $env:WEAVE_VERSION,
-    [string]$BinDir = $env:WEAVE_BIN_DIR,
+    [string]$Version = $env:KUMONOSU_VERSION,
+    [string]$BinDir = $env:KUMONOSU_BIN_DIR,
     [switch]$NoPath
 )
 
 $ErrorActionPreference = "Stop"
-$Repo = "prulloac/weave"
-$Binary = "weave"
+$Repo = "prulloac/kumonosu"
+$Binary = "kumonosu"
 
 if (-not $Version) { $Version = "latest" }
 if (-not $BinDir) {
-    $BinDir = Join-Path $env:LOCALAPPDATA "Programs\weave\bin"
+    $BinDir = Join-Path $env:LOCALAPPDATA "Programs\kumonosu\bin"
 }
 $SkipPath = $NoPath.IsPresent
-if ($env:WEAVE_NO_MODIFY_PATH -eq "1") { $SkipPath = $true }
+if ($env:KUMONOSU_NO_MODIFY_PATH -eq "1") { $SkipPath = $true }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 if ($Version -eq "latest") {
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "weave-installer" }
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "kumonosu-installer" }
     $Tag = $release.tag_name
 } else {
     $Tag = $Version
@@ -37,7 +37,7 @@ switch ($env:PROCESSOR_ARCHITECTURE) {
 $Archive = "${Binary}_${VersionNumber}_windows_${Arch}.zip"
 $Checksums = "${Binary}_${VersionNumber}_checksums.txt"
 $Base = "https://github.com/$Repo/releases/download/$Tag"
-$Temp = Join-Path ([System.IO.Path]::GetTempPath()) ("weave-install-" + [guid]::NewGuid().ToString("N"))
+$Temp = Join-Path ([System.IO.Path]::GetTempPath()) ("kumonosu-install-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $Temp -Force | Out-Null
 
 try {

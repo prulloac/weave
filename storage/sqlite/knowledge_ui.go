@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // ErrDocumentNotFound is returned when a document does not exist in the bundle.
@@ -171,7 +171,7 @@ func bumpRevisionTx(ctx context.Context, tx *sql.Tx, root string, now int64) (in
 
 func appendAuditLogTx(ctx context.Context, tx *sql.Tx, root, action, docID, actor, detail string, now int64) error {
 	if actor == "" {
-		actor = "weave"
+		actor = "kumonosu"
 	}
 	_, err := tx.ExecContext(ctx, `
 		INSERT INTO audit_log (bundle_root, action, doc_id, actor, detail, created_at)

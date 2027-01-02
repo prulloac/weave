@@ -1,4 +1,4 @@
-// Package archcheck validates Weave's internal dependency direction.
+// Package archcheck validates Kumonosu's internal dependency direction.
 package archcheck
 
 import (
@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const module = "github.com/prulloac/weave/"
+const module = "github.com/prulloac/kumonosu/"
 
 // Validate returns human-readable violations for the supplied import graph.
 // The map key is a package import path and the value is its direct imports.

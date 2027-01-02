@@ -22,10 +22,10 @@ import (
 	"strings"
 	"sync"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/cache"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/cache"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 // engineReadCache owns the lazily created per-executor read cache. It is

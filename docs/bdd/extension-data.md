@@ -16,9 +16,9 @@ status: stable
 
 # Behavior Scenarios: Extension Data
 
-Specification: [extension-data.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-data.md)
+Specification: [extension-data.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-data.md)
 
-Go tests: `cmd/weave/extension_data_bdd_test.go`, `cmd/weave/export_bdd_test.go`,
+Go tests: `cmd/kumonosu/extension_data_bdd_test.go`, `cmd/kumonosu/export_bdd_test.go`,
 `engine/extensions/data_test.go`, `engine/operations/extension_data_test.go`,
 `storage/sqlite/extension_data_test.go`, `mcp/extension_data_test.go`.
 
@@ -31,14 +31,14 @@ These scenarios describe observable behavior. They do not prescribe implementati
 - **Given** an indexed Markdown document that references an image
 - **When** an enricher writes the image bytes and a manifest into its workspace
 - **Then** ingest succeeds
-- **And** `weave show <bundle> <doc> --json` lists one extension data reference
+- **And** `kumonosu show <bundle> <doc> --json` lists one extension data reference
 - **And** the reference includes the extension, key, media type, size and SHA-256
 - **And** `show` does not embed the image bytes
 
-### Scenario: Weave does not parse the artifact
+### Scenario: Kumonosu does not parse the artifact
 
 - **Given** a published PNG
-- **When** I run `weave list`, `weave graph` or `weave search`
+- **When** I run `kumonosu list`, `kumonosu graph` or `kumonosu search`
 - **Then** the image is not a document, graph node or search hit
 - **And** the host Markdown document remains the only concept
 - **And** its extension-added keywords are searchable
@@ -46,7 +46,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: The artifact round-trips exactly
 
 - **Given** a published artifact with a known SHA-256
-- **When** I run `weave extensions data get <bundle> <extension> <key> --out <file> --json`
+- **When** I run `kumonosu extensions data get <bundle> <extension> <key> --out <file> --json`
 - **Then** the output file SHA-256 equals the reference
 - **And** the JSON envelope contains the same metadata
 
@@ -124,14 +124,14 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: List filters by extension and document
 
 - **Given** several extensions publish data
-- **When** I run `weave extensions data list --extension images --doc <id> --json`
+- **When** I run `kumonosu extensions data list --extension images --doc <id> --json`
 - **Then** only matching metadata rows are returned
 - **And** no bytes are returned
 
 ### Scenario: Get requires an output file
 
 - **Given** a published artifact
-- **When** I run `weave extensions data get <bundle> <extension> <key> --json` without `--out`
+- **When** I run `kumonosu extensions data get <bundle> <extension> <key> --json` without `--out`
 - **Then** the command exits `2`
 - **And** the error code is `OUTPUT_REQUIRED`
 - **And** no binary data is written to stdout
@@ -157,7 +157,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: MCP returns the same bytes
 
 - **Given** a published artifact
-- **When** an MCP client reads `weave://extension/<name>/<key>`
+- **When** an MCP client reads `kumonosu://extension/<name>/<key>`
 - **Then** the resource content is a blob
 - **And** its decoded SHA-256 equals the metadata hash
 
@@ -181,7 +181,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: Rebuild without an enricher removes data
 
 - **Given** a bundle with extension data
-- **When** I run `weave rebuild` without `--with-enricher`
+- **When** I run `kumonosu rebuild` without `--with-enricher`
 - **Then** all extension data for the bundle is removed
 - **And** unreferenced blobs are garbage-collected automatically
 
@@ -195,7 +195,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: Garbage collection is safe
 
 - **Given** referenced and orphaned blobs
-- **When** I run `weave extensions data gc --dry-run`
+- **When** I run `kumonosu extensions data gc --dry-run`
 - **Then** only orphaned blobs are reported
 - **When** I run it without `--dry-run`
 - **Then** only orphaned blobs are deleted
@@ -205,7 +205,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: Raw export copies extension data
 
 - **Given** a bundle with published artifacts
-- **When** I run `weave export --format raw`
+- **When** I run `kumonosu export --format raw`
 - **Then** `_extensions/<extension>/<key>` exists
 - **And** `_extensions/manifest.json` contains the same hashes and metadata
 - **And** each exported file hashes to the recorded SHA-256
@@ -213,7 +213,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: Encrypted export excludes opaque data
 
 - **Given** a bundle with published artifacts
-- **When** I run `weave export --format encrypted`
+- **When** I run `kumonosu export --format encrypted`
 - **Then** the export succeeds with one warning
 - **And** no extension data files are written
 

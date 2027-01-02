@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
 	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -22,7 +22,7 @@ func TestReportSchema(t *testing.T) {
 			Name: "10k", SHA256: "hash", Docs: 10000, BodyBytes: 1000, Edges: 200,
 		},
 		Results: []result{{
-			ID: "WEAVE-B-CLI-VERSION-COLD", Unit: "ms", Aggregate: "p95",
+			ID: "KUMONOSU-B-CLI-VERSION-COLD", Unit: "ms", Aggregate: "p95",
 			Value: 4.2, Samples: []float64{4.0, 4.2}, Status: "pass",
 		}},
 	}
@@ -48,10 +48,10 @@ func validateReport(t *testing.T, value report) {
 		t.Fatal(err)
 	}
 	compiler := jsonschema.NewCompiler()
-	if err := compiler.AddResource("https://weave.dev/bench/v1.json", schemaDoc); err != nil {
+	if err := compiler.AddResource("https://kumonosu.dev/bench/v1.json", schemaDoc); err != nil {
 		t.Fatal(err)
 	}
-	schema, err := compiler.Compile("https://weave.dev/bench/v1.json")
+	schema, err := compiler.Compile("https://kumonosu.dev/bench/v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,10 +80,10 @@ func TestCommittedBaseline(t *testing.T) {
 
 func TestCompareBaseline(t *testing.T) {
 	registry := map[string]benchutil.RegistryEntry{
-		"WEAVE-B-TEST": {ID: "WEAVE-B-TEST", Blocking: true},
+		"KUMONOSU-B-TEST": {ID: "KUMONOSU-B-TEST", Blocking: true},
 	}
 	path := filepath.Join(t.TempDir(), "baseline.json")
-	baseline := report{Schema: schemaVersion, Results: []result{{ID: "WEAVE-B-TEST", Value: 100, Status: "pass"}}}
+	baseline := report{Schema: schemaVersion, Results: []result{{ID: "KUMONOSU-B-TEST", Value: 100, Status: "pass"}}}
 	data, err := json.Marshal(baseline)
 	if err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestCompareBaseline(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	current := report{Results: []result{{ID: "WEAVE-B-TEST", Value: 105, Status: "pass"}}}
+	current := report{Results: []result{{ID: "KUMONOSU-B-TEST", Value: 105, Status: "pass"}}}
 	if err := compareBaseline(&current, path, registry); err != nil {
 		t.Fatalf("5%% change should pass: %v", err)
 	}
@@ -100,7 +100,7 @@ func TestCompareBaseline(t *testing.T) {
 		t.Fatalf("unexpected status: %s", current.Results[0].Status)
 	}
 
-	current = report{Results: []result{{ID: "WEAVE-B-TEST", Value: 115, Status: "pass"}}}
+	current = report{Results: []result{{ID: "KUMONOSU-B-TEST", Value: 115, Status: "pass"}}}
 	if err := compareBaseline(&current, path, registry); err == nil {
 		t.Fatal("15% change should fail")
 	}
@@ -116,13 +116,13 @@ func TestCompareBaseline(t *testing.T) {
 
 func TestCompareBaselineThreshold(t *testing.T) {
 	registry := map[string]benchutil.RegistryEntry{
-		"WEAVE-B-BLOCKING": {ID: "WEAVE-B-BLOCKING", Blocking: true},
-		"WEAVE-B-ADVISORY": {ID: "WEAVE-B-ADVISORY", Blocking: false},
+		"KUMONOSU-B-BLOCKING": {ID: "KUMONOSU-B-BLOCKING", Blocking: true},
+		"KUMONOSU-B-ADVISORY": {ID: "KUMONOSU-B-ADVISORY", Blocking: false},
 	}
 	path := filepath.Join(t.TempDir(), "baseline.json")
 	baseline := report{Schema: schemaVersion, Results: []result{
-		{ID: "WEAVE-B-BLOCKING", Value: 100, Status: "pass"},
-		{ID: "WEAVE-B-ADVISORY", Value: 100, Status: "pass"},
+		{ID: "KUMONOSU-B-BLOCKING", Value: 100, Status: "pass"},
+		{ID: "KUMONOSU-B-ADVISORY", Value: 100, Status: "pass"},
 	}}
 	data, err := json.Marshal(baseline)
 	if err != nil {
@@ -132,12 +132,12 @@ func TestCompareBaselineThreshold(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	current := report{Results: []result{{ID: "WEAVE-B-BLOCKING", Value: 110, Status: "pass"}}}
+	current := report{Results: []result{{ID: "KUMONOSU-B-BLOCKING", Value: 110, Status: "pass"}}}
 	if err := compareBaseline(&current, path, registry); err != nil {
 		t.Fatalf("exactly 10%% change should pass: %v", err)
 	}
 
-	current = report{Results: []result{{ID: "WEAVE-B-BLOCKING", Value: 110.01, Status: "pass"}}}
+	current = report{Results: []result{{ID: "KUMONOSU-B-BLOCKING", Value: 110.01, Status: "pass"}}}
 	if err := compareBaseline(&current, path, registry); err == nil {
 		t.Fatal("change above 10% should fail")
 	}
@@ -146,8 +146,8 @@ func TestCompareBaselineThreshold(t *testing.T) {
 	}
 
 	current = report{Results: []result{
-		{ID: "WEAVE-B-BLOCKING", Value: 100, Status: "pass"},
-		{ID: "WEAVE-B-ADVISORY", Value: 150, Status: "pass"},
+		{ID: "KUMONOSU-B-BLOCKING", Value: 100, Status: "pass"},
+		{ID: "KUMONOSU-B-ADVISORY", Value: 150, Status: "pass"},
 	}}
 	if err := compareBaseline(&current, path, registry); err != nil {
 		t.Fatalf("non-blocking regression should not fail: %v", err)
@@ -158,14 +158,14 @@ func TestCompareBaselineThreshold(t *testing.T) {
 }
 
 func TestExitCode(t *testing.T) {
-	passing := report{Results: []result{{ID: "WEAVE-B-TEST", Status: "pass"}}}
+	passing := report{Results: []result{{ID: "KUMONOSU-B-TEST", Status: "pass"}}}
 	if got := exitCode(false, passing); got != 0 {
 		t.Fatalf("passing run exit = %d, want 0", got)
 	}
 	if got := exitCode(true, passing); got != 1 {
 		t.Fatalf("baseline regression exit = %d, want 1", got)
 	}
-	failing := report{Results: []result{{ID: "WEAVE-B-TEST", Status: "fail"}}}
+	failing := report{Results: []result{{ID: "KUMONOSU-B-TEST", Status: "fail"}}}
 	if got := exitCode(false, failing); got != 1 {
 		t.Fatalf("budget failure exit = %d, want 1", got)
 	}

@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // Resources returns the static resource descriptors.
@@ -18,19 +18,19 @@ func (s *Server) Resources() []ResourceDescriptor {
 	if s.workspace {
 		resources = []ResourceDescriptor{
 			{
-				URI:         "weave://workspace/sources",
+				URI:         "kumonosu://workspace/sources",
 				Name:        "Workspace sources",
 				Description: "Registered workspace sources with their lifecycle status and counts.",
 				MimeType:    "application/json",
 			},
 			{
-				URI:         "weave://workspace/concepts",
+				URI:         "kumonosu://workspace/concepts",
 				Name:        "Workspace concepts",
 				Description: "Concept catalog across all active workspace sources.",
 				MimeType:    "application/json",
 			},
 			{
-				URI:         "weave://workspace/stats",
+				URI:         "kumonosu://workspace/stats",
 				Name:        "Workspace stats",
 				Description: "Aggregate and per-source concept, edge and validation counts.",
 				MimeType:    "application/json",
@@ -39,19 +39,19 @@ func (s *Server) Resources() []ResourceDescriptor {
 	} else {
 		resources = []ResourceDescriptor{
 			{
-				URI:         "weave://bundle/index",
+				URI:         "kumonosu://bundle/index",
 				Name:        "Bundle index",
 				Description: "Root index entries for the bundle.",
 				MimeType:    "application/json",
 			},
 			{
-				URI:         "weave://bundle/stats",
+				URI:         "kumonosu://bundle/stats",
 				Name:        "Bundle stats",
 				Description: "Bundle counts and validation summary.",
 				MimeType:    "application/json",
 			},
 			{
-				URI:         "weave://workspace/sources",
+				URI:         "kumonosu://workspace/sources",
 				Name:        "Workspace sources",
 				Description: "Registered sources with lifecycle status and counts; an empty array on single-bundle servers.",
 				MimeType:    "application/json",
@@ -59,9 +59,9 @@ func (s *Server) Resources() []ResourceDescriptor {
 		}
 	}
 	resources = append(resources, ResourceDescriptor{
-		URI:         "weave://contract",
+		URI:         "kumonosu://contract",
 		Name:        "Operations contract",
-		Description: "Weave operations contract, CLI version, operation descriptors and error codes.",
+		Description: "Kumonosu operations contract, CLI version, operation descriptors and error codes.",
 		MimeType:    "application/json",
 	})
 	refs, err := s.executor.ExtensionDataList(context.Background(), contractv1.OperationRequest{
@@ -77,7 +77,7 @@ func (s *Server) Resources() []ResourceDescriptor {
 			mimeType = "application/octet-stream"
 		}
 		resources = append(resources, ResourceDescriptor{
-			URI:         "weave://extension/" + ref.Extension + "/" + ref.Key,
+			URI:         "kumonosu://extension/" + ref.Extension + "/" + ref.Key,
 			Name:        "Extension data: " + ref.Extension + "/" + ref.Key,
 			Description: "Opaque extension-owned artifact.",
 			MimeType:    mimeType,
@@ -90,55 +90,55 @@ func (s *Server) Resources() []ResourceDescriptor {
 func (s *Server) ResourceTemplates() []ResourceTemplate {
 	return []ResourceTemplate{
 		{
-			URITemplate: "weave://concept/{id}",
+			URITemplate: "kumonosu://concept/{id}",
 			Name:        "Concept",
 			Description: "Concept metadata and body.",
 			MimeType:    "application/json",
 		},
 		{
-			URITemplate: "weave://blob/{id}",
+			URITemplate: "kumonosu://blob/{id}",
 			Name:        "Blob",
 			Description: "Opaque blob bytes with their stored media type.",
 			MimeType:    "application/octet-stream",
 		},
 		{
-			URITemplate: "weave://graph/neighborhood/{id}",
+			URITemplate: "kumonosu://graph/neighborhood/{id}",
 			Name:        "Graph neighborhood",
 			Description: "Bounded graph neighborhood for a concept.",
 			MimeType:    "application/json",
 		},
 		{
-			URITemplate: "weave://extension/{name}/{key}",
+			URITemplate: "kumonosu://extension/{name}/{key}",
 			Name:        "Extension data",
 			Description: "Opaque extension-owned artifact bytes.",
 			MimeType:    "application/octet-stream",
 		},
 		{
-			URITemplate: "weave://source/{source}/bundle/index",
+			URITemplate: "kumonosu://source/{source}/bundle/index",
 			Name:        "Source bundle index",
 			Description: "Root index entries for one source.",
 			MimeType:    "application/json",
 		},
 		{
-			URITemplate: "weave://source/{source}/bundle/stats",
+			URITemplate: "kumonosu://source/{source}/bundle/stats",
 			Name:        "Source bundle stats",
 			Description: "Bundle counts and validation summary for one source.",
 			MimeType:    "application/json",
 		},
 		{
-			URITemplate: "weave://source/{source}/concept/{id}",
+			URITemplate: "kumonosu://source/{source}/concept/{id}",
 			Name:        "Source concept",
 			Description: "Concept metadata and body from one source.",
 			MimeType:    "application/json",
 		},
 		{
-			URITemplate: "weave://source/{source}/blob/{id}",
+			URITemplate: "kumonosu://source/{source}/blob/{id}",
 			Name:        "Source blob",
 			Description: "Opaque blob bytes from one source.",
 			MimeType:    "application/octet-stream",
 		},
 		{
-			URITemplate: "weave://source/{source}/graph/neighborhood/{id}",
+			URITemplate: "kumonosu://source/{source}/graph/neighborhood/{id}",
 			Name:        "Source graph neighborhood",
 			Description: "Bounded graph neighborhood for a concept in one source.",
 			MimeType:    "application/json",
@@ -151,13 +151,13 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	switch uri {
-	case "weave://workspace/sources":
+	case "kumonosu://workspace/sources":
 		data, err := json.Marshal(s.sourceList(ctx))
 		if err != nil {
 			return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
 		}
 		return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
-	case "weave://contract":
+	case "kumonosu://contract":
 		value, err := s.execute(ctx, contractv1.OperationRequest{Op: contractv1.OpContract, Path: s.bundle, DB: s.db})
 		if err != nil {
 			return ResourceContent{}, err
@@ -170,7 +170,7 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 	}
 	if s.workspace {
 		switch uri {
-		case "weave://workspace/concepts":
+		case "kumonosu://workspace/concepts":
 			concepts, err := s.workspaceConcepts(ctx)
 			if err != nil {
 				return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
@@ -180,7 +180,7 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 				return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
 			}
 			return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
-		case "weave://workspace/stats":
+		case "kumonosu://workspace/stats":
 			data, err := json.Marshal(s.workspaceStats(ctx))
 			if err != nil {
 				return ResourceContent{}, &Error{Code: contractv1.ErrInternal, Message: err.Error()}
@@ -188,7 +188,7 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 			return ResourceContent{URI: uri, MimeType: "application/json", Text: string(data)}, nil
 		}
 	}
-	if strings.HasPrefix(uri, "weave://extension/") {
+	if strings.HasPrefix(uri, "kumonosu://extension/") {
 		return s.readExtensionDataResource(ctx, uri)
 	}
 	if isBlobResource(uri) {
@@ -221,7 +221,7 @@ func (s *Server) ReadResource(ctx context.Context, uri string) (ResourceContent,
 	}, nil
 }
 func (s *Server) readExtensionDataResource(ctx context.Context, uri string) (ResourceContent, error) {
-	tail := strings.TrimPrefix(uri, "weave://extension/")
+	tail := strings.TrimPrefix(uri, "kumonosu://extension/")
 	slash := strings.IndexByte(tail, '/')
 	if slash <= 0 || slash == len(tail)-1 {
 		return ResourceContent{}, &Error{Code: contractv1.ErrInvalidRequest, Message: "resource not found: " + uri}
@@ -246,21 +246,21 @@ func (s *Server) readExtensionDataResource(ctx context.Context, uri string) (Res
 	}, nil
 }
 func isBlobResource(uri string) bool {
-	return strings.HasPrefix(uri, "weave://blob/") || strings.Contains(uri, "/blob/")
+	return strings.HasPrefix(uri, "kumonosu://blob/") || strings.Contains(uri, "/blob/")
 }
 func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
-	if s.workspace && strings.HasPrefix(uri, "weave://bundle/") {
+	if s.workspace && strings.HasPrefix(uri, "kumonosu://bundle/") {
 		return nil, &Error{
 			Code: contractv1.ErrInvalidRequest,
-			Message: "workspace mode: use weave://workspace/... or " +
-				"weave://source/<alias>/... instead of " + uri,
+			Message: "workspace mode: use kumonosu://workspace/... or " +
+				"kumonosu://source/<alias>/... instead of " + uri,
 		}
 	}
 	path := s.bundle
 	rest := uri
 	sourceAlias := ""
-	if strings.HasPrefix(uri, "weave://source/") {
-		tail := strings.TrimPrefix(uri, "weave://source/")
+	if strings.HasPrefix(uri, "kumonosu://source/") {
+		tail := strings.TrimPrefix(uri, "kumonosu://source/")
 		slash := strings.Index(tail, "/")
 		if slash <= 0 {
 			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "resource not found: " + uri}
@@ -271,12 +271,12 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 			return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "resource not found: " + uri}
 		}
 		path = resolved
-		rest = "weave://" + tail[slash+1:]
+		rest = "kumonosu://" + tail[slash+1:]
 		sourceAlias = alias
 	}
 
 	switch rest {
-	case "weave://bundle/index":
+	case "kumonosu://bundle/index":
 		value, err := s.execute(ctx, contractv1.OperationRequest{Op: contractv1.OpParse, Path: path})
 		if err != nil {
 			return nil, err
@@ -289,7 +289,7 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 			return []contractv1.IndexEntry{}, nil
 		}
 		return bundle.Index, nil
-	case "weave://bundle/stats":
+	case "kumonosu://bundle/stats":
 		stats, err := s.bundleStats(ctx, path)
 		if err != nil {
 			return nil, err
@@ -297,7 +297,7 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 		return stats, nil
 	}
 
-	for _, prefix := range []string{"weave://concept/", "weave://blob/", "weave://graph/neighborhood/"} {
+	for _, prefix := range []string{"kumonosu://concept/", "kumonosu://blob/", "kumonosu://graph/neighborhood/"} {
 		if !strings.HasPrefix(rest, prefix) {
 			continue
 		}
@@ -314,7 +314,7 @@ func (s *Server) resourcePayload(ctx context.Context, uri string) (any, error) {
 			request.Path = served[0].Path
 			request.Sources = served
 		}
-		if prefix == "weave://concept/" || prefix == "weave://blob/" {
+		if prefix == "kumonosu://concept/" || prefix == "kumonosu://blob/" {
 			request.Op = contractv1.OpShow
 		} else {
 			request.Op = contractv1.OpRelate

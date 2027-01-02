@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func storedMCPExecutor() *operations.Executor {
@@ -65,24 +65,24 @@ func storedMCPError(t *testing.T, err error) *mcp.Error {
 
 func storedMCPShow(t *testing.T, server *mcp.Server, id string) *contractv1.ShowResult {
 	t.Helper()
-	value := storedMCPCall(t, server, "weave_show", map[string]any{"id": id})
+	value := storedMCPCall(t, server, "kumonosu_show", map[string]any{"id": id})
 	view, ok := value.(*contractv1.ShowResult)
 	if !ok {
-		t.Fatalf("weave_show returned %T", value)
+		t.Fatalf("kumonosu_show returned %T", value)
 	}
 	return view
 }
 
 func storedMCPListCount(t *testing.T, server *mcp.Server) int {
 	t.Helper()
-	value := storedMCPCall(t, server, "weave_list", map[string]any{})
+	value := storedMCPCall(t, server, "kumonosu_list", map[string]any{})
 	payload, ok := value.(map[string]any)
 	if !ok {
-		t.Fatalf("weave_list returned %T", value)
+		t.Fatalf("kumonosu_list returned %T", value)
 	}
 	listed, ok := payload["items"].([]contractv1.ListResult)
 	if !ok {
-		t.Fatalf("weave_list items returned %T", payload["items"])
+		t.Fatalf("kumonosu_list items returned %T", payload["items"])
 	}
 	return len(listed)
 }
@@ -94,8 +94,8 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 	readOnly := storedMCPServer(t, root, db, true)
 	readOnlyTools := readOnly.Tools()
 	for _, tool := range readOnlyTools {
-		if tool.Name == "weave_store" {
-			t.Fatal("read-only server must not advertise weave_store")
+		if tool.Name == "kumonosu_store" {
+			t.Fatal("read-only server must not advertise kumonosu_store")
 		}
 	}
 	if len(readOnlyTools) != 8 {
@@ -108,31 +108,31 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 		t.Fatalf("default tool count = %d, want %d", len(tools), len(readOnlyTools)+5)
 	}
 	if !reflect.DeepEqual(tools[:len(readOnlyTools)], readOnlyTools) {
-		t.Fatal("existing read tool descriptors changed with default weave_store")
+		t.Fatal("existing read tool descriptors changed with default kumonosu_store")
 	}
 	if !reflect.DeepEqual(writeServer.Resources(), readOnly.Resources()) {
-		t.Fatal("MCP resources changed with default weave_store")
+		t.Fatal("MCP resources changed with default kumonosu_store")
 	}
 	if !reflect.DeepEqual(writeServer.ResourceTemplates(), readOnly.ResourceTemplates()) {
-		t.Fatal("MCP resource templates changed with default weave_store")
+		t.Fatal("MCP resource templates changed with default kumonosu_store")
 	}
 
-	storeTool := storedMCPTool(t, writeServer, "weave_store")
+	storeTool := storedMCPTool(t, writeServer, "kumonosu_store")
 	if storeTool.Description == "" {
-		t.Fatal("weave_store missing description")
+		t.Fatal("kumonosu_store missing description")
 	}
 	for _, want := range []string{"SQLite", "--read-only", "default", "Markdown files"} {
 		if !strings.Contains(storeTool.Description, want) {
-			t.Fatalf("weave_store description missing %q: %s", want, storeTool.Description)
+			t.Fatalf("kumonosu_store description missing %q: %s", want, storeTool.Description)
 		}
 	}
 	schema := storeTool.InputSchema
 	if schema["type"] != "object" || schema["additionalProperties"] != false {
-		t.Fatalf("unexpected weave_store schema envelope: %+v", schema)
+		t.Fatalf("unexpected kumonosu_store schema envelope: %+v", schema)
 	}
 	properties, ok := schema["properties"].(map[string]any)
 	if !ok {
-		t.Fatalf("weave_store missing properties: %+v", schema)
+		t.Fatalf("kumonosu_store missing properties: %+v", schema)
 	}
 	propertyNames := make([]string, 0, len(properties))
 	for name := range properties {
@@ -145,11 +145,11 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 		"tags", "title", "type", "workspace_root",
 	}
 	if !slices.Equal(propertyNames, wantProperties) {
-		t.Fatalf("weave_store properties = %v, want %v", propertyNames, wantProperties)
+		t.Fatalf("kumonosu_store properties = %v, want %v", propertyNames, wantProperties)
 	}
 	for _, forbidden := range []string{"path", "source", "db", "bundle"} {
 		if _, exists := properties[forbidden]; exists {
-			t.Fatalf("weave_store must not accept %s", forbidden)
+			t.Fatalf("kumonosu_store must not accept %s", forbidden)
 		}
 	}
 	required := make([]string, 0)
@@ -158,7 +158,7 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 	}
 	slices.Sort(required)
 	if !slices.Equal(required, []string{"content", "keywords", "type"}) {
-		t.Fatalf("weave_store required = %v", required)
+		t.Fatalf("kumonosu_store required = %v", required)
 	}
 	if properties["content"].(map[string]any)["type"] != "string" ||
 		properties["type"].(map[string]any)["type"] != "string" ||
@@ -217,8 +217,8 @@ func TestMCPStoreToolDiscoveryAndStartupValidation(t *testing.T) {
 			t.Fatalf("%s: unexpected startup error: %v", testCase.name, err)
 		}
 		for _, tool := range server.Tools() {
-			if tool.Name == "weave_store" {
-				t.Fatalf("%s: must not advertise weave_store", testCase.name)
+			if tool.Name == "kumonosu_store" {
+				t.Fatalf("%s: must not advertise kumonosu_store", testCase.name)
 			}
 		}
 	}
@@ -260,9 +260,9 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 			"nested": map[string]any{"enabled": true},
 		},
 	}
-	value, err := server.Call(ctx, "weave_store", createArgs)
+	value, err := server.Call(ctx, "kumonosu_store", createArgs)
 	if err != nil {
-		t.Fatalf("weave_store create: %v", err)
+		t.Fatalf("kumonosu_store create: %v", err)
 	}
 	created, ok := value.(contractv1.StoreResult)
 	if !ok {
@@ -290,11 +290,11 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 		show.Body != "# Alpha\n\nStored body" {
 		t.Fatalf("unexpected created show: %+v", show)
 	}
-	searchValue, err := server.Call(ctx, "weave_search", map[string]any{
+	searchValue, err := server.Call(ctx, "kumonosu_search", map[string]any{
 		"query": "alpha", "mode": "keyword",
 	})
 	if err != nil {
-		t.Fatalf("weave_search: %v", err)
+		t.Fatalf("kumonosu_search: %v", err)
 	}
 	search := searchValue.(contractv1.SearchResponse)
 	found := false
@@ -316,9 +316,9 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 		"status":      "stable",
 		"frontmatter": map[string]any{"owner": "ops"},
 	}
-	value, err = server.Call(ctx, "weave_store", updateArgs)
+	value, err = server.Call(ctx, "kumonosu_store", updateArgs)
 	if err != nil {
-		t.Fatalf("weave_store update: %v", err)
+		t.Fatalf("kumonosu_store update: %v", err)
 	}
 	updated := value.(contractv1.StoreResult)
 	if updated.ID != created.ID || updated.Created || !updated.Updated || updated.Origin != "inline" {
@@ -333,11 +333,11 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 		show.Status == nil || *show.Status != contractv1.StatusStable {
 		t.Fatalf("unexpected updated show: %+v", show)
 	}
-	oldSearchValue, err := server.Call(ctx, "weave_search", map[string]any{
+	oldSearchValue, err := server.Call(ctx, "kumonosu_search", map[string]any{
 		"query": "beta", "mode": "keyword",
 	})
 	if err != nil {
-		t.Fatalf("weave_search old keyword: %v", err)
+		t.Fatalf("kumonosu_search old keyword: %v", err)
 	}
 	for _, hit := range oldSearchValue.(contractv1.SearchResponse).Keyword {
 		if hit.ID == created.ID {
@@ -391,7 +391,7 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 	}
 	for _, testCase := range invalidCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := server.Call(ctx, "weave_store", testCase.args)
+			_, err := server.Call(ctx, "kumonosu_store", testCase.args)
 			if err == nil {
 				t.Fatal("expected INVALID_REQUEST")
 			}
@@ -425,7 +425,7 @@ func TestMCPStoreCreatesUpdatesAndReads(t *testing.T) {
 	} else if _, ok := success.Result.(contractv1.IngestReport); !ok {
 		t.Fatalf("unexpected ingest result: %T", success.Result)
 	}
-	_, err = server.Call(ctx, "weave_store", map[string]any{
+	_, err = server.Call(ctx, "kumonosu_store", map[string]any{
 		"id": "taken", "type": "note", "keywords": []any{"new"}, "content": "replacement",
 	})
 	if err == nil {
@@ -447,7 +447,7 @@ func TestMCPStoreResultMatchesCLIRequestShape(t *testing.T) {
 	rootA := filepath.Join(t.TempDir(), "missing", "notes")
 	dbA := filepath.Join(t.TempDir(), "index.db")
 	server := storedMCPServer(t, rootA, dbA, false)
-	value, err := server.Call(context.Background(), "weave_store", map[string]any{
+	value, err := server.Call(context.Background(), "kumonosu_store", map[string]any{
 		"type":        "note",
 		"keywords":    []any{"alpha", "beta"},
 		"content":     "# Alpha",
@@ -458,7 +458,7 @@ func TestMCPStoreResultMatchesCLIRequestShape(t *testing.T) {
 		"frontmatter": map[string]any{"owner": "team"},
 	})
 	if err != nil {
-		t.Fatalf("weave_store: %v", err)
+		t.Fatalf("kumonosu_store: %v", err)
 	}
 	mcpResult := value.(contractv1.StoreResult)
 
@@ -502,19 +502,19 @@ func TestMCPStoreUnavailableReadOnly(t *testing.T) {
 	validArgs := map[string]any{
 		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 	}
-	_, err := server.Call(context.Background(), "weave_store", validArgs)
+	_, err := server.Call(context.Background(), "kumonosu_store", validArgs)
 	if err == nil {
-		t.Fatal("read-only server must reject weave_store")
+		t.Fatal("read-only server must reject kumonosu_store")
 	}
 	failure := storedMCPError(t, err)
 	if failure.Code != contractv1.ErrInvalidRequest {
 		t.Fatalf("code = %s, want INVALID_REQUEST", failure.Code)
 	}
 	unknown := storedMCPError(t, func() error {
-		_, err := server.Call(context.Background(), "weave_unknown", map[string]any{})
+		_, err := server.Call(context.Background(), "kumonosu_unknown", map[string]any{})
 		return err
 	}())
-	if failure.Message != "unknown tool: weave_store" || unknown.Message != "unknown tool: weave_unknown" {
+	if failure.Message != "unknown tool: kumonosu_store" || unknown.Message != "unknown tool: kumonosu_unknown" {
 		t.Fatalf("store error = %q, unknown tool = %q", failure.Message, unknown.Message)
 	}
 	if _, err := os.Stat(db); !os.IsNotExist(err) {
@@ -529,23 +529,23 @@ func TestMCPReadOnlyServerReadsExistingDocuments(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "missing", "notes")
 	db := filepath.Join(t.TempDir(), "index.db")
 	writeServer := storedMCPServer(t, root, db, false)
-	if _, err := writeServer.Call(context.Background(), "weave_store", map[string]any{
+	if _, err := writeServer.Call(context.Background(), "kumonosu_store", map[string]any{
 		"id": "existing", "type": "note", "keywords": []any{"alpha"}, "content": "Existing body",
 	}); err != nil {
-		t.Fatalf("default weave_store: %v", err)
+		t.Fatalf("default kumonosu_store: %v", err)
 	}
 	readOnly := storedMCPServer(t, root, db, true)
 	for _, tool := range readOnly.Tools() {
-		if tool.Name == "weave_store" {
-			t.Fatal("read-only server must not advertise weave_store")
+		if tool.Name == "kumonosu_store" {
+			t.Fatal("read-only server must not advertise kumonosu_store")
 		}
 	}
-	if _, err := readOnly.Call(context.Background(), "weave_store", map[string]any{
+	if _, err := readOnly.Call(context.Background(), "kumonosu_store", map[string]any{
 		"id": "blocked", "type": "note", "keywords": []any{"alpha"}, "content": "Blocked",
 	}); err == nil {
-		t.Fatal("read-only server must reject weave_store")
+		t.Fatal("read-only server must reject kumonosu_store")
 	} else if failure := storedMCPError(t, err); failure.Code != contractv1.ErrInvalidRequest ||
-		failure.Message != "unknown tool: weave_store" {
+		failure.Message != "unknown tool: kumonosu_store" {
 		t.Fatalf("unexpected read-only error: %+v", failure)
 	}
 	if show := storedMCPShow(t, readOnly, "existing"); show.Body != "Existing body" {
@@ -566,7 +566,7 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 		initializeRequest(""),
 		requestLine(2, "tools/list", map[string]any{}),
 		requestLine(3, "tools/call", map[string]any{
-			"name": "weave_store",
+			"name": "kumonosu_store",
 			"arguments": map[string]any{
 				"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 			},
@@ -577,17 +577,17 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 	}
 	readOnlyTools := responses[1]["result"].(map[string]any)["tools"].([]any)
 	for _, raw := range readOnlyTools {
-		if raw.(map[string]any)["name"] == "weave_store" {
-			t.Fatal("read-only transport advertised weave_store")
+		if raw.(map[string]any)["name"] == "kumonosu_store" {
+			t.Fatal("read-only transport advertised kumonosu_store")
 		}
 	}
 	readOnlyCall := responses[2]["result"].(map[string]any)
 	if readOnlyCall["isError"] != true {
-		t.Fatalf("read-only weave_store must fail: %+v", readOnlyCall)
+		t.Fatalf("read-only kumonosu_store must fail: %+v", readOnlyCall)
 	}
 	structured := readOnlyCall["structuredContent"].(map[string]any)
 	if structured["code"] != string(contractv1.ErrInvalidRequest) ||
-		!strings.Contains(structured["message"].(string), "unknown tool: weave_store") {
+		!strings.Contains(structured["message"].(string), "unknown tool: kumonosu_store") {
 		t.Fatalf("unexpected read-only store error: %+v", structured)
 	}
 
@@ -597,7 +597,7 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 		initializeRequest(""),
 		requestLine(2, "tools/list", map[string]any{}),
 		requestLine(3, "tools/call", map[string]any{
-			"name": "weave_store",
+			"name": "kumonosu_store",
 			"arguments": map[string]any{
 				"id":       "transport-note",
 				"type":     "note",
@@ -606,13 +606,13 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 			},
 		}),
 		requestLine(4, "tools/call", map[string]any{
-			"name": "weave_show",
+			"name": "kumonosu_show",
 			"arguments": map[string]any{
 				"id": "transport-note",
 			},
 		}),
 		requestLine(5, "tools/call", map[string]any{
-			"name": "weave_store",
+			"name": "kumonosu_store",
 			"arguments": map[string]any{
 				"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 				"source": "other",
@@ -625,16 +625,16 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 	writeTools := responses[1]["result"].(map[string]any)["tools"].([]any)
 	found := false
 	for _, raw := range writeTools {
-		if raw.(map[string]any)["name"] == "weave_store" {
+		if raw.(map[string]any)["name"] == "kumonosu_store" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("write transport tools/list missing weave_store: %+v", writeTools)
+		t.Fatalf("write transport tools/list missing kumonosu_store: %+v", writeTools)
 	}
 	createResult := responses[2]["result"].(map[string]any)
 	if createResult["isError"] != false {
-		t.Fatalf("write transport weave_store failed: %+v", createResult)
+		t.Fatalf("write transport kumonosu_store failed: %+v", createResult)
 	}
 	stored := createResult["structuredContent"].(map[string]any)
 	id, _ := stored["id"].(string)
@@ -643,7 +643,7 @@ func TestMCPStoreStdioTransport(t *testing.T) {
 	}
 	showResult := responses[3]["result"].(map[string]any)
 	if showResult["isError"] != false {
-		t.Fatalf("transport weave_show failed: %+v", showResult)
+		t.Fatalf("transport kumonosu_show failed: %+v", showResult)
 	}
 	shown := showResult["structuredContent"].(map[string]any)
 	if shown["id"] != id || shown["body"] != "Transport body" || shown["origin"] != "inline" {

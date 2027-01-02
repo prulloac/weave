@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func writableBundle(t *testing.T) string {
@@ -44,14 +44,14 @@ func TestMCPPersistentBindingE2E(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "a.md"), []byte(updated), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	value, err := server.Call(context.Background(), "weave_search", map[string]any{"query": "reloaded", "mode": "keyword"})
+	value, err := server.Call(context.Background(), "kumonosu_search", map[string]any{"query": "reloaded", "mode": "keyword"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if hits := value.(contractv1.SearchResponse).Keyword; len(hits) != 0 {
 		t.Fatalf("persistent server read un-synced source content: %+v", hits)
 	}
-	value, err = server.Call(context.Background(), "weave_show", map[string]any{"id": "a"})
+	value, err = server.Call(context.Background(), "kumonosu_show", map[string]any{"id": "a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestMCPPersistentBindingE2E(t *testing.T) {
 			t.Fatalf("unexpected sync report: %+v", report)
 		}
 	}
-	value, err = server.Call(context.Background(), "weave_search", map[string]any{"query": "reloaded", "mode": "keyword"})
+	value, err = server.Call(context.Background(), "kumonosu_search", map[string]any{"query": "reloaded", "mode": "keyword"})
 	if err != nil {
 		t.Fatal(err)
 	}

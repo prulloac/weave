@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
-	"github.com/prulloac/weave/engine/okf"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
+	"github.com/prulloac/kumonosu/engine/okf"
 )
 
 func BenchmarkParseCorpus(b *testing.B) {

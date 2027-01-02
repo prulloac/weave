@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 // ErrExtensionDataNotFound is returned when a requested record or blob is missing.
@@ -412,7 +412,7 @@ func (s *Store) extensionDataRoot(root string) string {
 	if s.path == ":memory:" {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "weave-extension-data", bundleHash(root))
+	return filepath.Join(base, "kumonosu-extension-data", bundleHash(root))
 }
 
 func (s *Store) extensionDataBlobPath(root, hash string) string {

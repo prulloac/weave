@@ -13,7 +13,7 @@ func TestDefaultCacheDirUsesUserCacheDir(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(dir, "weave", "okf")
+	want := filepath.Join(dir, "kumonosu", "okf")
 	if got := defaultCacheDir(); got != want {
 		t.Fatalf("default cache dir = %q, want %q", got, want)
 	}
@@ -25,7 +25,7 @@ func TestDefaultCacheDirHonorsXDGOnLinux(t *testing.T) {
 	}
 	cache := t.TempDir()
 	t.Setenv("XDG_CACHE_HOME", cache)
-	want := filepath.Join(cache, "weave", "okf")
+	want := filepath.Join(cache, "kumonosu", "okf")
 	if got := defaultCacheDir(); got != want {
 		t.Fatalf("default cache dir = %q, want %q", got, want)
 	}
@@ -38,7 +38,7 @@ func TestDefaultCacheDirIgnoresRelativeXDGOnLinux(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CACHE_HOME", "relative-cache")
-	want := filepath.Join(home, ".cache", "weave", "okf")
+	want := filepath.Join(home, ".cache", "kumonosu", "okf")
 	if got := defaultCacheDir(); got != want {
 		t.Fatalf("default cache dir = %q, want %q", got, want)
 	}

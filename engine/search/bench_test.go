@@ -4,12 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/nav"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/relate"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/nav"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/relate"
 )
 
 func openCorpus(b *testing.B, name string) *engine.Engine {

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func multiFixture(t *testing.T) (string, string, []contractv1.SourceSpec) {
@@ -63,7 +63,7 @@ func multiServer(t *testing.T, rootA string, sources []contractv1.SourceSpec) *m
 func TestMCPMultiSourceSearch(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
-	value, err := server.Call(context.Background(), "weave_search", map[string]any{
+	value, err := server.Call(context.Background(), "kumonosu_search", map[string]any{
 		"query": "common", "mode": "keyword",
 	})
 	if err != nil {
@@ -89,13 +89,13 @@ func TestMCPMultiSourceShowAmbiguityAndScope(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 
-	if _, err := server.Call(context.Background(), "weave_show", map[string]any{"id": "shared"}); err == nil {
+	if _, err := server.Call(context.Background(), "kumonosu_show", map[string]any{"id": "shared"}); err == nil {
 		t.Fatal("ambiguous show must fail")
 	} else if mcpErr, ok := err.(*mcp.Error); !ok || mcpErr.Code != contractv1.ErrInvalidRequest {
 		t.Fatalf("expected INVALID_REQUEST, got %v", err)
 	}
 
-	value, err := server.Call(context.Background(), "weave_show", map[string]any{"id": "shared", "source": "b"})
+	value, err := server.Call(context.Background(), "kumonosu_show", map[string]any{"id": "shared", "source": "b"})
 	if err != nil {
 		t.Fatalf("scoped show: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestMCPMultiSourceListAndAudit(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 
-	value, err := server.Call(context.Background(), "weave_list", map[string]any{})
+	value, err := server.Call(context.Background(), "kumonosu_list", map[string]any{})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestMCPMultiSourceListAndAudit(t *testing.T) {
 		t.Fatalf("expected 5 entries, got %d", len(listed))
 	}
 
-	value, err = server.Call(context.Background(), "weave_audit", map[string]any{"fail_on": "none"})
+	value, err = server.Call(context.Background(), "kumonosu_audit", map[string]any{"fail_on": "none"})
 	if err != nil {
 		t.Fatalf("audit: %v", err)
 	}
@@ -154,7 +154,7 @@ func TestMCPMultiSourceResources(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 
-	content, err := server.ReadResource(context.Background(), "weave://source/b/concept/common")
+	content, err := server.ReadResource(context.Background(), "kumonosu://source/b/concept/common")
 	if err != nil {
 		t.Fatalf("source resource: %v", err)
 	}
@@ -166,7 +166,7 @@ func TestMCPMultiSourceResources(t *testing.T) {
 		t.Fatalf("unexpected source resource: %+v", view)
 	}
 
-	if _, err := server.ReadResource(context.Background(), "weave://source/missing/concept/common"); err == nil {
+	if _, err := server.ReadResource(context.Background(), "kumonosu://source/missing/concept/common"); err == nil {
 		t.Fatal("unknown source resource must fail")
 	}
 }
@@ -175,10 +175,10 @@ func TestMCPMultiSourceToolSchema(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 	for _, tool := range server.Tools() {
-		if tool.Name == "weave_store" {
-			t.Fatal("multi-source server must not advertise weave_store")
+		if tool.Name == "kumonosu_store" {
+			t.Fatal("multi-source server must not advertise kumonosu_store")
 		}
-		for _, legacy := range []string{"weave_sources", "weave_contract", "weave_relate", "weave_path", "weave_backlinks"} {
+		for _, legacy := range []string{"kumonosu_sources", "kumonosu_contract", "kumonosu_relate", "kumonosu_path", "kumonosu_backlinks"} {
 			if tool.Name == legacy {
 				t.Fatalf("multi-source server must not advertise legacy tool %s", legacy)
 			}
@@ -188,13 +188,13 @@ func TestMCPMultiSourceToolSchema(t *testing.T) {
 			t.Fatalf("tool %s must accept a source argument", tool.Name)
 		}
 	}
-	if _, err := server.Call(context.Background(), "weave_store", map[string]any{
+	if _, err := server.Call(context.Background(), "kumonosu_store", map[string]any{
 		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 	}); err == nil {
-		t.Fatal("multi-source server must reject weave_store")
+		t.Fatal("multi-source server must reject kumonosu_store")
 	} else if failure, ok := err.(*mcp.Error); !ok || failure.Code != contractv1.ErrInvalidRequest ||
-		failure.Message != "unknown tool: weave_store" {
-		t.Fatalf("unexpected multi-source weave_store error: %v", err)
+		failure.Message != "unknown tool: kumonosu_store" {
+		t.Fatalf("unexpected multi-source kumonosu_store error: %v", err)
 	}
 }
 
@@ -202,7 +202,7 @@ func TestMCPMultiSourceSearchExplain(t *testing.T) {
 	rootA, _, sources := multiFixture(t)
 	server := multiServer(t, rootA, sources)
 
-	value, err := server.Call(context.Background(), "weave_explain", map[string]any{
+	value, err := server.Call(context.Background(), "kumonosu_explain", map[string]any{
 		"query": "common", "mode": "keyword", "source": "b",
 	})
 	if err != nil {

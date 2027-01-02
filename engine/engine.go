@@ -4,12 +4,12 @@ import (
 	"context"
 	"sync"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/nav"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/privacy"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/nav"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // Options controls engine construction.

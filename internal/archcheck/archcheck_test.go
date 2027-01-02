@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/internal/archcheck"
+	"github.com/prulloac/kumonosu/internal/archcheck"
 )
 
 func TestDependencyDirection(t *testing.T) {
@@ -31,23 +31,23 @@ func TestDependencyDirection(t *testing.T) {
 
 func TestValidateRejectsForbiddenEdges(t *testing.T) {
 	graph := map[string][]string{
-		"github.com/prulloac/weave/contract": {
-			"github.com/prulloac/weave/engine/okf",
+		"github.com/prulloac/kumonosu/contract": {
+			"github.com/prulloac/kumonosu/engine/okf",
 		},
-		"github.com/prulloac/weave/engine/search": {
-			"github.com/prulloac/weave/storage/sqlite",
+		"github.com/prulloac/kumonosu/engine/search": {
+			"github.com/prulloac/kumonosu/storage/sqlite",
 		},
-		"github.com/prulloac/weave/storage/sqlite": {
-			"github.com/prulloac/weave/cmd/weave",
+		"github.com/prulloac/kumonosu/storage/sqlite": {
+			"github.com/prulloac/kumonosu/cmd/kumonosu",
 		},
-		"github.com/prulloac/weave/mcp": {
-			"github.com/prulloac/weave/cmd/weave",
+		"github.com/prulloac/kumonosu/mcp": {
+			"github.com/prulloac/kumonosu/cmd/kumonosu",
 		},
-		"github.com/prulloac/weave/watch": {
-			"github.com/prulloac/weave/mcp",
+		"github.com/prulloac/kumonosu/watch": {
+			"github.com/prulloac/kumonosu/mcp",
 		},
-		"github.com/prulloac/weave/engine/okf": {
-			"github.com/prulloac/weave/contract/v1",
+		"github.com/prulloac/kumonosu/engine/okf": {
+			"github.com/prulloac/kumonosu/contract/v1",
 		},
 	}
 	violations := archcheck.Validate(graph)

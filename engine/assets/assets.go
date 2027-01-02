@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 const (
@@ -147,7 +147,7 @@ func Scan(ctx context.Context, root string, filter Filter) (Result, error) {
 }
 
 func ignored(name string, dir bool) bool {
-	if name == ".git" || name == "node_modules" || name == ".weave" {
+	if name == ".git" || name == "node_modules" || name == ".kumonosu" {
 		return true
 	}
 	if dir && strings.HasPrefix(name, ".") {

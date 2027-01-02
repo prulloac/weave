@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func bundleDerivedIndexVersion(t *testing.T, db *sql.DB, root string) int {

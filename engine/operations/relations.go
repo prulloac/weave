@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) traversalOptions(ctx context.Context, request contractv1.OperationRequest) (graph.TraversalOptions, error) {

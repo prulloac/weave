@@ -5,9 +5,9 @@ import (
 	"errors"
 	"path/filepath"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) searchPersistent(ctx context.Context, request contractv1.OperationRequest) any {
@@ -39,7 +39,7 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !indexed {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}
@@ -51,7 +51,7 @@ func (e *Executor) searchPersistent(ctx context.Context, request contractv1.Oper
 	if err != nil {
 		if errors.Is(err, sqlitestore.ErrSearchIndexUnavailable) {
 			return failure(contractv1.ErrInvalidRequest,
-				"search index is unavailable; run: weave rebuild "+request.Path,
+				"search index is unavailable; run: kumonosu rebuild "+request.Path,
 				map[string]any{"path": request.Path})
 		}
 		code, message := mapStorageError(err)
@@ -144,7 +144,7 @@ func (e *Executor) searchKeywordStore(ctx context.Context, request contractv1.Op
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !indexed {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}
@@ -217,7 +217,7 @@ func (e *Executor) searchBM25(ctx context.Context, request contractv1.OperationR
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !has {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}
@@ -284,7 +284,7 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !has {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}
@@ -306,7 +306,7 @@ func (e *Executor) searchHybridBM25(ctx context.Context, request contractv1.Oper
 	if err != nil {
 		if errors.Is(err, sqlitestore.ErrSearchIndexUnavailable) {
 			return failure(contractv1.ErrInvalidRequest,
-				"search index is unavailable; run: weave rebuild "+request.Path,
+				"search index is unavailable; run: kumonosu rebuild "+request.Path,
 				map[string]any{"path": request.Path})
 		}
 		code, message := mapStorageError(err)

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func stdioServer(t *testing.T, token string) *mcp.Transport {
@@ -132,11 +132,11 @@ func TestMCPStdioToolCall(t *testing.T) {
 	responses := stdioResponses(t, transport,
 		initializeRequest(""),
 		requestLine(2, "tools/call", map[string]any{
-			"name":      "weave_search",
+			"name":      "kumonosu_search",
 			"arguments": map[string]any{"query": "graph"},
 		}),
 		requestLine(3, "tools/call", map[string]any{
-			"name":      "weave_show",
+			"name":      "kumonosu_show",
 			"arguments": map[string]any{"id": "missing"},
 		}),
 	)
@@ -170,7 +170,7 @@ func TestMCPStdioProtocolErrors(t *testing.T) {
 	responses := stdioResponses(t, transport,
 		initializeRequest(""),
 		`{"jsonrpc":"2.0","id":2,"method":`,
-		requestLine(3, "weave_magic", map[string]any{}),
+		requestLine(3, "kumonosu_magic", map[string]any{}),
 		requestLine(4, "ping", map[string]any{}),
 	)
 	if len(responses) != 4 {
@@ -258,7 +258,7 @@ func TestMCPTCPTransport(t *testing.T) {
 		t.Fatalf("tools/list failed: %+v", list)
 	}
 	call := send(requestLine(3, "tools/call", map[string]any{
-		"name":      "weave_search",
+		"name":      "kumonosu_search",
 		"arguments": map[string]any{"query": "graph"},
 	}))
 	if call["result"].(map[string]any)["isError"] != false {
@@ -271,8 +271,8 @@ func TestMCPStdioStructuredContentObjects(t *testing.T) {
 	responses := stdioResponses(t, transport,
 		initializeRequest(""),
 		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
-		requestLine(2, "tools/call", map[string]any{"name": "weave_list", "arguments": map[string]any{}}),
-		requestLine(3, "tools/call", map[string]any{"name": "weave_sources", "arguments": map[string]any{}}),
+		requestLine(2, "tools/call", map[string]any{"name": "kumonosu_list", "arguments": map[string]any{}}),
+		requestLine(3, "tools/call", map[string]any{"name": "kumonosu_sources", "arguments": map[string]any{}}),
 	)
 	if len(responses) != 3 {
 		t.Fatalf("expected 3 responses, got %d: %+v", len(responses), responses)
@@ -280,26 +280,26 @@ func TestMCPStdioStructuredContentObjects(t *testing.T) {
 
 	listResult := responses[1]["result"].(map[string]any)
 	if listResult["isError"] != false {
-		t.Fatalf("weave_list failed: %+v", listResult)
+		t.Fatalf("kumonosu_list failed: %+v", listResult)
 	}
 	listStructured, ok := listResult["structuredContent"].(map[string]any)
 	if !ok {
-		t.Fatalf("weave_list structuredContent is %T, want object", listResult["structuredContent"])
+		t.Fatalf("kumonosu_list structuredContent is %T, want object", listResult["structuredContent"])
 	}
 	if _, ok := listStructured["items"].([]any); !ok {
-		t.Fatalf("weave_list structuredContent missing items array: %+v", listStructured)
+		t.Fatalf("kumonosu_list structuredContent missing items array: %+v", listStructured)
 	}
 
 	sourcesResult := responses[2]["result"].(map[string]any)
 	if sourcesResult["isError"] != false {
-		t.Fatalf("weave_sources failed: %+v", sourcesResult)
+		t.Fatalf("kumonosu_sources failed: %+v", sourcesResult)
 	}
 	sourcesStructured, ok := sourcesResult["structuredContent"].(map[string]any)
 	if !ok {
-		t.Fatalf("weave_sources structuredContent is %T, want object", sourcesResult["structuredContent"])
+		t.Fatalf("kumonosu_sources structuredContent is %T, want object", sourcesResult["structuredContent"])
 	}
 	if _, ok := sourcesStructured["sources"].([]any); !ok {
-		t.Fatalf("weave_sources structuredContent missing sources array: %+v", sourcesStructured)
+		t.Fatalf("kumonosu_sources structuredContent missing sources array: %+v", sourcesStructured)
 	}
 }
 

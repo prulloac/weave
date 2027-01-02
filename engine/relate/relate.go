@@ -1,12 +1,12 @@
-// Package relate builds a bounded graph neighborhood for `weave relate`.
+// Package relate builds a bounded graph neighborhood for `kumonosu relate`.
 package relate
 
 import (
 	"errors"
 	"sort"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
 )
 
 var (

@@ -26,7 +26,7 @@ var eventBackendFactory = newFSNotifyBackend
 
 // forcePollingEnv is an optional test hook that forces the polling fallback
 // without adding a CLI flag or changing the command contract.
-const forcePollingEnv = "WEAVE_WATCH_FORCE_POLLING"
+const forcePollingEnv = "KUMONOSU_WATCH_FORCE_POLLING"
 
 func newFSNotifyBackend() (eventBackend, error) {
 	if os.Getenv(forcePollingEnv) != "" {

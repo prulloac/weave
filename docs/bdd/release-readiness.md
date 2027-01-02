@@ -15,19 +15,19 @@ status: stable
 
 # Behavior Scenarios: Release Readiness
 
-Specification: [release-readiness.md](https://github.com/prulloac/weave-docs/blob/main/specs/release-readiness.md)
+Specification: [release-readiness.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/release-readiness.md)
 
-Executable coverage: `cmd/docs-lint/main_test.go`, `cmd/weave/smoke_test.go`,
-`cmd/weave/mcp_watch_bdd_test.go`, `cmd/weave/stability_gate_bdd_test.go`,
-`release/release_test.go`; `weave-docs/scripts/check-links.py` and the `Docs` workflow cover the
+Executable coverage: `cmd/docs-lint/main_test.go`, `cmd/kumonosu/smoke_test.go`,
+`cmd/kumonosu/mcp_watch_bdd_test.go`, `cmd/kumonosu/stability_gate_bdd_test.go`,
+`release/release_test.go`; `kumonosu-docs/scripts/check-links.py` and the `Docs` workflow cover the
 project-docs gate.
 
 These scenarios describe observable behavior. They do not prescribe implementation details.
 
-The `cmd/docs-lint` scenarios below use fixture trees. In the split layout, `weave` runs the linter
-on its remaining docs; `weave-docs` runs its own link/reachability and Markdown checks.
+The `cmd/docs-lint` scenarios below use fixture trees. In the split layout, `kumonosu` runs the linter
+on its remaining docs; `kumonosu-docs` runs its own link/reachability and Markdown checks.
 
-## Feature: Weave documentation integrity
+## Feature: Kumonosu documentation integrity
 
 ### Scenario: A dead link fails the documentation gate
 
@@ -106,7 +106,7 @@ on its remaining docs; `weave-docs` runs its own link/reachability and Markdown 
 - **Then** it reports `DL011` with the reference and line
 - **And** it exits non-zero
 
-### Scenario: The weave repository passes its documentation gate
+### Scenario: The kumonosu repository passes its documentation gate
 
 - **Given** the release branch
 - **When** `go run ./cmd/docs-lint` runs
@@ -116,32 +116,32 @@ on its remaining docs; `weave-docs` runs its own link/reachability and Markdown 
 
 ## Feature: Project documentation repository gate
 
-These scenarios run in `weave-docs`; they are not part of `cmd/docs-lint`.
+These scenarios run in `kumonosu-docs`; they are not part of `cmd/docs-lint`.
 
 ### Scenario: A dead link fails the project docs gate
 
-- **Given** a `weave-docs` Markdown file that links to `missing.md`
+- **Given** a `kumonosu-docs` Markdown file that links to `missing.md`
 - **When** `python3 scripts/check-links.py` runs
 - **Then** it reports the file and line
 - **And** it exits non-zero
 
 ### Scenario: An orphan document fails the project docs gate
 
-- **Given** a `weave-docs` Markdown file that no document links to
+- **Given** a `kumonosu-docs` Markdown file that no document links to
 - **When** `python3 scripts/check-links.py` runs
 - **Then** it reports that the document is not reachable from `README.md`
 - **And** it exits non-zero
 
 ### Scenario: A broken cross-repo link fails the project docs gate
 
-- **Given** a `weave-docs` document that links to a missing `weave` path
-- **When** `python3 scripts/check-links.py` runs with the `weave` checkout present
-- **Then** it reports the missing `weave` target
+- **Given** a `kumonosu-docs` document that links to a missing `kumonosu` path
+- **When** `python3 scripts/check-links.py` runs with the `kumonosu` checkout present
+- **Then** it reports the missing `kumonosu` target
 - **And** it exits non-zero
 
 ### Scenario: Markdown style fails the project docs gate
 
-- **Given** a `weave-docs` Markdown file that violates `.markdownlint-cli2.jsonc`
+- **Given** a `kumonosu-docs` Markdown file that violates `.markdownlint-cli2.jsonc`
 - **When** the `Docs` workflow runs
 - **Then** markdownlint reports the file and rule
 - **And** the workflow fails
@@ -149,8 +149,8 @@ These scenarios run in `weave-docs`; they are not part of `cmd/docs-lint`.
 ### Scenario: Both documentation gates pass for a release
 
 - **Given** the release candidate
-- **When** `go run ./cmd/docs-lint` runs in `weave`
-- **And** `python3 scripts/check-links.py` and markdownlint run in `weave-docs`
+- **When** `go run ./cmd/docs-lint` runs in `kumonosu`
+- **And** `python3 scripts/check-links.py` and markdownlint run in `kumonosu-docs`
 - **Then** all three checks pass
 
 ## Feature: Built-binary smoke suite
@@ -187,7 +187,7 @@ These scenarios run in `weave-docs`; they are not part of `cmd/docs-lint`.
 
 - **Given** the built binary started with `mcp --bundle <path> --db <file> --stdio` over an
   ingested database
-- **When** the client sends `initialize`, `tools/list` and `weave_search`
+- **When** the client sends `initialize`, `tools/list` and `kumonosu_search`
 - **Then** the responses use the MCP protocol
 - **And** encrypted fields are redacted by default
 - **When** `resources/list` is called
@@ -208,7 +208,7 @@ Executable coverage: `TestSmokeBrokenFixtureSelfTest`.
 ### Scenario: A release artifact passes the smoke suite
 
 - **Given** an extracted release archive
-- **When** the smoke suite runs with `WEAVE_SMOKE_BINARY` pointing at its binary
+- **When** the smoke suite runs with `KUMONOSU_SMOKE_BINARY` pointing at its binary
 - **Then** `version --json` reports the tagged version
 - **And** `contract --json` succeeds
 - **And** the full smoke scenario passes

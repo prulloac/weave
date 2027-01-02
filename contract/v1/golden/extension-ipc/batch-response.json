@@ -1,9 +1,9 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"type": "batch_response",
 	"results": [
 		{
-			"v": "weave.cli/v1",
+			"v": "kumonosu.cli/v1",
 			"inferred_keywords": [
 				"alpha"
 			]

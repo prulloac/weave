@@ -1,16 +1,16 @@
-# Weave Documentation
+# Kumonosu Documentation
 
 This repository keeps end-user documentation and BDD behavior scenarios. Project documentation —
 roadmap, backlog, specifications, architecture, ADRs, knowledge and style — lives in the sibling
-[`weave-docs`](https://github.com/prulloac/weave-docs) repository.
+[`kumonosu-docs`](https://github.com/prulloac/kumonosu-docs) repository.
 
-## Use Weave
+## Use Kumonosu
 
 - [README](../README.md) — install, quickstart, commands and configuration.
-- [Build a Weave extension](guides/extension-authoring.md) — manifest, transport, roles, conformance
+- [Build a Kumonosu extension](guides/extension-authoring.md) — manifest, transport, roles, conformance
   and a complete shell enricher.
 - [Connect an agent over MCP](guides/workspace-mcp.md) — workspace setup, dynamic bundles and MCP.
-- [Agent skills](https://github.com/prulloac/weave-skills) — installable CLI workflows for agents.
+- [Agent skills](https://github.com/prulloac/kumonosu-skills) — installable CLI workflows for agents.
 - [Quickstart](../README.md#quickstart)
 - [Configuration](../README.md#configuration)
 - [Backup and recovery](../README.md#backup-and-recovery)
@@ -22,11 +22,11 @@ roadmap, backlog, specifications, architecture, ADRs, knowledge and style — li
 ## Behavior scenarios
 
 - [BDD index](bdd/README.md) — Given/When/Then scenarios mapped to Go tests.
-- [Specifications](https://github.com/prulloac/weave-docs/blob/main/specs/README.md) — project
+- [Specifications](https://github.com/prulloac/kumonosu-docs/blob/main/specs/README.md) — project
   behavioral contracts.
 
 ## Contributing
 
 - [Contributing guide](../CONTRIBUTING.md)
-- [Project documentation](https://github.com/prulloac/weave-docs) — roadmap, backlog, specs,
+- [Project documentation](https://github.com/prulloac/kumonosu-docs) — roadmap, backlog, specs,
   architecture, ADRs and knowledge.

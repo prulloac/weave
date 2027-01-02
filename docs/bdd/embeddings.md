@@ -2,10 +2,10 @@
 
 Human-readable behavior cases for durable embeddings, per-space `vec0` indexes and semantic search.
 
-**Spec reference:** [embeddings.md](https://github.com/prulloac/weave-docs/blob/main/specs/embeddings.md)
-**Go tests:** `cmd/weave/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `storage/sqlite/vec_test.go`
+**Spec reference:** [embeddings.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/embeddings.md)
+**Go tests:** `cmd/kumonosu/embeddings_bdd_test.go`, `storage/sqlite/embeddings_test.go`, `storage/sqlite/vec_test.go`
 
-Embeddings are derived, durable data. `weave-ai` provides vectors; core owns spaces, indexes, search
+Embeddings are derived, durable data. `kumonosu-ai` provides vectors; core owns spaces, indexes, search
 and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 
 ---
@@ -15,7 +15,7 @@ and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 ### Scenario: Text documents are embedded
 
 - **Given** a Markdown document and an embedder returning a vector
-- **When** I run `weave ingest <path> --with-embedder ai`
+- **When** I run `kumonosu ingest <path> --with-embedder ai`
 - **Then** the document has a stored embedding for the returned model
 - **And** the embedding has the returned dimension
 
@@ -29,16 +29,16 @@ and lifecycle. Existing keyword, fuzzy, hybrid and BM25 behavior is unchanged.
 ### Scenario: Sync re-embeds changed documents
 
 - **Given** an indexed document with an embedding
-- **When** the source changes and I run `weave sync --with-embedder ai`
+- **When** the source changes and I run `kumonosu sync --with-embedder ai`
 - **Then** the embedding is replaced for the new content hash
 - **And** semantic search returns the updated document
 
 ### Scenario: Sync without an embedder marks embeddings stale
 
 - **Given** an indexed document with an embedding
-- **When** the source changes and I run `weave sync` without `--with-embedder`
+- **When** the source changes and I run `kumonosu sync` without `--with-embedder`
 - **Then** the old embedding remains
-- **And** `weave audit` reports it as stale
+- **And** `kumonosu audit` reports it as stale
 
 ### Scenario: Embedding failure does not fail the write
 
@@ -99,7 +99,7 @@ Executable coverage: `TestRebuildEmbeddingSpaceRecreatesMissingTable`, `TestEmbe
 ### Scenario: Semantic search ranks by cosine similarity
 
 - **Given** three documents with embeddings
-- **When** I run `weave search <path> "<query>" --mode semantic`
+- **When** I run `kumonosu search <path> "<query>" --mode semantic`
 - **Then** results are ordered by descending semantic score
 - **And** each result includes `semantic_score`, `embedding_model` and `embedding_dim`
 - **And** the query is embedded by the same model
@@ -119,7 +119,7 @@ Executable coverage: `TestRebuildEmbeddingSpaceRecreatesMissingTable`, `TestEmbe
 
 ### Scenario: Removed `--no-db` is rejected for semantic search
 
-- **When** I run `weave search <path> alpha --mode semantic --no-db --json`
+- **When** I run `kumonosu search <path> alpha --mode semantic --no-db --json`
 - **Then** the command exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite
@@ -151,7 +151,7 @@ fallback.
 ### Scenario: Rebuild backfills a new model
 
 - **Given** documents with existing embeddings
-- **When** I run `weave embeddings rebuild --model <new> --with-embedder ai`
+- **When** I run `kumonosu embeddings rebuild --model <new> --with-embedder ai`
 - **Then** each document receives an embedding for the new model
 - **And** the old model remains available until dropped
 - **And** removed or empty documents leave no stale source or `vec0` rows
@@ -161,7 +161,7 @@ Executable coverage: `TestRebuildNewModelWithEmbedder`, `TestReembedBundleClears
 ### Scenario: Stale embeddings are reported
 
 - **Given** a document whose content hash changed
-- **When** I run `weave audit`
+- **When** I run `kumonosu audit`
 - **Then** its embedding is reported as stale
 - **And** rebuilding refreshes it
 
@@ -191,18 +191,18 @@ Executable coverage: `TestEmbeddingSyncDeleteCleansVec0`, `TestEmbeddingCleanupO
 
 ### Scenario: Rebuild and drop are explicit
 
-- **When** I run `weave embeddings list --json`
+- **When** I run `kumonosu embeddings list --json`
 - **Then** each space reports model, dimension, metric, table and row count
-- **When** I run `weave embeddings rebuild --model <model>`
+- **When** I run `kumonosu embeddings rebuild --model <model>`
 - **Then** the index is rebuilt from source
-- **When** I run `weave embeddings drop --model <model> --keep-source`
+- **When** I run `kumonosu embeddings drop --model <model> --keep-source`
 - **Then** the index is removed
 - **And** the durable embeddings remain
 
 ### Scenario: One bundle's drop does not remove a shared space
 
 - **Given** two bundles embedding the same model into one space
-- **When** I run `weave embeddings drop --model <model>` for one bundle
+- **When** I run `kumonosu embeddings drop --model <model>` for one bundle
 - **Then** only that bundle's source and index rows are removed
 - **And** the other bundle's semantic search still works
 - **And** the space table and registry row remain

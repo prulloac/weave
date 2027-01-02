@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for permissive Markdown ingestion.
 
-**Spec reference:** [permissive-ingestion.md](https://github.com/prulloac/weave-docs/blob/main/specs/permissive-ingestion.md)
-**Go tests:** `cmd/weave/permissive_bdd_test.go`, `cmd/weave/sync_bdd_test.go`
+**Spec reference:** [permissive-ingestion.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/permissive-ingestion.md)
+**Go tests:** `cmd/kumonosu/permissive_bdd_test.go`, `cmd/kumonosu/sync_bdd_test.go`
 
 `sync` uses the stored mode and is covered by the incremental-sync suite; the scenarios below cover
 `ingest`/`rebuild`, stored reads, search and audit.
@@ -20,7 +20,7 @@ As a user with an existing Markdown tree, I want to index it without converting 
 ### Scenario: Ingest defaults to permissive
 
 - **Given** a bundle with valid and invalid Markdown documents
-- **When** I run `weave ingest <bundle> --json`
+- **When** I run `kumonosu ingest <bundle> --json`
 - **Then** the process exits `0`
 - **And** the report mode is `permissive`
 - **And** the report contains 6 documents and 5 synthetic documents
@@ -29,14 +29,14 @@ As a user with an existing Markdown tree, I want to index it without converting 
 ### Scenario: Explicit `--permissive` produces the same result
 
 - **Given** the same bundle
-- **When** I run `weave ingest <bundle> --permissive --json`
+- **When** I run `kumonosu ingest <bundle> --permissive --json`
 - **Then** the report mode is `permissive`
 - **And** documents, synthetic, warnings and errors match the default run
 
 ### Scenario: Strict ingest rejects invalid documents
 
 - **Given** the same bundle
-- **When** I run `weave ingest <bundle> --strict --json`
+- **When** I run `kumonosu ingest <bundle> --strict --json`
 - **Then** the process exits `1`
 - **And** the report mode is `strict`
 - **And** the report contains errors for the invalid documents
@@ -44,7 +44,7 @@ As a user with an existing Markdown tree, I want to index it without converting 
 
 ### Scenario: `--permissive` and `--strict` are mutually exclusive
 
-- **When** I run `weave ingest <bundle> --permissive --strict --json`
+- **When** I run `kumonosu ingest <bundle> --permissive --strict --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 
@@ -95,21 +95,21 @@ As a user with an existing Markdown tree, I want to index it without converting 
 ### Scenario: Exact keyword search excludes synthetic documents
 
 - **Given** the bundle is ingested permissively
-- **When** I run `weave search <bundle> plain --mode keyword --json`
+- **When** I run `kumonosu search <bundle> plain --mode keyword --json`
 - **Then** the process exits `1`
 - **And** no synthetic document is returned
 
 ### Scenario: Fuzzy and hybrid search include synthetic documents
 
 - **Given** the bundle is ingested permissively
-- **When** I run `weave search <bundle> plain --mode fuzzy --json`
-- **And** I run `weave search <bundle> plain --json`
+- **When** I run `kumonosu search <bundle> plain --mode fuzzy --json`
+- **And** I run `kumonosu search <bundle> plain --json`
 - **Then** `plain` appears in both result sets
 
 ### Scenario: Synthetic documents participate in the graph
 
 - **Given** the bundle is ingested permissively
-- **When** I run `weave graph <bundle> --json`
+- **When** I run `kumonosu graph <bundle> --json`
 - **Then** `links` and `valid` are nodes
 - **And** an edge `links → valid` exists
 
@@ -120,7 +120,7 @@ As a user with an existing Markdown tree, I want to index it without converting 
 ### Scenario: Permissive audit downgrades synthetic findings to warnings
 
 - **Given** the permissive fixture bundle is ingested permissively into SQLite
-- **When** I run `weave audit <bundle> --permissive --db <file> --json`
+- **When** I run `kumonosu audit <bundle> --permissive --db <file> --json`
 - **Then** the process exits `0`
 - **And** missing frontmatter, type and keywords are warnings
 - **And** there are no error-severity findings
@@ -129,14 +129,14 @@ As a user with an existing Markdown tree, I want to index it without converting 
 ### Scenario: Strict audit reports the same findings as errors
 
 - **Given** the permissive fixture bundle is ingested with `--strict` into SQLite
-- **When** I run `weave audit <bundle> --db <file> --json`
+- **When** I run `kumonosu audit <bundle> --db <file> --json`
 - **Then** the process exits `1`
 - **And** missing frontmatter, type and keywords are errors
 
 ### Scenario: Permissive audit can still fail on warnings
 
 - **Given** the permissive fixture bundle is ingested permissively into SQLite
-- **When** I run `weave audit <bundle> --permissive --fail-on warning --db <file> --json`
+- **When** I run `kumonosu audit <bundle> --permissive --fail-on warning --db <file> --json`
 - **Then** the process exits `1`
 - **And** the report still contains only warning-severity synthetic findings
 

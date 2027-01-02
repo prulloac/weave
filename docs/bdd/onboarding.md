@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for the start screen, empty states and shell completion.
 
-**Spec reference:** [optimization.md § O2](https://github.com/prulloac/weave-docs/blob/main/specs/optimization.md)
-**Go tests:** `cmd/weave/onboarding_bdd_test.go`
+**Spec reference:** [optimization.md § O2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/optimization.md)
+**Go tests:** `cmd/kumonosu/onboarding_bdd_test.go`
 
 ---
 
@@ -11,14 +11,14 @@ Human-readable behavior cases for the start screen, empty states and shell compl
 
 ### Scenario: No arguments show the quickstart
 
-- **When** I run `weave` with no arguments
+- **When** I run `kumonosu` with no arguments
 - **Then** stdout contains `start here`
-- **And** shows `weave ingest` and `weave search`
+- **And** shows `kumonosu ingest` and `kumonosu search`
 - **And** does not dump the full command reference
 
 ### Scenario: Help still shows the full reference
 
-- **When** I run `weave --help` or `weave help`
+- **When** I run `kumonosu --help` or `kumonosu help`
 - **Then** the grouped command reference is printed
 
 ---
@@ -29,19 +29,19 @@ Human-readable behavior cases for the start screen, empty states and shell compl
 
 - **When** no concepts match the filters
 - **Then** the command exits `0`
-- **And** the hint mentions `weave ingest <path>`
+- **And** the hint mentions `kumonosu ingest <path>`
 
 ### Scenario: No extensions suggests installation
 
-- **When** `weave extensions list` finds nothing
+- **When** `kumonosu extensions list` finds nothing
 - **Then** the command exits `0`
-- **And** the hint names `.weave/bin` or `PATH`
+- **And** the hint names `.kumonosu/bin` or `PATH`
 
 ### Scenario: Unindexed bundle names the next command
 
 - **When** a read targets an unindexed bundle
 - **Then** the error code is `BUNDLE_NOT_INDEXED`
-- **And** the hint contains `weave ingest <path>`
+- **And** the hint contains `kumonosu ingest <path>`
 
 ---
 
@@ -49,16 +49,16 @@ Human-readable behavior cases for the start screen, empty states and shell compl
 
 ### Scenario: Supported shells print scripts
 
-- **When** I run `weave completion bash|zsh|fish`
+- **When** I run `kumonosu completion bash|zsh|fish`
 - **Then** the matching completion script is printed on stdout
 - **And** it includes the command names
 
 ### Scenario: Unknown shell fails
 
-- **When** I run `weave completion powershell`
+- **When** I run `kumonosu completion powershell`
 - **Then** the command exits `2`
 
 ### Scenario: Completion help
 
-- **When** I run `weave completion --help` or `weave help completion`
+- **When** I run `kumonosu completion --help` or `kumonosu help completion`
 - **Then** usage and examples are printed

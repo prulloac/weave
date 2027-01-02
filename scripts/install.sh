@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -eu
 
-REPO="prulloac/weave"
-BINARY="weave"
+REPO="prulloac/kumonosu"
+BINARY="kumonosu"
 
 usage() {
   cat <<'EOF'
-Install weave from GitHub Releases without compiling.
+Install kumonosu from GitHub Releases without compiling.
 
 Usage: install.sh [options]
 
@@ -17,9 +17,9 @@ Options:
   -h, --help         Show this help
 
 Environment:
-  WEAVE_VERSION          Same as --version
-  WEAVE_BIN_DIR          Same as --bin-dir
-  WEAVE_NO_MODIFY_PATH   Set to 1 to skip shell profile changes
+  KUMONOSU_VERSION          Same as --version
+  KUMONOSU_BIN_DIR          Same as --bin-dir
+  KUMONOSU_NO_MODIFY_PATH   Set to 1 to skip shell profile changes
   GITHUB_TOKEN           Optional token for the GitHub API rate limit
 
 The installer is user-level by default and never uses sudo.
@@ -31,10 +31,10 @@ error() {
   exit 1
 }
 
-version="${WEAVE_VERSION:-latest}"
-bin_dir="${WEAVE_BIN_DIR:-}"
+version="${KUMONOSU_VERSION:-latest}"
+bin_dir="${KUMONOSU_BIN_DIR:-}"
 modify_path=1
-if [ "${WEAVE_NO_MODIFY_PATH:-}" = "1" ]; then
+if [ "${KUMONOSU_NO_MODIFY_PATH:-}" = "1" ]; then
   modify_path=0
 fi
 

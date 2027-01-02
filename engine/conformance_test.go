@@ -8,10 +8,10 @@ import (
 	"reflect"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/nav"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/nav"
 )
 
 const goldenDir = "../contract/v1/golden"
@@ -64,7 +64,7 @@ func loadManifest(t *testing.T) manifest {
 
 func TestConformance(t *testing.T) {
 	manifest := loadManifest(t)
-	if manifest.Contract != "weave.contract/v1" {
+	if manifest.Contract != "kumonosu.contract/v1" {
 		t.Fatalf("unexpected contract: %s", manifest.Contract)
 	}
 

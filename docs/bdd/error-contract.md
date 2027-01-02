@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for unified error codes, hints and exit statuses.
 
-**Spec reference:** [optimization.md § O2](https://github.com/prulloac/weave-docs/blob/main/specs/optimization.md)
-**Go tests:** `cmd/weave/error_contract_bdd_test.go`
+**Spec reference:** [optimization.md § O2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/optimization.md)
+**Go tests:** `cmd/kumonosu/error_contract_bdd_test.go`
 
 ---
 
@@ -19,7 +19,7 @@ Human-readable behavior cases for unified error codes, hints and exit statuses.
 ### Scenario: JSON errors keep the envelope and add a hint
 
 - **When** I request a missing concept with `--json`
-- **Then** stdout is a `weave.cli/v1` failure envelope
+- **Then** stdout is a `kumonosu.cli/v1` failure envelope
 - **And** stderr contains the code and hint
 
 ### Scenario: Usage errors name the request and hint
@@ -32,7 +32,7 @@ Human-readable behavior cases for unified error codes, hints and exit statuses.
 
 - **When** I query a bundle missing from the database
 - **Then** stderr contains `BUNDLE_NOT_INDEXED`
-- **And** the hint names `weave ingest`
+- **And** the hint names `kumonosu ingest`
 
 ---
 
@@ -55,6 +55,6 @@ Human-readable behavior cases for unified error codes, hints and exit statuses.
 
 ### Scenario: Contract lists every error code
 
-- **When** I run `weave contract --json`
+- **When** I run `kumonosu contract --json`
 - **Then** `errors` contains 17 codes
 - **And** `BUNDLE_NOT_INDEXED` is present

@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestCryptoProviderRequirementUnmetRefuses(t *testing.T) {
@@ -19,17 +19,17 @@ func TestCryptoProviderRequirementUnmetRefuses(t *testing.T) {
 	t.Cleanup(func() { extensions.CoreVersion = previous })
 
 	root := t.TempDir()
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"v":"weave.extension/v1","name":"crypto-newer","version":"0.1.0","requires":[{"name":"weave","min_version":"0.12.0"}]}`
+	manifest := `{"v":"kumonosu.extension/v1","name":"crypto-newer","version":"0.1.0","requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`
 	body := "#!/bin/sh\nprintf '%s' '" + manifest + "'\n"
-	if err := os.WriteFile(filepath.Join(dir, "weave-crypto-newer"), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-crypto-newer"), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, "crypto-newer"); err != nil {
 		t.Fatal(err)

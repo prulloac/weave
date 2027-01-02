@@ -1,4 +1,4 @@
-// Package mcp exposes Weave operations as an in-process tool harness.
+// Package mcp exposes Kumonosu operations as an in-process tool harness.
 package mcp
 
 import (
@@ -7,8 +7,8 @@ import (
 	"sort"
 	"sync"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/operations"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/operations"
 )
 
 // SourceProvenance describes generic acquisition metadata for one workspace source.
@@ -27,7 +27,7 @@ type Options struct {
 	DB               string
 	TopKDefault      int
 	AllowSensitive   bool
-	// ReadOnly disables weave_store discovery and dispatch. Bundle servers
+	// ReadOnly disables kumonosu_store discovery and dispatch. Bundle servers
 	// enable writes by default; workspace and multi-source servers stay
 	// read-only regardless of this option.
 	ReadOnly bool

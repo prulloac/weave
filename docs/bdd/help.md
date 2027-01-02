@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for help discoverability and `--flag=value` parsing.
 
-**Spec reference:** [optimization.md § O2](https://github.com/prulloac/weave-docs/blob/main/specs/optimization.md)
-**Go tests:** `cmd/weave/help_bdd_test.go`
+**Spec reference:** [optimization.md § O2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/optimization.md)
+**Go tests:** `cmd/kumonosu/help_bdd_test.go`
 
 ---
 
@@ -11,16 +11,16 @@ Human-readable behavior cases for help discoverability and `--flag=value` parsin
 
 ### Scenario: Top-level help is current
 
-- **When** I run `weave help`
-- **Then** it says Weave is a local-first database
+- **When** I run `kumonosu help`
+- **Then** it says Kumonosu is a local-first database
 - **And** it groups read, write and integration commands
 - **And** it no longer mentions `mount`
 
 ### Scenario: Per-command help is available
 
-- **When** I run `weave help search` or `weave search --help`
+- **When** I run `kumonosu help search` or `kumonosu search --help`
 - **Then** I see usage, flags and examples
-- **When** I run `weave config --help`
+- **When** I run `kumonosu config --help`
 - **Then** I see config commands and precedence
 
 ### Scenario: Help lists global configuration
@@ -34,7 +34,7 @@ Human-readable behavior cases for help discoverability and `--flag=value` parsin
 ### Scenario: `--flag=value` is accepted
 
 - **Given** a bundle indexed into a SQLite database
-- **When** I run `weave list <path> --db <file> --type=Concept --limit=1 --json`
+- **When** I run `kumonosu list <path> --db <file> --type=Concept --limit=1 --json`
 - **Then** the command succeeds with one result
 
 ### Scenario: Config paths accept equals syntax

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
 )
 
 func TestRootAndQueries(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestCompareVersions(t *testing.T) {
@@ -41,16 +41,16 @@ func installTestExtension(t *testing.T, root, name, manifest string) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script extensions are POSIX only")
 	}
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\ncat >/dev/null\nprintf '%s' '{\"v\":\"weave.cli/v1\",\"inferred_keywords\":[\"gate\"]}'\n"
-	if err := os.WriteFile(filepath.Join(dir, "weave-"+name), []byte(body), 0o755); err != nil {
+	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\ncat >/dev/null\nprintf '%s' '{\"v\":\"kumonosu.cli/v1\",\"inferred_keywords\":[\"gate\"]}'\n"
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-"+name), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, name); err != nil {
 		t.Fatalf("trust %s: %v", name, err)
@@ -100,7 +100,7 @@ func TestCheckDescriptorVersion(t *testing.T) {
 func TestRequireRefusesUnmetCoreRequirement(t *testing.T) {
 	useCoreVersion(t, "0.10.1")
 	root := t.TempDir()
-	installTestExtension(t, root, "newer", `{"v":"weave.extension/v1","name":"newer","version":"0.1.0","requires":[{"name":"weave","min_version":"0.12.0"}]}`)
+	installTestExtension(t, root, "newer", `{"v":"kumonosu.extension/v1","name":"newer","version":"0.1.0","requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`)
 
 	_, warnings, err := extensions.Require(context.Background(), root, "newer", time.Second)
 	if !errors.Is(err, extensions.ErrRequirementUnmet) {
@@ -114,7 +114,7 @@ func TestRequireRefusesUnmetCoreRequirement(t *testing.T) {
 func TestRequireAcceptsSatisfiedRequirement(t *testing.T) {
 	useCoreVersion(t, "0.10.1")
 	root := t.TempDir()
-	installTestExtension(t, root, "satisfied", `{"v":"weave.extension/v1","name":"satisfied","version":"0.1.0","requires":[{"name":"weave","min_version":"0.8.0"}]}`)
+	installTestExtension(t, root, "satisfied", `{"v":"kumonosu.extension/v1","name":"satisfied","version":"0.1.0","requires":[{"name":"kumonosu","min_version":"0.8.0"}]}`)
 
 	extension, _, err := extensions.Require(context.Background(), root, "satisfied", time.Second)
 	if err != nil {
@@ -128,7 +128,7 @@ func TestRequireAcceptsSatisfiedRequirement(t *testing.T) {
 func TestRequireWarnsOnDevelopmentBuild(t *testing.T) {
 	useCoreVersion(t, "dev")
 	root := t.TempDir()
-	installTestExtension(t, root, "newer", `{"v":"weave.extension/v1","name":"newer","requires":[{"name":"weave","min_version":"0.12.0"}]}`)
+	installTestExtension(t, root, "newer", `{"v":"kumonosu.extension/v1","name":"newer","requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`)
 
 	_, warnings, err := extensions.Require(context.Background(), root, "newer", time.Second)
 	if err != nil {
@@ -142,7 +142,7 @@ func TestRequireWarnsOnDevelopmentBuild(t *testing.T) {
 func TestRequireRefusesMissingCompanion(t *testing.T) {
 	useCoreVersion(t, "0.10.1")
 	root := t.TempDir()
-	installTestExtension(t, root, "needshelper", `{"v":"weave.extension/v1","name":"needshelper","requires":[{"name":"helper","min_version":"0.1.0"}]}`)
+	installTestExtension(t, root, "needshelper", `{"v":"kumonosu.extension/v1","name":"needshelper","requires":[{"name":"helper","min_version":"0.1.0"}]}`)
 
 	_, _, err := extensions.Require(context.Background(), root, "needshelper", time.Second)
 	if !errors.Is(err, extensions.ErrRequirementUnmet) {
@@ -153,15 +153,15 @@ func TestRequireRefusesMissingCompanion(t *testing.T) {
 func TestRequireAllowsExtensionWithoutReadableManifest(t *testing.T) {
 	useCoreVersion(t, "0.10.1")
 	root := t.TempDir()
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "weave-plain"), []byte("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{}'\n"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-plain"), []byte("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{}'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, "plain"); err != nil {
 		t.Fatal(err)

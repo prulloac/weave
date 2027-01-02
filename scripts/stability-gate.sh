@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Report the 1.0 stability window for prulloac/weave.
+# Report the 1.0 stability window for prulloac/kumonosu.
 # Usage: ./scripts/stability-gate.sh [window-start-date]
 set -euo pipefail
 
-repo="${WEAVE_REPO:-prulloac/weave}"
+repo="${KUMONOSU_REPO:-prulloac/kumonosu}"
 start="${1:-${STABILITY_START:-2026-11-25}}"
 today="${STABILITY_TODAY:-$(date -u +%F)}"
 

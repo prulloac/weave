@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/prulloac/weave/engine/extensions"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func mergeArtifactRecords(groups ...[]sqlitestore.ArtifactRecord) ([]sqlitestore.ArtifactRecord, error) {

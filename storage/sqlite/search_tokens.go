@@ -6,8 +6,8 @@ import (
 	"encoding/binary"
 	"sort"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // populateSearchTokens rebuilds a bundle's fuzzy postings from the committed

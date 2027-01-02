@@ -10,8 +10,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func TestMigrateV3AddsSearchTokens(t *testing.T) {
@@ -274,7 +274,7 @@ func TestDefaultPathUsesHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(home, ".weave", "index.db"); path != want {
+	if want := filepath.Join(home, ".kumonosu", "index.db"); path != want {
 		t.Fatalf("path=%q, want %q", path, want)
 	}
 }

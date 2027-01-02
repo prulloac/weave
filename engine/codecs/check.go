@@ -8,17 +8,17 @@ import (
 	"sort"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 const (
-	codecConformanceText  = "weave codec conformance\n"
+	codecConformanceText  = "kumonosu codec conformance\n"
 	codecConformanceBytes = 4096
 )
 
 // Check runs the manifest and raw-byte conformance checks for one codec extension. The name is the
-// short codec name, so `codec-<name>` resolves to `weave-codec-<name>`.
+// short codec name, so `codec-<name>` resolves to `kumonosu-codec-<name>`.
 func (r *Registry) Check(ctx context.Context, name string) (report contractv1.ExtensionCheckReport, err error) {
 	report = contractv1.ExtensionCheckReport{
 		V:         extensions.ProtocolVersion,

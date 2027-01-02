@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // Call dispatches one tool invocation.
@@ -18,13 +18,13 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 
 	var request contractv1.OperationRequest
 	switch name {
-	case "weave_sources":
+	case "kumonosu_sources":
 		return map[string]any{"sources": s.sourceList(ctx)}, nil
-	case "weave_update", "weave_redact", "weave_delete", "weave_restore":
+	case "kumonosu_update", "kumonosu_redact", "kumonosu_delete", "kumonosu_restore":
 		return s.callKnowledgeWrite(ctx, name, arguments)
-	case "weave_audit_log", "weave_changes":
+	case "kumonosu_audit_log", "kumonosu_changes":
 		return s.callKnowledgeRead(ctx, name, arguments)
-	case "weave_store":
+	case "kumonosu_store":
 		if s.readOnly {
 			return nil, &Error{
 				Code:    contractv1.ErrInvalidRequest,
@@ -32,9 +32,9 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			}
 		}
 		return s.callStore(ctx, arguments)
-	case "weave_contract":
+	case "kumonosu_contract":
 		request = contractv1.OperationRequest{Op: contractv1.OpContract}
-	case "weave_search":
+	case "kumonosu_search":
 		query, err := requiredString(arguments, "query")
 		if err != nil {
 			return nil, err
@@ -53,7 +53,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			Mode:  contractv1.SearchMode(mode),
 			TopK:  topK,
 		}
-	case "weave_explain":
+	case "kumonosu_explain":
 		query, err := requiredString(arguments, "query")
 		if err != nil {
 			return nil, err
@@ -77,13 +77,13 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			Mode:   contractv1.SearchMode(mode),
 			TopK:   topK,
 		}
-	case "weave_graph":
+	case "kumonosu_graph":
 		graphRequest, err := graphRequest(arguments)
 		if err != nil {
 			return nil, err
 		}
 		request = graphRequest
-	case "weave_relate":
+	case "kumonosu_relate":
 		id, err := requiredString(arguments, "id")
 		if err != nil {
 			return nil, err
@@ -107,7 +107,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			Direction: contractv1.RelateDirection(direction),
 			Relations: relations,
 		}
-	case "weave_audit":
+	case "kumonosu_audit":
 		failOn, err := optionalString(arguments, "fail_on")
 		if err != nil {
 			return nil, err
@@ -121,7 +121,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			FailOn:     contractv1.AuditFailOn(failOn),
 			VerifyKeys: verifyKeys,
 		}
-	case "weave_list":
+	case "kumonosu_list":
 		types, err := optionalStringSlice(arguments, "types")
 		if err != nil {
 			return nil, err
@@ -185,7 +185,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			Query:            query,
 			Cursor:           cursor,
 		}
-	case "weave_show", "weave_backlinks":
+	case "kumonosu_show", "kumonosu_backlinks":
 		id, err := requiredString(arguments, "id")
 		if err != nil {
 			return nil, err
@@ -195,7 +195,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 		reveal := false
 		includeChunks := false
 		var actor string
-		if name == "weave_backlinks" {
+		if name == "kumonosu_backlinks" {
 			op = contractv1.OpBacklinks
 		} else {
 			decrypt = s.allowSensitive
@@ -222,7 +222,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 			IncludeChunks: includeChunks,
 			Actor:         actor,
 		}
-	case "weave_path":
+	case "kumonosu_path":
 		from, err := requiredString(arguments, "from")
 		if err != nil {
 			return nil, err
@@ -246,7 +246,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	request.Path = s.bundle
 	request.DB = s.db
 
-	if name != "weave_contract" {
+	if name != "kumonosu_contract" {
 		sourceName, err := optionalString(arguments, "source")
 		if err != nil {
 			return nil, err
@@ -273,7 +273,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 				return nil, err
 			}
 			annotated := annotateResult(value, sourceName)
-			if name == "weave_list" {
+			if name == "kumonosu_list" {
 				return wrapListResult(annotated), nil
 			}
 			return annotated, nil
@@ -292,7 +292,7 @@ func (s *Server) Call(ctx context.Context, name string, arguments map[string]any
 	if err != nil {
 		return nil, err
 	}
-	if name == "weave_list" {
+	if name == "kumonosu_list" {
 		return wrapListResult(value), nil
 	}
 	return value, nil
@@ -314,7 +314,7 @@ func (s *Server) callStore(ctx context.Context, arguments map[string]any) (any, 
 		case "content", "type", "keywords", "id", "title", "description", "tags", "links", "status", "frontmatter",
 			"scope", "workspace_root", "source_type", "source_uri", "sensitive":
 		default:
-			return nil, invalid("unknown argument for weave_store: " + name)
+			return nil, invalid("unknown argument for kumonosu_store: " + name)
 		}
 	}
 	content, err := requiredString(arguments, "content")
@@ -474,7 +474,7 @@ func graphRequest(arguments map[string]any) (contractv1.OperationRequest, error)
 		case "neighbors", "path", "backlinks":
 			operation = text
 		default:
-			return contractv1.OperationRequest{}, invalid("unknown weave_graph operation: " + text)
+			return contractv1.OperationRequest{}, invalid("unknown kumonosu_graph operation: " + text)
 		}
 	}
 	switch operation {
@@ -537,7 +537,7 @@ func graphRequest(arguments map[string]any) (contractv1.OperationRequest, error)
 		}
 		return contractv1.OperationRequest{Op: contractv1.OpBacklinks, Target: id}, nil
 	default:
-		return contractv1.OperationRequest{}, invalid("unknown weave_graph operation: " + operation)
+		return contractv1.OperationRequest{}, invalid("unknown kumonosu_graph operation: " + operation)
 	}
 }
 
@@ -555,7 +555,7 @@ func rejectGraphArguments(operation string, arguments map[string]any, names ...s
 	if len(present) > 1 {
 		verb = " are"
 	}
-	return invalid(strings.Join(present, ", ") + verb + " not valid for weave_graph operation " + operation)
+	return invalid(strings.Join(present, ", ") + verb + " not valid for kumonosu_graph operation " + operation)
 }
 
 func optionalStringPointer(arguments map[string]any, name string) (*string, error) {
@@ -605,7 +605,7 @@ func annotateResult(value any, alias string) any {
 	case *contractv1.ShowResult:
 		typed.Source = alias
 		if typed.ContentKind == "blob" {
-			typed.BlobURI = "weave://source/" + alias + "/blob/" + typed.ID
+			typed.BlobURI = "kumonosu://source/" + alias + "/blob/" + typed.ID
 		}
 	case *contractv1.BacklinksResult:
 		// BacklinksResult has no source field; the qualified target still
@@ -654,7 +654,7 @@ func (s *Server) execute(ctx context.Context, request contractv1.OperationReques
 		request.Path = s.bundle
 	}
 	if request.Op == contractv1.OpStore && s.readOnly {
-		return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "unknown tool: weave_store"}
+		return nil, &Error{Code: contractv1.ErrInvalidRequest, Message: "unknown tool: kumonosu_store"}
 	}
 	request.DB = s.db
 	value := s.executor.Execute(ctx, request)

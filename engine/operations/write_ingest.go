@@ -5,13 +5,13 @@ import (
 	"errors"
 	"os"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/assets"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/privacy"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/assets"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) ingest(ctx context.Context, request contractv1.OperationRequest) any {

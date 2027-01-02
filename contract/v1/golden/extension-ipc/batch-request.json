@@ -1,9 +1,9 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"type": "batch_request",
 	"requests": [
 		{
-			"v": "weave.cli/v1",
+			"v": "kumonosu.cli/v1",
 			"type": "enrichment_request",
 			"doc_id": "docs/a.md",
 			"title": "A",
@@ -11,7 +11,7 @@
 			"body": "alpha"
 		},
 		{
-			"v": "weave.cli/v1",
+			"v": "kumonosu.cli/v1",
 			"type": "enrichment_request",
 			"doc_id": "docs/b.md",
 			"title": "B",

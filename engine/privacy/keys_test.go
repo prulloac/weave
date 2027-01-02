@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/privacy"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 func writeSecurityFile(t *testing.T, root, content string, modTime time.Time) string {
 	t.Helper()
-	path := filepath.Join(root, ".weave", "security.yaml")
+	path := filepath.Join(root, ".kumonosu", "security.yaml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func assertResolvedKey(t *testing.T, root, keyID, wantHex string) {
 
 func TestResolveKeyEnvironmentPrecedenceUpdatesImmediately(t *testing.T) {
 	const keyID = "opt-c8-env-key"
-	const envName = "WEAVE_KEY_OPT_C8_ENV_KEY"
+	const envName = "KUMONOSU_KEY_OPT_C8_ENV_KEY"
 	root := t.TempDir()
 	fileKey := strings.Repeat("0a", 32)
 	envKeyOne := strings.Repeat("0b", 32)
@@ -89,7 +89,7 @@ func TestResolveKeyEnvironmentPrecedenceUpdatesImmediately(t *testing.T) {
 
 func TestResolveKeyFileCacheInvalidatesOnModTimeAndSize(t *testing.T) {
 	const keyID = "opt-c8-sig-key"
-	t.Setenv("WEAVE_KEY_OPT_C8_SIG_KEY", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_SIG_KEY", "")
 	root := t.TempDir()
 	base := time.Unix(1700000000, 0)
 	first := strings.Repeat("11", 32)
@@ -114,7 +114,7 @@ func TestResolveKeyFileCacheInvalidatesOnModTimeAndSize(t *testing.T) {
 
 func TestResolveKeyMissingFileAndRecreate(t *testing.T) {
 	const keyID = "opt-c8-missing-key"
-	t.Setenv("WEAVE_KEY_OPT_C8_MISSING_KEY", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_MISSING_KEY", "")
 	root := t.TempDir()
 	base := time.Unix(1700000000, 0)
 	first := strings.Repeat("44", 32)
@@ -147,7 +147,7 @@ func TestResolveKeyMissingFileAndRecreate(t *testing.T) {
 
 func TestResolveKeyInvalidYAML(t *testing.T) {
 	const keyID = "opt-c8-invalid-key"
-	t.Setenv("WEAVE_KEY_OPT_C8_INVALID_KEY", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_INVALID_KEY", "")
 	root := t.TempDir()
 	base := time.Unix(1700000000, 0)
 	first := strings.Repeat("66", 32)
@@ -176,8 +176,8 @@ func TestResolveKeyInvalidYAML(t *testing.T) {
 func TestResolveKeyIsolatesRootsAndKeyIDs(t *testing.T) {
 	const keyIDOne = "opt-c8-root-key-one"
 	const keyIDTwo = "opt-c8-root-key-two"
-	t.Setenv("WEAVE_KEY_OPT_C8_ROOT_KEY_ONE", "")
-	t.Setenv("WEAVE_KEY_OPT_C8_ROOT_KEY_TWO", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_ROOT_KEY_ONE", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_ROOT_KEY_TWO", "")
 	base := time.Unix(1700000000, 0)
 	firstOne := strings.Repeat("88", 32)
 	firstTwo := strings.Repeat("99", 32)
@@ -205,8 +205,8 @@ func TestResolveKeyIsolatesRootsAndKeyIDs(t *testing.T) {
 func TestResolveKeyConcurrentResolution(t *testing.T) {
 	const keyIDOne = "opt-c8-concurrent-one"
 	const keyIDTwo = "opt-c8-concurrent-two"
-	t.Setenv("WEAVE_KEY_OPT_C8_CONCURRENT_ONE", "")
-	t.Setenv("WEAVE_KEY_OPT_C8_CONCURRENT_TWO", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_CONCURRENT_ONE", "")
+	t.Setenv("KUMONOSU_KEY_OPT_C8_CONCURRENT_TWO", "")
 	rootOne := t.TempDir()
 	rootTwo := t.TempDir()
 	base := time.Unix(1700000000, 0)

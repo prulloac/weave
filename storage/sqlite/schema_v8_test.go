@@ -8,7 +8,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func TestSchemaV8HasSources(t *testing.T) {

@@ -1,5 +1,5 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"type": "scorer_request",
 	"query": "zero cgo database",
 	"mode": "hybrid",

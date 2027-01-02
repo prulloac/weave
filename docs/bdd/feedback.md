@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for quiet, verbose, progress and ASCII output.
 
-**Spec reference:** [optimization.md § O2](https://github.com/prulloac/weave-docs/blob/main/specs/optimization.md)
-**Go tests:** `cmd/weave/feedback_bdd_test.go`, `cmd/weave/progress_test.go`
+**Spec reference:** [optimization.md § O2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/optimization.md)
+**Go tests:** `cmd/kumonosu/feedback_bdd_test.go`, `cmd/kumonosu/progress_test.go`
 
 ---
 
@@ -11,25 +11,25 @@ Human-readable behavior cases for quiet, verbose, progress and ASCII output.
 
 ### Scenario: Successful human output is suppressed
 
-- **When** I run `weave list <path> --quiet`
+- **When** I run `kumonosu list <path> --quiet`
 - **Then** the command exits `0`
 - **And** stdout and stderr are empty
 
 ### Scenario: Errors still print
 
-- **When** I run `weave show <path> missing --quiet`
+- **When** I run `kumonosu show <path> missing --quiet`
 - **Then** the command exits `1`
 - **And** stderr contains the error and hint
 
 ### Scenario: No match stays silent
 
-- **When** I run `weave search <path> zzzz --quiet`
+- **When** I run `kumonosu search <path> zzzz --quiet`
 - **Then** the command exits `1`
 - **And** stdout and stderr are empty
 
 ### Scenario: JSON is never suppressed
 
-- **When** I run `weave version --quiet --json`
+- **When** I run `kumonosu version --quiet --json`
 - **Then** stdout is one envelope
 
 ### Scenario: Quiet and verbose are exclusive

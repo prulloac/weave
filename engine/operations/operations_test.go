@@ -10,9 +10,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
 )
 
 func executor() *operations.Executor {
@@ -114,7 +114,7 @@ func TestAudit(t *testing.T) {
 }
 
 func TestRelate(t *testing.T) {
-	root := filepath.Join("..", "..", "cmd/weave/testdata/relate/chain")
+	root := filepath.Join("..", "..", "cmd/kumonosu/testdata/relate/chain")
 	exec, dbPath := indexedExecutor(t, root)
 	depth := 2
 	result := successResult(t, exec.Execute(context.Background(), contractv1.OperationRequest{
@@ -161,7 +161,7 @@ func TestExplain(t *testing.T) {
 
 func TestIngestAndReadFromDB(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "index.db")
-	root := filepath.Join("..", "..", "cmd/weave/testdata/audit/clean")
+	root := filepath.Join("..", "..", "cmd/kumonosu/testdata/audit/clean")
 
 	result := successResult(t, executor().Execute(context.Background(), contractv1.OperationRequest{
 		Op:     contractv1.OpIngest,
@@ -363,14 +363,14 @@ func TestSearchIndexUnavailableReturnsRebuildHint(t *testing.T) {
 	searchFailure := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
 		Op: contractv1.OpSearch, Path: fixture(), DB: dbPath, Query: "graph", Mode: contractv1.SearchFuzzy,
 	}))
-	if searchFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(searchFailure.Message, "weave rebuild") {
+	if searchFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(searchFailure.Message, "kumonosu rebuild") {
 		t.Fatalf("unexpected search failure: %+v", searchFailure)
 	}
 
 	explainFailure := failureResult(t, exec.Execute(ctx, contractv1.OperationRequest{
 		Op: contractv1.OpExplain, Path: fixture(), DB: dbPath, Query: "graph", Mode: contractv1.SearchHybrid,
 	}))
-	if explainFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(explainFailure.Message, "weave rebuild") {
+	if explainFailure.Code != contractv1.ErrInvalidRequest || !strings.Contains(explainFailure.Message, "kumonosu rebuild") {
 		t.Fatalf("unexpected explain failure: %+v", explainFailure)
 	}
 }

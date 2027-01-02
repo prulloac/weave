@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // Check runs the manifest, requirement and role conformance checks for one extension.
@@ -200,7 +200,7 @@ func cannedEnrichmentRequest() EnrichmentRequest {
 		DocPath:    "docs/adr-004.md",
 		MediaType:  "text/markdown",
 		BundleRoot: "/home/user/notes",
-		Workspace:  "/tmp/weave-extension-12345",
+		Workspace:  "/tmp/kumonosu-extension-12345",
 		Title:      "Database Storage Selection",
 		Frontmatter: map[string]any{
 			"type":     "adr",
@@ -229,9 +229,9 @@ func cannedProjectRequest() ProjectAnalysisRequest {
 func cannedSourceRequest() SourceRequest {
 	return SourceRequest{
 		SourceID: "git-7f3a",
-		URI:      "https://example.com/team/weave.git",
+		URI:      "https://example.com/team/kumonosu.git",
 		Ref:      "main",
-		CacheDir: "/home/user/.cache/weave",
+		CacheDir: "/home/user/.cache/kumonosu",
 		Options: SourceOptions{
 			ProviderOptions: map[string]any{
 				"worktree": true,

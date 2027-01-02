@@ -20,7 +20,7 @@ func TestUnixInstallerSmoke(t *testing.T) {
 	}
 	tools := t.TempDir()
 	releaseDir := t.TempDir()
-	archiveName := "weave_1.2.3_linux_amd64.tar.gz"
+	archiveName := "kumonosu_1.2.3_linux_amd64.tar.gz"
 	archivePath := filepath.Join(releaseDir, archiveName)
 
 	file, err := os.Create(archivePath)
@@ -29,8 +29,8 @@ func TestUnixInstallerSmoke(t *testing.T) {
 	}
 	gzipWriter := gzip.NewWriter(file)
 	tarWriter := tar.NewWriter(gzipWriter)
-	binary := []byte("#!/bin/sh\necho 'weave v1.2.3 (contract 1)'\n")
-	if err := tarWriter.WriteHeader(&tar.Header{Name: "weave", Mode: 0o755, Size: int64(len(binary)), Typeflag: tar.TypeReg}); err != nil {
+	binary := []byte("#!/bin/sh\necho 'kumonosu v1.2.3 (contract 1)'\n")
+	if err := tarWriter.WriteHeader(&tar.Header{Name: "kumonosu", Mode: 0o755, Size: int64(len(binary)), Typeflag: tar.TypeReg}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tarWriter.Write(binary); err != nil {
@@ -51,7 +51,7 @@ func TestUnixInstallerSmoke(t *testing.T) {
 	}
 	sum := sha256.Sum256(archiveData)
 	checksums := fmt.Sprintf("%s  %s\n", hex.EncodeToString(sum[:]), archiveName)
-	if err := os.WriteFile(filepath.Join(releaseDir, "weave_1.2.3_checksums.txt"), []byte(checksums), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(releaseDir, "kumonosu_1.2.3_checksums.txt"), []byte(checksums), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	fakeUname := "#!/bin/sh\nif [ \"$1\" = \"-s\" ]; then echo Linux; else echo x86_64; fi\n"
@@ -69,8 +69,8 @@ for arg in "$@"; do
   esac
 done
 case "$url" in
-  *weave_1.2.3_linux_amd64.tar.gz) cp "$FAKE_RELEASE_DIR/weave_1.2.3_linux_amd64.tar.gz" "$out" ;;
-  *weave_1.2.3_checksums.txt) cp "$FAKE_RELEASE_DIR/weave_1.2.3_checksums.txt" "$out" ;;
+  *kumonosu_1.2.3_linux_amd64.tar.gz) cp "$FAKE_RELEASE_DIR/kumonosu_1.2.3_linux_amd64.tar.gz" "$out" ;;
+  *kumonosu_1.2.3_checksums.txt) cp "$FAKE_RELEASE_DIR/kumonosu_1.2.3_checksums.txt" "$out" ;;
   *) echo "unexpected URL: $url ($args)" >&2; exit 1 ;;
 esac
 `
@@ -94,10 +94,10 @@ esac
 	if err != nil {
 		t.Fatalf("installer failed: %v\n%s", err, output)
 	}
-	if !strings.Contains(string(output), "Installed weave 1.2.3") || !strings.Contains(string(output), "weave v1.2.3") {
+	if !strings.Contains(string(output), "Installed kumonosu 1.2.3") || !strings.Contains(string(output), "kumonosu v1.2.3") {
 		t.Fatalf("unexpected installer output:\n%s", output)
 	}
-	installed := filepath.Join(binDir, "weave")
+	installed := filepath.Join(binDir, "kumonosu")
 	info, err := os.Stat(installed)
 	if err != nil || info.Mode().Perm()&0o111 == 0 {
 		t.Fatalf("installed binary missing or not executable: %v %+v", err, info)
@@ -108,7 +108,7 @@ func cleanInstallEnv() []string {
 	var env []string
 	for _, entry := range os.Environ() {
 		key := strings.ToUpper(strings.SplitN(entry, "=", 2)[0])
-		if key == "HOME" || key == "PATH" || strings.HasPrefix(key, "WEAVE_") {
+		if key == "HOME" || key == "PATH" || strings.HasPrefix(key, "KUMONOSU_") {
 			continue
 		}
 		env = append(env, entry)

@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func TestExplainFuzzyMatchesInMemory(t *testing.T) {

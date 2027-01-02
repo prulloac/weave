@@ -1,8 +1,8 @@
 # Extension Parallel Invocation
 
 Behavior scenarios for opt-in parallel extension invocation. The contract is
-[Extension Subprocess IPC §2.2.2](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md)
-and the [parallel-invocation decision](https://github.com/prulloac/weave-docs/blob/main/architecture/adr/0016-opt-in-parallel-extension-invocation.md).
+[Extension Subprocess IPC §2.2.2](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-ipc.md)
+and the [parallel-invocation decision](https://github.com/prulloac/kumonosu-docs/blob/main/architecture/adr/0016-opt-in-parallel-extension-invocation.md).
 
 ## Scenario: sequential is the default
 

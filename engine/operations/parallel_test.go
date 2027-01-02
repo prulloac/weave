@@ -3,7 +3,7 @@ package operations
 import (
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func TestEnrichmentParallelism(t *testing.T) {

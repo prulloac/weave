@@ -1,12 +1,12 @@
 # BDD: Document Move with Link Rewriting
 
-Human-readable behavior cases for `weave mv`.
+Human-readable behavior cases for `kumonosu mv`.
 
-**Spec reference:** [document-move.md](https://github.com/prulloac/weave-docs/blob/main/specs/document-move.md)
-**Go tests:** `cmd/weave/document_move_bdd_test.go`, `engine/move/rewrite_test.go`,
+**Spec reference:** [document-move.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/document-move.md)
+**Go tests:** `cmd/kumonosu/document_move_bdd_test.go`, `engine/move/rewrite_test.go`,
 `engine/operations/store_test.go`
 
-`weave mv` moves one Markdown document inside a bundle and repairs the references that name its old
+`kumonosu mv` moves one Markdown document inside a bundle and repairs the references that name its old
 path. Nothing outside links and `related` ids changes.
 
 ---
@@ -17,7 +17,7 @@ path. Nothing outside links and `related` ids changes.
 
 - **Given** a bundle where `notes/home.md` links to `notes/old.md` and `notes/other.md` links to
   `../notes/old.md`
-- **When** I run `weave mv <bundle> notes/old.md notes/archive/old.md --json`
+- **When** I run `kumonosu mv <bundle> notes/old.md notes/archive/old.md --json`
 - **Then** the process exits `0`
 - **And** `notes/home.md` links to `notes/archive/old.md`
 - **And** `notes/other.md` links to `../notes/archive/old.md`
@@ -87,7 +87,7 @@ path. Nothing outside links and `related` ids changes.
 ### Scenario: Dry run changes nothing
 
 - **Given** a bundle and an existing index
-- **When** I run `weave mv <bundle> old.md new.md --dry-run --json`
+- **When** I run `kumonosu mv <bundle> old.md new.md --dry-run --json`
 - **Then** the result reports `dry_run: true`
 - **And** it lists the same rewritten files and counts as a real move
 - **And** no file, index row or database schema changes
@@ -95,7 +95,7 @@ path. Nothing outside links and `related` ids changes.
 ### Scenario: An existing destination is refused
 
 - **Given** both `old.md` and `new.md` exist
-- **When** I run `weave mv <bundle> old.md new.md --json`
+- **When** I run `kumonosu mv <bundle> old.md new.md --json`
 - **Then** the process exits `1`
 - **And** the error code is `DESTINATION_EXISTS`
 - **And** both files and the index are unchanged
@@ -110,7 +110,7 @@ path. Nothing outside links and `related` ids changes.
 ### Scenario: A missing source is not found
 
 - **Given** a bundle without `old.md`
-- **When** I run `weave mv <bundle> old.md new.md --json`
+- **When** I run `kumonosu mv <bundle> old.md new.md --json`
 - **Then** the process exits `1`
 - **And** the error code is `CONCEPT_NOT_FOUND`
 
@@ -147,7 +147,7 @@ path. Nothing outside links and `related` ids changes.
 - **When** I move a document
 - **Then** the process exits `0`
 - **And** no database file is created
-- **And** the next `weave sync` or `weave ingest` indexes the new path
+- **And** the next `kumonosu sync` or `kumonosu ingest` indexes the new path
 
 Executable coverage: `TestMoveWithoutDatabase`.
 

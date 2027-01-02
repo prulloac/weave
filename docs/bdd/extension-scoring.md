@@ -16,9 +16,9 @@ status: stable
 
 # Behavior Scenarios: Pluggable Scoring
 
-Specification: [extension-scoring.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-scoring.md)
+Specification: [extension-scoring.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-scoring.md)
 
-Go tests: `cmd/weave/scoring_bdd_test.go`, `engine/extensions/scoring_test.go`.
+Go tests: `cmd/kumonosu/scoring_bdd_test.go`, `engine/extensions/scoring_test.go`.
 
 These scenarios describe observable behavior. They do not prescribe implementation details.
 
@@ -26,15 +26,15 @@ These scenarios describe observable behavior. They do not prescribe implementati
 
 ### Scenario: A bundle-local scorer is preferred
 
-- **Given** a scorer named `semantic` in `<bundle>/.weave/bin/` and another on `$PATH`
-- **When** I run `weave search <bundle> <query> --scorer semantic --json`
+- **Given** a scorer named `semantic` in `<bundle>/.kumonosu/bin/` and another on `$PATH`
+- **When** I run `kumonosu search <bundle> <query> --scorer semantic --json`
 - **Then** the bundle-local executable is invoked
 - **And** the response reports the scorer name and weight
 
 ### Scenario: A missing scorer fails before search
 
-- **Given** no executable named `weave-semantic`
-- **When** I run `weave search <bundle> <query> --scorer semantic --json`
+- **Given** no executable named `kumonosu-semantic`
+- **When** I run `kumonosu search <bundle> <query> --scorer semantic --json`
 - **Then** the command exits `2`
 - **And** the error code is `EXTENSION_NOT_FOUND`
 - **And** no search result is emitted
@@ -183,7 +183,7 @@ These scenarios describe observable behavior. They do not prescribe implementati
 ### Scenario: Explain shows core, scorer and final scores
 
 - **Given** a successful scorer invocation
-- **When** I run `weave explain --scorer <name> --id <id> --json`
+- **When** I run `kumonosu explain --scorer <name> --id <id> --json`
 - **Then** the result includes `core_score`, `scorer_score` and `final_score`
 - **And** the existing core evidence is unchanged
 

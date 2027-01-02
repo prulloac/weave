@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 type resolvedSource struct {
@@ -348,7 +348,7 @@ func CanonicalSourceIdentity(value string) string {
 }
 
 func SourceCacheDir() string {
-	if dir := strings.TrimSpace(os.Getenv("WEAVE_CACHE_DIR")); dir != "" {
+	if dir := strings.TrimSpace(os.Getenv("KUMONOSU_CACHE_DIR")); dir != "" {
 		return dir
 	}
 	return filepath.Dir(okf.DefaultCacheDir())

@@ -1,5 +1,5 @@
 name: Documentation defect
-description: Report wrong, missing or contradictory Weave documentation.
+description: Report wrong, missing or contradictory Kumonosu documentation.
 title: "[docs] "
 labels:
   - documentation
@@ -10,7 +10,7 @@ body:
     attributes:
       label: Document
       description: File path or URL.
-      placeholder: README.md, docs/guides/workspace-mcp.md, weave-docs/specs/...
+      placeholder: README.md, docs/guides/workspace-mcp.md, kumonosu-docs/specs/...
     validations:
       required: true
   - type: textarea

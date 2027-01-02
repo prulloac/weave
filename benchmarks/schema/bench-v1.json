@@ -1,12 +1,12 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://weave.dev/bench/v1.json",
-	"title": "WeaveBenchReport",
+	"$id": "https://kumonosu.dev/bench/v1.json",
+	"title": "KumonosuBenchReport",
 	"type": "object",
 	"additionalProperties": false,
 	"required": ["schema", "commit", "go", "runner", "gomaxprocs", "corpus", "results"],
 	"properties": {
-		"schema": { "type": "string", "const": "weave.bench/v1" },
+		"schema": { "type": "string", "const": "kumonosu.bench/v1" },
 		"commit": { "type": "string" },
 		"go": { "type": "string" },
 		"runner": { "type": "string" },
@@ -30,7 +30,7 @@
 				"additionalProperties": false,
 				"required": ["id", "unit", "aggregate", "value", "status"],
 				"properties": {
-					"id": { "type": "string", "pattern": "^WEAVE-B-" },
+					"id": { "type": "string", "pattern": "^KUMONOSU-B-" },
 					"unit": { "type": "string" },
 					"aggregate": { "type": "string", "enum": ["p50", "p95", "ratio", "value"] },
 					"value": { "type": "number" },

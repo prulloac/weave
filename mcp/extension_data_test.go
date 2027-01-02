@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 const mcpExtensionDataProgram = `package main
@@ -43,20 +43,20 @@ func main() {
 		os.Exit(1)
 	}
 	key := "assets/" + value.DocID + "/sample.bin"
-	manifest := fmt.Sprintf(` + "`" + `{"v":"weave.extension-data/v1","items":[{"key":%q,"path":"files/sample.bin","media_type":"application/octet-stream"}]}` + "`" + `, key)
+	manifest := fmt.Sprintf(` + "`" + `{"v":"kumonosu.extension-data/v1","items":[{"key":%q,"path":"files/sample.bin","media_type":"application/octet-stream"}]}` + "`" + `, key)
 	if err := os.WriteFile(filepath.Join(value.Workspace, "manifest.json"), []byte(manifest), 0o644); err != nil {
 		os.Exit(1)
 	}
-	os.Stdout.WriteString(` + "`" + `{"v":"weave.cli/v1"}` + "`" + `)
+	os.Stdout.WriteString(` + "`" + `{"v":"kumonosu.cli/v1"}` + "`" + `)
 }
 `
 
 func TestMCPExtensionDataResource(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "bundle")
-	if err := os.CopyFS(root, os.DirFS(filepath.Join("..", "cmd/weave/testdata/audit/clean"))); err != nil {
+	if err := os.CopyFS(root, os.DirFS(filepath.Join("..", "cmd/kumonosu/testdata/audit/clean"))); err != nil {
 		t.Fatal(err)
 	}
-	extensionDir := filepath.Join(root, ".weave", "bin")
+	extensionDir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(extensionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -64,12 +64,12 @@ func TestMCPExtensionDataResource(t *testing.T) {
 	if err := os.WriteFile(program, []byte(mcpExtensionDataProgram), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command("go", "build", "-o", filepath.Join(extensionDir, "weave-data"), program)
+	command := exec.Command("go", "build", "-o", filepath.Join(extensionDir, "kumonosu-data"), program)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("build fixture extension: %v\n%s", err, output)
 	}
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, "data"); err != nil {
 		t.Fatal(err)
@@ -93,7 +93,7 @@ func TestMCPExtensionDataResource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uri := "weave://extension/data/assets/concepts/alpha/sample.bin"
+	uri := "kumonosu://extension/data/assets/concepts/alpha/sample.bin"
 	found := false
 	for _, resource := range server.Resources() {
 		if resource.URI == uri {
@@ -106,7 +106,7 @@ func TestMCPExtensionDataResource(t *testing.T) {
 	}
 	templateFound := false
 	for _, template := range server.ResourceTemplates() {
-		if template.URITemplate == "weave://extension/{name}/{key}" {
+		if template.URITemplate == "kumonosu://extension/{name}/{key}" {
 			templateFound = true
 			break
 		}

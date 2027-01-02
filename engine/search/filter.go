@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // ErrInvalidFilter marks a filter that cannot be applied.

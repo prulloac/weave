@@ -127,7 +127,7 @@ func (t *Transport) handleLineWithNotification(line []byte, state *sessionState)
 		return response, nil, closeSession
 	}
 	switch params.Name {
-	case "weave_store", "weave_update", "weave_redact", "weave_delete", "weave_restore":
+	case "kumonosu_store", "kumonosu_update", "kumonosu_redact", "kumonosu_delete", "kumonosu_restore":
 	default:
 		return response, nil, closeSession
 	}
@@ -162,7 +162,7 @@ func (t *Transport) handleLineWithNotification(line []byte, state *sessionState)
 	notification := map[string]any{
 		"jsonrpc": "2.0",
 		"method":  "notifications/resources/updated",
-		"params":  map[string]any{"uri": "weave://concept/" + docID},
+		"params":  map[string]any{"uri": "kumonosu://concept/" + docID},
 	}
 	return response, notification, closeSession
 }
@@ -200,7 +200,7 @@ func (t *Transport) handleLine(line []byte, state *sessionState) (map[string]any
 					"tools":     map[string]any{},
 					"resources": map[string]any{},
 				},
-				"serverInfo": map[string]any{"name": "weave", "version": version},
+				"serverInfo": map[string]any{"name": "kumonosu", "version": version},
 			},
 		}, false
 	case "notifications/initialized":

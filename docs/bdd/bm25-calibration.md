@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for BM25 hybrid ranking and calibration.
 
-**Spec reference:** [bm25-ranking.md](https://github.com/prulloac/weave-docs/blob/main/specs/bm25-ranking.md)
-**Go tests:** `cmd/weave/bm25_calibration_bdd_test.go`, `engine/search/bm25_calibration_test.go`
+**Spec reference:** [bm25-ranking.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/bm25-ranking.md)
+**Go tests:** `cmd/kumonosu/bm25_calibration_bdd_test.go`, `engine/search/bm25_calibration_test.go`
 
 BM25 explain evidence is a follow-up explain slice.
 
@@ -14,7 +14,7 @@ BM25 explain evidence is a follow-up explain slice.
 ### Scenario: Hybrid uses keyword plus normalized BM25 plus fuzzy
 
 - **Given** the BM25 bundle is ingested into the default database
-- **When** I run `weave search <bundle> "alpha beta" --json` and again with `--mode hybrid --json`
+- **When** I run `kumonosu search <bundle> "alpha beta" --json` and again with `--mode hybrid --json`
 - **Then** both responses are identical
 - **And** at least one hybrid hit has `lexical_score > 0`
 - **And** every hybrid hit satisfies
@@ -31,7 +31,7 @@ BM25 explain evidence is a follow-up explain slice.
 ### Scenario: Removed `--no-db` is rejected for hybrid search
 
 - **Given** a bundle that has not been indexed
-- **When** I run `weave search <bundle> alpha --mode hybrid --no-db --json`
+- **When** I run `kumonosu search <bundle> alpha --mode hybrid --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite

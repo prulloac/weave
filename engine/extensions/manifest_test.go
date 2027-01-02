@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestValidateManifestDeclarations(t *testing.T) {
@@ -79,9 +79,9 @@ func TestValidateActiveManifests(t *testing.T) {
 }
 
 func TestDescribeRejectsInvalidDeclarations(t *testing.T) {
-	path := t.TempDir() + "/weave-bad"
+	path := t.TempDir() + "/kumonosu-bad"
 	writeScript(t, path, `if [ "$1" = "--describe" ]; then
-printf '%s' '{"v":"weave.extension/v1","name":"bad","document_namespaces":["repo"]}'
+printf '%s' '{"v":"kumonosu.extension/v1","name":"bad","document_namespaces":["repo"]}'
 exit 0
 fi`)
 	_, err := extensions.DescribeWithTimeout(context.Background(), extensions.Extension{Name: "bad", Path: path}, 0)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func installCodec(t *testing.T, root, name, manifest string) {
@@ -16,12 +16,12 @@ func installCodec(t *testing.T, root, name, manifest string) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script codecs are POSIX only")
 	}
-	dir := filepath.Join(root, ".weave", "bin")
+	dir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	body := "#!/bin/sh\nif [ \"$1\" = \"--describe\" ]; then\nprintf '%s' '" + manifest + "'\nexit 0\nfi\ncat\n"
-	if err := os.WriteFile(filepath.Join(dir, "weave-codec-"+name), []byte(body), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "kumonosu-codec-"+name), []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	trustInternalCodec(t, root, name)
@@ -29,8 +29,8 @@ func installCodec(t *testing.T, root, name, manifest string) {
 
 func trustInternalCodec(t *testing.T, root, name string) {
 	t.Helper()
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, "codec-"+name); err != nil {
 		t.Fatalf("trust codec %s: %v", name, err)
@@ -43,7 +43,7 @@ func TestCodecRequirementUnmetRefusesCompress(t *testing.T) {
 	t.Cleanup(func() { extensions.CoreVersion = previous })
 
 	root := t.TempDir()
-	installCodec(t, root, "newer", `{"v":"weave.extension/v1","name":"newer","kind":"codec","version":"0.1.0","directions":["compress","decompress"],"requires":[{"name":"weave","min_version":"0.12.0"}]}`)
+	installCodec(t, root, "newer", `{"v":"kumonosu.extension/v1","name":"newer","kind":"codec","version":"0.1.0","directions":["compress","decompress"],"requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`)
 
 	_, err := New(root, time.Second).Compress(context.Background(), "newer", []byte("payload"))
 	codecErr, ok := err.(*Error)
@@ -58,7 +58,7 @@ func TestCodecDevBuildWarnsAndRuns(t *testing.T) {
 	t.Cleanup(func() { extensions.CoreVersion = previous })
 
 	root := t.TempDir()
-	installCodec(t, root, "newer", `{"v":"weave.extension/v1","name":"newer","kind":"codec","version":"0.1.0","directions":["compress","decompress"],"requires":[{"name":"weave","min_version":"0.12.0"}]}`)
+	installCodec(t, root, "newer", `{"v":"kumonosu.extension/v1","name":"newer","kind":"codec","version":"0.1.0","directions":["compress","decompress"],"requires":[{"name":"kumonosu","min_version":"0.12.0"}]}`)
 
 	var warnings []string
 	registry := New(root, time.Second)

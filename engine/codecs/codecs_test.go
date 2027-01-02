@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/codecs"
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/codecs"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 const helperSource = `package main
@@ -25,14 +25,14 @@ import (
 )
 
 func main() {
-	name := strings.TrimPrefix(filepath.Base(os.Args[0]), "weave-codec-")
+	name := strings.TrimPrefix(filepath.Base(os.Args[0]), "kumonosu-codec-")
 	if len(os.Args) > 1 && os.Args[1] == "--describe" {
 		if os.Getenv("CODEC_FAKE_BAD_MANIFEST") != "" {
 			os.Stdout.WriteString("not json")
 			return
 		}
 		json.NewEncoder(os.Stdout).Encode(map[string]any{
-			"v": "weave.extension/v1", "name": name, "kind": "codec",
+			"v": "kumonosu.extension/v1", "name": name, "kind": "codec",
 			"version": "1.0.0", "directions": []string{"compress", "decompress"}, "frame": true,
 		})
 		return
@@ -66,7 +66,7 @@ func buildCodec(t *testing.T, dir, name string) string {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, "weave-codec-"+name)
+	path := filepath.Join(dir, "kumonosu-codec-"+name)
 	command := exec.Command("go", "build", "-o", path, source)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("build codec: %v\n%s", err, output)
@@ -77,8 +77,8 @@ func buildCodec(t *testing.T, dir, name string) string {
 
 func trustCodec(t *testing.T, root, name string) {
 	t.Helper()
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, err := extensions.TrustExtension(root, "codec-"+name); err != nil {
 		t.Fatalf("trust codec %s: %v", name, err)
@@ -87,7 +87,7 @@ func trustCodec(t *testing.T, root, name string) {
 
 func TestBuiltinsAndDiscovery(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	registry := codecs.New(root, time.Second)
 	list, err := registry.List(context.Background())
 	if err != nil {
@@ -110,7 +110,7 @@ func TestBuiltinsAndDiscovery(t *testing.T) {
 
 func TestRoundTripExtension(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "upper")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "upper")
 	registry := codecs.New(root, time.Second)
 	encoded, err := registry.Compress(context.Background(), "upper", []byte("hello"))
 	if err != nil {
@@ -139,7 +139,7 @@ func TestMissingCodec(t *testing.T) {
 
 func TestInvalidManifest(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "broken")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "broken")
 	t.Setenv("CODEC_FAKE_BAD_MANIFEST", "1")
 	registry := codecs.New(root, time.Second)
 	_, err := registry.Compress(context.Background(), "broken", []byte("x"))
@@ -151,7 +151,7 @@ func TestInvalidManifest(t *testing.T) {
 
 func TestTimeout(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "slow")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "slow")
 	t.Setenv("CODEC_FAKE_SLEEP", "1")
 	registry := codecs.New(root, 50*time.Millisecond)
 	_, err := registry.Compress(context.Background(), "slow", []byte("x"))
@@ -163,7 +163,7 @@ func TestTimeout(t *testing.T) {
 
 func TestNonZeroExit(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "failing")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "failing")
 	t.Setenv("CODEC_FAKE_EXIT", "1")
 	registry := codecs.New(root, time.Second)
 	_, err := registry.Compress(context.Background(), "failing", []byte("x"))
@@ -175,7 +175,7 @@ func TestNonZeroExit(t *testing.T) {
 
 func TestOversizedOutput(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "large")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "large")
 	t.Setenv("CODEC_FAKE_OVERSIZE", "1")
 	// The fixture streams more than 64 MiB; allow enough time for the pipe on
 	// slow or race-instrumented runners while still failing oversized output.
@@ -189,7 +189,7 @@ func TestOversizedOutput(t *testing.T) {
 
 func TestBuiltinsCannotBeShadowed(t *testing.T) {
 	root := t.TempDir()
-	buildCodec(t, filepath.Join(root, ".weave", "bin"), "zstd")
+	buildCodec(t, filepath.Join(root, ".kumonosu", "bin"), "zstd")
 	registry := codecs.New(root, time.Second)
 	list, err := registry.List(context.Background())
 	if err != nil {

@@ -16,7 +16,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 // Provider performs cryptographic operations for privacy directives.
@@ -58,7 +58,7 @@ func ResolveProvider(root, requested string) (Provider, error) {
 // extensions.ErrRequirementUnmet and never falls back to the local provider.
 func ResolveProviderWithWarnings(root, requested string, warn func(string)) (Provider, error) {
 	cfg := cryptoConfig{}
-	path := filepath.Join(root, ".weave", "crypto.yaml")
+	path := filepath.Join(root, ".kumonosu", "crypto.yaml")
 	if data, err := os.ReadFile(path); err == nil {
 		if err := yaml.Unmarshal(data, &cfg); err != nil {
 			return nil, fmt.Errorf("%w: invalid crypto.yaml", ErrKeyUnavailable)
@@ -134,7 +134,7 @@ func (p *subprocessProvider) Capabilities(ctx context.Context) (ProviderCapabili
 	if err := p.invoke(ctx, []string{"--capabilities"}, nil, &response); err != nil {
 		return ProviderCapabilities{}, err
 	}
-	if response.V != "weave.cli/v1" || response.Type != "crypto_capabilities" || response.Provider != p.name {
+	if response.V != "kumonosu.cli/v1" || response.Type != "crypto_capabilities" || response.Provider != p.name {
 		return ProviderCapabilities{}, fmt.Errorf("%w: %s provider: invalid capabilities", ErrKeyUnavailable, p.name)
 	}
 	capabilities := ProviderCapabilities{
@@ -219,7 +219,7 @@ func (p *subprocessProvider) request(
 	payload map[string]any,
 ) (cryptoResponse, error) {
 	request := map[string]any{
-		"v":         "weave.cli/v1",
+		"v":         "kumonosu.cli/v1",
 		"type":      "crypto_request",
 		"operation": operation,
 		"provider":  p.name,
@@ -247,7 +247,7 @@ func (p *subprocessProvider) request(
 	if err := p.invoke(ctx, nil, request, &response); err != nil {
 		return cryptoResponse{}, err
 	}
-	if response.V != "weave.cli/v1" ||
+	if response.V != "kumonosu.cli/v1" ||
 		response.Provider != p.name ||
 		response.KeyID != keyID ||
 		(response.Operation != "" && response.Operation != operation) {

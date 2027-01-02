@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/codecs"
-	"github.com/prulloac/weave/engine/extensions"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/codecs"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestOperationErrorMappings(t *testing.T) {

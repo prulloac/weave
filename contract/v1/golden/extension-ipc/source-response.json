@@ -1,12 +1,12 @@
 {
-	"v": "weave.source/v1",
+	"v": "kumonosu.source/v1",
 	"type": "source_response",
 	"snapshot": {
-		"path": "/home/user/.cache/weave/sources/git-7f3a/worktree",
+		"path": "/home/user/.cache/kumonosu/sources/git-7f3a/worktree",
 		"source_id": "git-7f3a",
 		"revision": "8f3c2a1d4b5e6f708192a3b4c5d6e7f8091a2b3c",
 		"ref": "main",
-		"uri": "https://example.com/team/weave.git",
+		"uri": "https://example.com/team/kumonosu.git",
 		"read_only": true
 	},
 	"documents": [
@@ -14,7 +14,7 @@
 			"id": "_repo",
 			"type": "Repository",
 			"content_kind": "blob",
-			"title": "Weave",
+			"title": "Kumonosu",
 			"scope": "",
 			"consumes": [
 				"README.md"

@@ -13,9 +13,9 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 type fakeEventBackend struct {
@@ -118,7 +118,7 @@ type internalHarness struct {
 func newInternalRoot(t *testing.T, setup func(root string)) string {
 	t.Helper()
 	destination := t.TempDir()
-	source := filepath.Join("..", "cmd/weave/testdata/storage/bundle-a")
+	source := filepath.Join("..", "cmd/kumonosu/testdata/storage/bundle-a")
 	if err := os.CopyFS(destination, os.DirFS(source)); err != nil {
 		t.Fatal(err)
 	}

@@ -36,20 +36,20 @@ jobs:
             go test -run '^$' -bench 'BenchmarkIngestCorpus|BenchmarkLoadCorpus|BenchmarkBM25Corpus|BenchmarkSyncNoChangeCorpus' -benchtime=1x -benchmem ./storage/sqlite
           } > micro.txt 2>&1
 
-      - name: Build weave
-        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/weave ./cmd/weave
+      - name: Build kumonosu
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /tmp/kumonosu ./cmd/kumonosu
 
       - name: End-to-end report
         run: |
           go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 \
-            -weave /tmp/weave -baseline= -json > bench.json || true
+            -kumonosu /tmp/kumonosu -baseline= -json > bench.json || true
           go env > env.json
 
       - name: Baseline gate
         continue-on-error: true
         run: |
           go run ./cmd/bench -corpus benchmarks/corpus/10k -scenario all -samples 3 \
-            -weave /tmp/weave -baseline benchmarks/baseline/10k.json -json > gate.json
+            -kumonosu /tmp/kumonosu -baseline benchmarks/baseline/10k.json -json > gate.json
 
       - uses: actions/upload-artifact@v4
         if: always()

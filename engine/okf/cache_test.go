@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/engine/okf"
+	"github.com/prulloac/kumonosu/engine/okf"
 )
 
 func TestParseCacheHitsAndInvalidates(t *testing.T) {

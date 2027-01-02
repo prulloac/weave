@@ -5,9 +5,9 @@
     {
       "tool": {
         "driver": {
-          "name": "weave",
+          "name": "kumonosu",
           "version": "v0.13.0",
-          "informationUri": "https://github.com/prulloac/weave",
+          "informationUri": "https://github.com/prulloac/kumonosu",
           "rules": [
             {
               "id": "BROKEN_LINK",

@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 type bm25Calibration struct {

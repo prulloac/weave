@@ -36,13 +36,21 @@ type TrustState struct {
 	Matches bool
 }
 
-// TrustPath returns the per-user trust file under the home directory. WEAVE_TRUST_FILE overrides
-// it for isolated environments and tests; WEAVE_HOME replaces the ~/.weave directory.
+// TrustPath returns the per-user trust file under the home directory. KUMONOSU_TRUST_FILE overrides
+// it for isolated environments and tests; KUMONOSU_HOME replaces the ~/.kumonosu directory.
+// Legacy WEAVE_TRUST_FILE, WEAVE_HOME, and ~/.weave/trust.yaml are checked as fallbacks.
 func TrustPath() string {
+	if path := strings.TrimSpace(os.Getenv("KUMONOSU_TRUST_FILE")); path != "" {
+		return path
+	}
 	if path := strings.TrimSpace(os.Getenv("WEAVE_TRUST_FILE")); path != "" {
 		return path
 	}
-	if home := strings.TrimSpace(os.Getenv("WEAVE_HOME")); home != "" {
+	home := strings.TrimSpace(os.Getenv("KUMONOSU_HOME"))
+	if home == "" {
+		home = strings.TrimSpace(os.Getenv("WEAVE_HOME"))
+	}
+	if home != "" {
 		if userHome, err := os.UserHomeDir(); err == nil && userHome != "" {
 			if home == "~" {
 				home = userHome
@@ -53,9 +61,17 @@ func TrustPath() string {
 		return filepath.Join(home, "trust.yaml")
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".weave", "trust.yaml")
+		primary := filepath.Join(home, ".kumonosu", "trust.yaml")
+		if _, err := os.Stat(primary); err == nil {
+			return primary
+		}
+		legacy := filepath.Join(home, ".weave", "trust.yaml")
+		if _, err := os.Stat(legacy); err == nil {
+			return legacy
+		}
+		return primary
 	}
-	return filepath.Join(".weave", "trust.yaml")
+	return filepath.Join(".kumonosu", "trust.yaml")
 }
 
 func loadTrust(path string) (trustFile, error) {
@@ -135,7 +151,7 @@ func CheckTrusted(root string, extension Extension) error {
 	}
 	record, ok := file.Extensions[extension.Name]
 	if !ok {
-		return fmt.Errorf("%w: %s; run: weave extensions trust %s %s", ErrUntrusted, extension.Path, extension.Name, root)
+		return fmt.Errorf("%w: %s; run: kumonosu extensions trust %s %s", ErrUntrusted, extension.Path, extension.Name, root)
 	}
 	path, err := filepath.Abs(extension.Path)
 	if err != nil {
@@ -143,11 +159,11 @@ func CheckTrusted(root string, extension Extension) error {
 	}
 	recorded, err := filepath.Abs(record.Path)
 	if err != nil || recorded != path {
-		return fmt.Errorf("%w: %s changed path; run: weave extensions trust %s %s", ErrUntrusted, extension.Name, extension.Name, root)
+		return fmt.Errorf("%w: %s changed path; run: kumonosu extensions trust %s %s", ErrUntrusted, extension.Name, extension.Name, root)
 	}
 	hash, err := FileHash(extension.Path)
 	if err != nil || hash != record.SHA256 {
-		return fmt.Errorf("%w: %s changed; run: weave extensions trust %s %s", ErrUntrusted, extension.Name, extension.Name, root)
+		return fmt.Errorf("%w: %s changed; run: kumonosu extensions trust %s %s", ErrUntrusted, extension.Name, extension.Name, root)
 	}
 	return nil
 }
@@ -214,7 +230,7 @@ func TrustStates() ([]TrustState, error) {
 // BundleTrustFileWarning reports a bundle file that attempts to grant trust. It is never read as
 // authority; the warning makes the attempt visible.
 func BundleTrustFileWarning(root string) string {
-	path := filepath.Join(root, ".weave", "trust.yaml")
+	path := filepath.Join(root, ".kumonosu", "trust.yaml")
 	data, err := os.ReadFile(path)
 	if err != nil || len(bytes.TrimSpace(data)) == 0 {
 		return ""

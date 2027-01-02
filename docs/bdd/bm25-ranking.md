@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for FTS5 BM25 ranking.
 
-**Spec reference:** [bm25-ranking.md](https://github.com/prulloac/weave-docs/blob/main/specs/bm25-ranking.md)
-**Go tests:** `cmd/weave/bm25_bdd_test.go`
+**Spec reference:** [bm25-ranking.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/bm25-ranking.md)
+**Go tests:** `cmd/kumonosu/bm25_bdd_test.go`
 
 This slice covers `--mode bm25` and FTS indexing. Hybrid rebase, BM25 explain and calibration are
 the follow-up calibration slice.
@@ -16,7 +16,7 @@ the follow-up calibration slice.
 
 - **Given** a permissive bundle with valid and synthetic Markdown documents
 - **When** I ingest it into the default database
-- **And** I run `weave search <bundle> alpha --mode bm25 --json`
+- **And** I run `kumonosu search <bundle> alpha --mode bm25 --json`
 - **Then** the result contains `title-alpha` and `synthetic`
 - **And** every lexical hit has a positive `raw_score` and a normalized `score` in `[0,1]`
 
@@ -24,7 +24,7 @@ the follow-up calibration slice.
 
 - **Given** the BM25 bundle is ingested
 - **When** I change `beta-only` so its body contains `alpha`
-- **And** I run `weave sync <bundle> --permissive --json`
+- **And** I run `kumonosu sync <bundle> --permissive --json`
 - **And** I run BM25 search for `alpha`
 - **Then** `beta-only` appears in the results
 
@@ -35,7 +35,7 @@ the follow-up calibration slice.
 ### Scenario: Documents matching a subset of query terms are included
 
 - **Given** the BM25 bundle is ingested
-- **When** I run `weave search <bundle> "alpha beta" --mode bm25 --json`
+- **When** I run `kumonosu search <bundle> "alpha beta" --mode bm25 --json`
 - **Then** `alpha-only`, `beta-only` and `both` all appear
 - **And** exact keyword AND semantics are not applied
 
@@ -74,7 +74,7 @@ the follow-up calibration slice.
 
 ### Scenario: Removed `--no-db` is rejected for BM25 search
 
-- **When** I run `weave search <bundle> alpha --mode bm25 --no-db --json`
+- **When** I run `kumonosu search <bundle> alpha --mode bm25 --no-db --json`
 - **Then** the process exits `2`
 - **And** the failure envelope reports `INVALID_REQUEST`
 - **And** stderr says `--no-db was removed` and names SQLite

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func renderExportDocument(frontmatter map[string]any, body string) string {
@@ -136,7 +136,7 @@ func yamlScalar(value any) string {
 	}
 }
 func writeExportManifest(path string, data []byte) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".weave-export-manifest-*")
+	temporary, err := os.CreateTemp(filepath.Dir(path), ".kumonosu-export-manifest-*")
 	if err != nil {
 		return err
 	}

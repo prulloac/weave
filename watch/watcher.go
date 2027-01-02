@@ -13,10 +13,10 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/privacy"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const defaultInterval = 500 * time.Millisecond

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func advertisedTool(t *testing.T, server *mcp.Server, name string) mcp.ToolDescriptor {
@@ -25,24 +25,24 @@ func advertisedTool(t *testing.T, server *mcp.Server, name string) mcp.ToolDescr
 
 func TestMCPGraphToolSchema(t *testing.T) {
 	server, _, _ := newServer(t, fixture())
-	tool := advertisedTool(t, server, "weave_graph")
+	tool := advertisedTool(t, server, "kumonosu_graph")
 	for _, want := range []string{"neighbors", "path", "backlinks", "Use when", "Do not use", "Returns"} {
 		if !strings.Contains(tool.Description, want) {
-			t.Fatalf("weave_graph description missing %q: %s", want, tool.Description)
+			t.Fatalf("kumonosu_graph description missing %q: %s", want, tool.Description)
 		}
 	}
 	schema := tool.InputSchema
 	if schema["type"] != "object" || schema["additionalProperties"] != false {
-		t.Fatalf("unexpected weave_graph schema envelope: %+v", schema)
+		t.Fatalf("unexpected kumonosu_graph schema envelope: %+v", schema)
 	}
 	required, ok := schema["required"].([]any)
 	if !ok || len(required) != 0 {
-		t.Fatalf("weave_graph required = %+v, want none universally required", schema["required"])
+		t.Fatalf("kumonosu_graph required = %+v, want none universally required", schema["required"])
 	}
 	properties := schema["properties"].(map[string]any)
 	for _, field := range []string{"operation", "id", "from", "to", "depth", "direction", "relations", "source"} {
 		if _, ok := properties[field]; !ok {
-			t.Fatalf("weave_graph missing property %s: %+v", field, properties)
+			t.Fatalf("kumonosu_graph missing property %s: %+v", field, properties)
 		}
 	}
 	operation := properties["operation"].(map[string]any)
@@ -62,7 +62,7 @@ func TestMCPGraphToolSchema(t *testing.T) {
 
 func TestMCPLegacyToolsRemovedFromDiscoveryButCallable(t *testing.T) {
 	server, _, _ := newServer(t, fixture())
-	legacy := []string{"weave_sources", "weave_contract", "weave_relate", "weave_path", "weave_backlinks"}
+	legacy := []string{"kumonosu_sources", "kumonosu_contract", "kumonosu_relate", "kumonosu_path", "kumonosu_backlinks"}
 	for _, tool := range server.Tools() {
 		if slices.Contains(legacy, tool.Name) {
 			t.Fatalf("legacy tool %s is still advertised", tool.Name)
@@ -70,54 +70,54 @@ func TestMCPLegacyToolsRemovedFromDiscoveryButCallable(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	graphNeighbors, err := server.Call(ctx, "weave_graph", map[string]any{"id": "concepts/okf-bundle"})
+	graphNeighbors, err := server.Call(ctx, "kumonosu_graph", map[string]any{"id": "concepts/okf-bundle"})
 	if err != nil {
-		t.Fatalf("weave_graph neighbors: %v", err)
+		t.Fatalf("kumonosu_graph neighbors: %v", err)
 	}
-	legacyRelate, err := server.Call(ctx, "weave_relate", map[string]any{"id": "concepts/okf-bundle"})
+	legacyRelate, err := server.Call(ctx, "kumonosu_relate", map[string]any{"id": "concepts/okf-bundle"})
 	if err != nil {
-		t.Fatalf("weave_relate: %v", err)
+		t.Fatalf("kumonosu_relate: %v", err)
 	}
 	if !reflect.DeepEqual(graphNeighbors, legacyRelate) {
 		t.Fatalf("neighbors mismatch: graph=%+v legacy=%+v", graphNeighbors, legacyRelate)
 	}
 
 	graphPathArgs := map[string]any{"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users"}
-	graphPath, err := server.Call(ctx, "weave_graph", graphPathArgs)
+	graphPath, err := server.Call(ctx, "kumonosu_graph", graphPathArgs)
 	if err != nil {
-		t.Fatalf("weave_graph path: %v", err)
+		t.Fatalf("kumonosu_graph path: %v", err)
 	}
-	legacyPath, err := server.Call(ctx, "weave_path", map[string]any{"from": "concepts/okf-bundle", "to": "tables/users"})
+	legacyPath, err := server.Call(ctx, "kumonosu_path", map[string]any{"from": "concepts/okf-bundle", "to": "tables/users"})
 	if err != nil {
-		t.Fatalf("weave_path: %v", err)
+		t.Fatalf("kumonosu_path: %v", err)
 	}
 	if !reflect.DeepEqual(graphPath, legacyPath) {
 		t.Fatalf("path mismatch: graph=%+v legacy=%+v", graphPath, legacyPath)
 	}
 
-	graphBacklinks, err := server.Call(ctx, "weave_graph", map[string]any{
+	graphBacklinks, err := server.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "backlinks", "id": "concepts/search-index",
 	})
 	if err != nil {
-		t.Fatalf("weave_graph backlinks: %v", err)
+		t.Fatalf("kumonosu_graph backlinks: %v", err)
 	}
-	legacyBacklinks, err := server.Call(ctx, "weave_backlinks", map[string]any{"id": "concepts/search-index"})
+	legacyBacklinks, err := server.Call(ctx, "kumonosu_backlinks", map[string]any{"id": "concepts/search-index"})
 	if err != nil {
-		t.Fatalf("weave_backlinks: %v", err)
+		t.Fatalf("kumonosu_backlinks: %v", err)
 	}
 	if !reflect.DeepEqual(graphBacklinks, legacyBacklinks) {
 		t.Fatalf("backlinks mismatch: graph=%+v legacy=%+v", graphBacklinks, legacyBacklinks)
 	}
 
-	legacySources, err := server.Call(ctx, "weave_sources", map[string]any{})
+	legacySources, err := server.Call(ctx, "kumonosu_sources", map[string]any{})
 	if err != nil {
-		t.Fatalf("weave_sources: %v", err)
+		t.Fatalf("kumonosu_sources: %v", err)
 	}
 	legacySourcesObj, ok := legacySources.(map[string]any)
 	if !ok {
-		t.Fatalf("weave_sources returned %T, want map[string]any", legacySources)
+		t.Fatalf("kumonosu_sources returned %T, want map[string]any", legacySources)
 	}
-	sourcesContent, err := server.ReadResource(ctx, "weave://workspace/sources")
+	sourcesContent, err := server.ReadResource(ctx, "kumonosu://workspace/sources")
 	if err != nil {
 		t.Fatalf("workspace sources resource: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestMCPGraphToolValidation(t *testing.T) {
 		args map[string]any
 		want string
 	}{
-		{"unknown operation", map[string]any{"operation": "mystery", "id": "concepts/okf-bundle"}, "unknown weave_graph operation: mystery"},
+		{"unknown operation", map[string]any{"operation": "mystery", "id": "concepts/okf-bundle"}, "unknown kumonosu_graph operation: mystery"},
 		{"non-string operation", map[string]any{"operation": 1, "id": "concepts/okf-bundle"}, "operation must be a string"},
 		{"neighbors missing id", map[string]any{"operation": "neighbors"}, "id is required"},
 		{"neighbors with from", map[string]any{"operation": "neighbors", "id": "concepts/okf-bundle", "from": "x"}, "from"},
@@ -160,23 +160,23 @@ func TestMCPGraphToolValidation(t *testing.T) {
 		{"path missing to", map[string]any{"operation": "path", "from": "concepts/okf-bundle"}, "to is required"},
 		{"path with depth", map[string]any{
 			"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users", "depth": float64(1),
-		}, "not valid for weave_graph operation path"},
+		}, "not valid for kumonosu_graph operation path"},
 		{"path with direction", map[string]any{
 			"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users", "direction": "out",
-		}, "not valid for weave_graph operation path"},
+		}, "not valid for kumonosu_graph operation path"},
 		{"path with id", map[string]any{
 			"operation": "path", "id": "concepts/okf-bundle", "from": "concepts/okf-bundle", "to": "tables/users",
-		}, "not valid for weave_graph operation path"},
+		}, "not valid for kumonosu_graph operation path"},
 		{"backlinks missing id", map[string]any{"operation": "backlinks"}, "id is required"},
 		{"backlinks with from", map[string]any{
 			"operation": "backlinks", "id": "concepts/search-index", "from": "x",
-		}, "not valid for weave_graph operation backlinks"},
+		}, "not valid for kumonosu_graph operation backlinks"},
 		{"backlinks with depth", map[string]any{
 			"operation": "backlinks", "id": "concepts/search-index", "depth": float64(1),
-		}, "not valid for weave_graph operation backlinks"},
+		}, "not valid for kumonosu_graph operation backlinks"},
 		{"backlinks with relations", map[string]any{
 			"operation": "backlinks", "id": "concepts/search-index", "relations": []any{"link"},
-		}, "not valid for weave_graph operation backlinks"},
+		}, "not valid for kumonosu_graph operation backlinks"},
 		{"invalid depth", map[string]any{
 			"operation": "neighbors", "id": "concepts/okf-bundle", "depth": float64(6),
 		}, "depth must be between 0 and 5"},
@@ -202,7 +202,7 @@ func TestMCPGraphToolValidation(t *testing.T) {
 	for _, test := range tests {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
-			_, err := server.Call(ctx, "weave_graph", test.args)
+			_, err := server.Call(ctx, "kumonosu_graph", test.args)
 			if err == nil {
 				t.Fatal("expected INVALID_REQUEST")
 			}
@@ -221,7 +221,7 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 	ctx := context.Background()
 	workspace := workspaceServer(t)
 
-	neighborsValue, err := workspace.Call(ctx, "weave_graph", map[string]any{
+	neighborsValue, err := workspace.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "neighbors", "id": "docs:concepts/okf-bundle", "source": "docs",
 	})
 	if err != nil {
@@ -232,7 +232,7 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 		t.Fatalf("unexpected scoped neighbors: %T %+v", neighborsValue, neighborsValue)
 	}
 
-	pathValue, err := workspace.Call(ctx, "weave_graph", map[string]any{
+	pathValue, err := workspace.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "path", "from": "concepts/okf-bundle", "to": "tables/users", "source": "docs",
 	})
 	if err != nil {
@@ -243,13 +243,13 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 		t.Fatalf("unexpected scoped path: %T %+v", pathValue, pathValue)
 	}
 
-	backlinksValue, err := workspace.Call(ctx, "weave_graph", map[string]any{
+	backlinksValue, err := workspace.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "backlinks", "id": "docs:concepts/search-index", "source": "docs",
 	})
 	if err != nil {
 		t.Fatalf("workspace graph backlinks: %v", err)
 	}
-	legacyBacklinks, err := workspace.Call(ctx, "weave_backlinks", map[string]any{
+	legacyBacklinks, err := workspace.Call(ctx, "kumonosu_backlinks", map[string]any{
 		"id": "concepts/search-index", "source": "docs",
 	})
 	if err != nil {
@@ -266,7 +266,7 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 		{"notes", "source is not active: notes"},
 		{"missing", "unknown source: missing"},
 	} {
-		_, err := workspace.Call(ctx, "weave_graph", map[string]any{
+		_, err := workspace.Call(ctx, "kumonosu_graph", map[string]any{
 			"operation": "neighbors", "id": "concepts/okf-bundle", "source": test.source,
 		})
 		if err == nil {
@@ -280,7 +280,7 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 
 	rootA, _, sources := multiFixture(t)
 	multi := multiServer(t, rootA, sources)
-	multiNeighbors, err := multi.Call(ctx, "weave_graph", map[string]any{
+	multiNeighbors, err := multi.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "neighbors", "id": "common", "source": "b",
 	})
 	if err != nil {
@@ -290,7 +290,7 @@ func TestMCPGraphToolSourceScoping(t *testing.T) {
 	if !ok || scoped.Source != "b" || scoped.Root != "common" {
 		t.Fatalf("unexpected multi-source scoped neighbors: %T %+v", multiNeighbors, multiNeighbors)
 	}
-	if _, err := multi.Call(ctx, "weave_graph", map[string]any{
+	if _, err := multi.Call(ctx, "kumonosu_graph", map[string]any{
 		"operation": "neighbors", "id": "common",
 	}); err == nil {
 		t.Fatal("ambiguous multi-source graph call must fail")
@@ -309,7 +309,7 @@ func TestMCPContractResource(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			found := false
 			for _, resource := range server.Resources() {
-				if resource.URI == "weave://contract" {
+				if resource.URI == "kumonosu://contract" {
 					found = true
 					if resource.MimeType != "application/json" {
 						t.Fatalf("contract resource mime = %q", resource.MimeType)
@@ -317,11 +317,11 @@ func TestMCPContractResource(t *testing.T) {
 				}
 			}
 			if !found {
-				t.Fatal("weave://contract resource not listed")
+				t.Fatal("kumonosu://contract resource not listed")
 			}
-			content, err := server.ReadResource(ctx, "weave://contract")
+			content, err := server.ReadResource(ctx, "kumonosu://contract")
 			if err != nil {
-				t.Fatalf("read weave://contract: %v", err)
+				t.Fatalf("read kumonosu://contract: %v", err)
 			}
 			if content.MimeType != "application/json" {
 				t.Fatalf("content mime = %q", content.MimeType)
@@ -330,9 +330,9 @@ func TestMCPContractResource(t *testing.T) {
 			if err := json.Unmarshal([]byte(content.Text), &fromResource); err != nil {
 				t.Fatalf("decode contract resource: %v", err)
 			}
-			toolValue, err := server.Call(ctx, "weave_contract", map[string]any{})
+			toolValue, err := server.Call(ctx, "kumonosu_contract", map[string]any{})
 			if err != nil {
-				t.Fatalf("legacy weave_contract: %v", err)
+				t.Fatalf("legacy kumonosu_contract: %v", err)
 			}
 			fromTool, ok := toolValue.(contractv1.ContractInfo)
 			if !ok {
@@ -348,7 +348,7 @@ func TestMCPContractResource(t *testing.T) {
 	}
 
 	direct := directResult(t, executor, contractv1.OperationRequest{Op: contractv1.OpContract})
-	content, err := bundleServer.ReadResource(ctx, "weave://contract")
+	content, err := bundleServer.ReadResource(ctx, "kumonosu://contract")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,14 +367,14 @@ func TestMCPWorkspaceSourcesResourceModes(t *testing.T) {
 	bundleServer, _, _ := newServer(t, fixture())
 	found := false
 	for _, resource := range bundleServer.Resources() {
-		if resource.URI == "weave://workspace/sources" {
+		if resource.URI == "kumonosu://workspace/sources" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatal("single-bundle server must list weave://workspace/sources")
+		t.Fatal("single-bundle server must list kumonosu://workspace/sources")
 	}
-	content, err := bundleServer.ReadResource(ctx, "weave://workspace/sources")
+	content, err := bundleServer.ReadResource(ctx, "kumonosu://workspace/sources")
 	if err != nil {
 		t.Fatalf("single-bundle sources resource: %v", err)
 	}
@@ -390,14 +390,14 @@ func TestMCPWorkspaceSourcesResourceModes(t *testing.T) {
 	multi := multiServer(t, rootA, sources)
 	found = false
 	for _, resource := range multi.Resources() {
-		if resource.URI == "weave://workspace/sources" {
+		if resource.URI == "kumonosu://workspace/sources" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatal("multi-source server must list weave://workspace/sources")
+		t.Fatal("multi-source server must list kumonosu://workspace/sources")
 	}
-	content, err = multi.ReadResource(ctx, "weave://workspace/sources")
+	content, err = multi.ReadResource(ctx, "kumonosu://workspace/sources")
 	if err != nil {
 		t.Fatalf("multi-source sources resource: %v", err)
 	}
@@ -411,13 +411,13 @@ func TestMCPWorkspaceSourcesResourceModes(t *testing.T) {
 	if multiSources[0]["status"] != "active" || multiSources[0]["concepts"] == nil {
 		t.Fatalf("multi-source entry missing status/counts: %+v", multiSources[0])
 	}
-	legacySources, err := multi.Call(ctx, "weave_sources", map[string]any{})
+	legacySources, err := multi.Call(ctx, "kumonosu_sources", map[string]any{})
 	if err != nil {
-		t.Fatalf("legacy weave_sources: %v", err)
+		t.Fatalf("legacy kumonosu_sources: %v", err)
 	}
 	legacySourcesObj, ok := legacySources.(map[string]any)
 	if !ok {
-		t.Fatalf("legacy weave_sources returned %T, want map[string]any", legacySources)
+		t.Fatalf("legacy kumonosu_sources returned %T, want map[string]any", legacySources)
 	}
 	if !sameJSON(t, legacySourcesObj["sources"], multiSources) {
 		t.Fatalf("multi-source legacy sources mismatch: tool=%+v resource=%+v", legacySources, multiSources)

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -36,7 +36,7 @@ func compileExtensionIPC(t *testing.T) *jsonschema.Schema {
 			t.Fatalf("add %s: %v", name, err)
 		}
 	}
-	schema, err := compiler.Compile("https://weave.dev/contract/v1/extension-ipc.schema.json")
+	schema, err := compiler.Compile("https://kumonosu.dev/contract/v1/extension-ipc.schema.json")
 	if err != nil {
 		t.Fatalf("compile extension-ipc: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestExtensionIPCRequestShapes(t *testing.T) {
 		DocID:       "docs/adr-004.md",
 		DocPath:     "docs/adr-004.md",
 		BundleRoot:  "/home/user/notes",
-		Workspace:   "/tmp/weave-extension-12345",
+		Workspace:   "/tmp/kumonosu-extension-12345",
 		Title:       "Database Storage Selection",
 		Frontmatter: map[string]any{"type": "adr", "keywords": []any{"database", "storage"}},
 		Body:        "We decided to adopt pure-Go SQLite...",

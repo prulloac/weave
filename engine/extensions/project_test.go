@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestProjectAnalysisCoverage(t *testing.T) {
@@ -17,24 +17,24 @@ func TestProjectAnalysisCoverage(t *testing.T) {
 		relations int
 	}{
 		"valid": {
-			`printf '%s' '{"v":"weave.cli/v1","documents":[{"id":"main.go"},{"id":"app.py"}],"relations":[{"from":"main.go","to":"app.py","kind":"imports"}]}'`,
+			`printf '%s' '{"v":"kumonosu.cli/v1","documents":[{"id":"main.go"},{"id":"app.py"}],"relations":[{"from":"main.go","to":"app.py","kind":"imports"}]}'`,
 			true, 1,
 		},
 		"missing": {
-			`printf '%s' '{"v":"weave.cli/v1","documents":[{"id":"main.go"}]}'`,
+			`printf '%s' '{"v":"kumonosu.cli/v1","documents":[{"id":"main.go"}]}'`,
 			true, 0,
 		},
 		"extra": {
-			`printf '%s' '{"v":"weave.cli/v1","documents":[{"id":"main.go"},{"id":"app.py"},{"id":"x.go"}]}'`,
+			`printf '%s' '{"v":"kumonosu.cli/v1","documents":[{"id":"main.go"},{"id":"app.py"},{"id":"x.go"}]}'`,
 			false, 0,
 		},
 		"duplicate": {
-			`printf '%s' '{"v":"weave.cli/v1","documents":[{"id":"main.go"},{"id":"main.go"}]}'`,
+			`printf '%s' '{"v":"kumonosu.cli/v1","documents":[{"id":"main.go"},{"id":"main.go"}]}'`,
 			false, 0,
 		},
 	}
 	for name, testCase := range cases {
-		path := filepath.Join(dir, "weave-"+name)
+		path := filepath.Join(dir, "kumonosu-"+name)
 		writeScript(t, path, "cat >/dev/null\n"+testCase.body+"\n")
 		response, err := extensions.Runner{}.ProjectAnalysis(context.Background(), extensions.Extension{Name: name, Path: path}, extensions.ProjectAnalysisRequest{
 			BundleRoot: "/repo",

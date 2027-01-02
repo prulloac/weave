@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func splitTarget(target string, sources []resolvedSource) (resolvedSource, string, bool) {

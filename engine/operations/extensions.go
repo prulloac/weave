@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/privacy"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) resolveProvider(root, name string) (privacy.Provider, error) {
@@ -64,7 +64,7 @@ func (e *Executor) listExtensions(root string) contractv1.ExtensionList {
 func extensionSearchPaths(root string) []string {
 	paths := make([]string, 0)
 	if strings.TrimSpace(root) != "" {
-		paths = append(paths, filepath.Join(root, ".weave", "bin"))
+		paths = append(paths, filepath.Join(root, ".kumonosu", "bin"))
 	}
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
 		if dir != "" {

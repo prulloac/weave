@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // ExportFormats lists the graph export formats.
@@ -71,7 +71,7 @@ func nodeLabel(node contractv1.GraphNode) string {
 
 func renderDOT(nodes []contractv1.GraphNode, edges []contractv1.GraphEdge) []byte {
 	var out bytes.Buffer
-	out.WriteString("digraph weave {\n")
+	out.WriteString("digraph kumonosu {\n")
 	out.WriteString("  rankdir=LR;\n")
 	for _, node := range nodes {
 		fmt.Fprintf(&out, "  \"%s\" [label=\"%s\"];\n", dotEscape(node.ID), dotEscape(nodeLabel(node)))
@@ -128,7 +128,7 @@ func renderGraphML(nodes []contractv1.GraphNode, edges []contractv1.GraphEdge) [
 	out.WriteString("\n")
 	out.WriteString(`  <key id="kind" for="edge" attr.name="kind" attr.type="string"/>`)
 	out.WriteString("\n")
-	out.WriteString(`  <graph id="weave" edgedefault="directed">`)
+	out.WriteString(`  <graph id="kumonosu" edgedefault="directed">`)
 	out.WriteString("\n")
 	for _, node := range nodes {
 		fmt.Fprintf(&out, `    <node id="%s"><data key="label">%s</data></node>`, xmlEscape(node.ID), xmlEscape(nodeLabel(node)))

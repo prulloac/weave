@@ -1,5 +1,5 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"type": "tokenizer_response",
 	"terms": [
 		"token",

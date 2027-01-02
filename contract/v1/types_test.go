@@ -129,7 +129,7 @@ func newCompiler(t *testing.T) *jsonschema.Compiler {
 func compileSchema(t *testing.T, compiler *jsonschema.Compiler, name string) *jsonschema.Schema {
 	t.Helper()
 
-	schema, err := compiler.Compile("https://weave.dev/contract/v1/" + name)
+	schema, err := compiler.Compile("https://kumonosu.dev/contract/v1/" + name)
 	if err != nil {
 		t.Fatalf("compile %s: %v", name, err)
 	}
@@ -235,7 +235,7 @@ func TestGoldenCorpusValidates(t *testing.T) {
 	compiler := newCompiler(t)
 	manifest := loadManifest(t)
 
-	if manifest.Contract != "weave.contract/v1" {
+	if manifest.Contract != "kumonosu.contract/v1" {
 		t.Fatalf("unexpected contract version: %s", manifest.Contract)
 	}
 
@@ -469,29 +469,29 @@ func TestContractTypesValidate(t *testing.T) {
 	marshalValidate(t, compiler, "explain.schema.json", explain)
 
 	ingestReport := IngestReport{
-		DB: "/home/user/.weave/index.db", Bundle: "/bundle", Mode: "strict",
+		DB: "/home/user/.kumonosu/index.db", Bundle: "/bundle", Mode: "strict",
 		Documents: 1, Edges: 1, Synthetic: 0, Warnings: 0, Errors: 0,
 	}
 	marshalValidate(t, compiler, "ingest.schema.json", ingestReport)
 
 	syncReport := SyncReport{
-		DB: "/home/user/.weave/index.db", Bundle: "/bundle", Mode: "strict",
+		DB: "/home/user/.kumonosu/index.db", Bundle: "/bundle", Mode: "strict",
 		Documents: 1, Added: 0, Updated: 1, Removed: 0, Skipped: 0,
 		Warnings: 0, Errors: 0,
 	}
 	marshalValidate(t, compiler, "sync.schema.json", syncReport)
 
 	success := SuccessEnvelope{
-		Contract: "weave.contract/v1",
-		CLI:      "weave.cli/v1",
+		Contract: "kumonosu.contract/v1",
+		CLI:      "kumonosu.cli/v1",
 		OK:       true,
 		Result:   map[string]any{"value": 1},
 	}
 	marshalValidate(t, compiler, "envelope.schema.json", success)
 
 	failure := FailureEnvelope{
-		Contract: "weave.contract/v1",
-		CLI:      "weave.cli/v1",
+		Contract: "kumonosu.contract/v1",
+		CLI:      "kumonosu.cli/v1",
 		OK:       false,
 		Error: OperationError{
 			Code:    ErrConceptNotFound,
@@ -502,8 +502,8 @@ func TestContractTypesValidate(t *testing.T) {
 	marshalValidate(t, compiler, "envelope.schema.json", failure)
 
 	contractInfo := ContractInfo{
-		Contract:      "weave.contract/v1",
-		CLI:           "weave.cli/v1",
+		Contract:      "kumonosu.contract/v1",
+		CLI:           "kumonosu.cli/v1",
 		BinaryVersion: "0.1.0",
 		Operations: []OperationDescriptor{{
 			Op: OpSearch, Fields: []string{"path", "query", "mode", "top_k"}, Result: "SearchResponse",
@@ -535,7 +535,7 @@ func TestMachineOutputTypesValidate(t *testing.T) {
 	compiler := newCompiler(t)
 
 	show := ConfigShow{
-		ConfigPath: "/home/user/.config/weave/config.yaml",
+		ConfigPath: "/home/user/.config/kumonosu/config.yaml",
 		Exists:     true,
 		Entries: []ConfigEntry{{
 			Key: "top_k", Value: 10, Source: "default", Origin: "default",
@@ -543,24 +543,24 @@ func TestMachineOutputTypesValidate(t *testing.T) {
 	}
 	marshalValidate(t, compiler, "config.schema.json", show)
 
-	get := ConfigGet{Key: "db", Value: "/srv/weave/index.db", Source: "env", Origin: "env WEAVE_DB"}
+	get := ConfigGet{Key: "db", Value: "/srv/kumonosu/index.db", Source: "env", Origin: "env KUMONOSU_DB"}
 	marshalValidate(t, compiler, "config.schema.json", get)
 
-	path := ConfigPath{Path: "/home/user/.config/weave/config.yaml", Exists: false}
+	path := ConfigPath{Path: "/home/user/.config/kumonosu/config.yaml", Exists: false}
 	marshalValidate(t, compiler, "config.schema.json", path)
 
 	init := ConfigInit{
-		Path: "/home/user/.config/weave/config.yaml", Created: true,
-		NextCommand: "weave config show",
+		Path: "/home/user/.config/kumonosu/config.yaml", Created: true,
+		NextCommand: "kumonosu config show",
 	}
 	marshalValidate(t, compiler, "config.schema.json", init)
 
 	paths := ConfigPaths{
-		Config:     "/home/user/.config/weave/config.yaml",
-		Database:   "/home/user/.weave/index.db",
-		Cache:      "/home/user/.cache/weave/okf",
-		Keys:       []string{"<bundle>/.weave/security.yaml", "WEAVE_KEY_*"},
-		Extensions: []string{"<bundle>/.weave/bin", "/usr/local/bin"},
+		Config:     "/home/user/.config/kumonosu/config.yaml",
+		Database:   "/home/user/.kumonosu/index.db",
+		Cache:      "/home/user/.cache/kumonosu/okf",
+		Keys:       []string{"<bundle>/.kumonosu/security.yaml", "KUMONOSU_KEY_*"},
+		Extensions: []string{"<bundle>/.kumonosu/bin", "/usr/local/bin"},
 	}
 	marshalValidate(t, compiler, "config.schema.json", paths)
 
@@ -571,13 +571,13 @@ func TestMachineOutputTypesValidate(t *testing.T) {
 	marshalValidate(t, compiler, "watch-event.schema.json", event)
 
 	extensions := ExtensionList{
-		Extensions:  []ExtensionInfo{{Name: "echo", Path: "/bin/weave-echo", Source: "path"}},
-		SearchPaths: []string{"<bundle>/.weave/bin", "/usr/local/bin"},
+		Extensions:  []ExtensionInfo{{Name: "echo", Path: "/bin/kumonosu-echo", Source: "path"}},
+		SearchPaths: []string{"<bundle>/.kumonosu/bin", "/usr/local/bin"},
 	}
 	marshalValidate(t, compiler, "extensions.schema.json", extensions)
 
 	check := ExtensionCheckReport{
-		V:         "weave.cli/v1",
+		V:         "kumonosu.cli/v1",
 		Extension: "rerank",
 		OK:        false,
 		Checks: []ExtensionCheckResult{
@@ -621,7 +621,7 @@ func TestStoreContractTypesValidate(t *testing.T) {
 	content := "# OAuth"
 	store := StoreResult{
 		Bundle:      "/home/user/notes",
-		DB:          "/home/user/.weave/index.db",
+		DB:          "/home/user/.kumonosu/index.db",
 		ID:          "knowledge-oauth-token-rotation-ca25c2e0d6a0",
 		Path:        "knowledge-oauth-token-rotation-ca25c2e0d6a0.md",
 		Origin:      "inline",
@@ -634,7 +634,7 @@ func TestStoreContractTypesValidate(t *testing.T) {
 	request := OperationRequest{
 		Op:          OpStore,
 		Path:        "/home/user/notes",
-		DB:          "/home/user/.weave/index.db",
+		DB:          "/home/user/.kumonosu/index.db",
 		ID:          "stored-alpha",
 		Content:     &content,
 		Type:        "note",

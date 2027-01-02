@@ -5,14 +5,14 @@ import (
 	"errors"
 	"path/filepath"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const (
-	ContractVersion = "weave.contract/v1"
-	CLIVersion      = "weave.cli/v1"
+	ContractVersion = "kumonosu.contract/v1"
+	CLIVersion      = "kumonosu.cli/v1"
 )
 
 var operationDescriptors = []contractv1.OperationDescriptor{
@@ -246,7 +246,7 @@ func (e *Executor) extensionList(_ context.Context, request contractv1.Operation
 
 func openFailure(request contractv1.OperationRequest, err error) any {
 	if errors.Is(err, sqlitestore.ErrBundleNotIndexed) {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}

@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/compression"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/graph"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/compression"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/graph"
 )
 
 func (s *Store) Ingest(

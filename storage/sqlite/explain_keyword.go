@@ -7,8 +7,8 @@ import (
 	"errors"
 	"sort"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // ExplainKeyword returns keyword evidence for one target from persistent

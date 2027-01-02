@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/privacy"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 type exportBlobMetadata struct {
@@ -44,7 +44,7 @@ type exportManifest struct {
 }
 
 func existingExportSource(dir string) (string, bool, error) {
-	data, err := os.ReadFile(filepath.Join(dir, "weave-export.json"))
+	data, err := os.ReadFile(filepath.Join(dir, "kumonosu-export.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return "", false, nil
 	}
@@ -97,7 +97,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		return failure(code, message, map[string]any{"path": request.Path})
 	}
 	if !has {
-		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: weave ingest "+request.Path, map[string]any{
+		return failure(contractv1.ErrBundleNotIndexed, "bundle is not indexed; run: kumonosu ingest "+request.Path, map[string]any{
 			"path": request.Path,
 		})
 	}
@@ -184,7 +184,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		if source, hasMarker, markerErr := existingExportSource(out); markerErr != nil {
 			return failure(contractv1.ErrInvalidRequest, markerErr.Error(), map[string]any{"out": out})
 		} else if hasMarker && source != root && !request.Force {
-			return failure(contractv1.ErrInvalidRequest, "export target contains a weave-export.json from a different source; pass --force", map[string]any{"out": out})
+			return failure(contractv1.ErrInvalidRequest, "export target contains a kumonosu-export.json from a different source; pass --force", map[string]any{"out": out})
 		}
 		entries, err := os.ReadDir(out)
 		if err != nil {
@@ -211,7 +211,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		}
 	}
 	// Never leave an old completion marker behind while rewriting in place.
-	if err := os.Remove(filepath.Join(target, "weave-export.json")); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(filepath.Join(target, "kumonosu-export.json")); err != nil && !os.IsNotExist(err) {
 		cleanup()
 		return failure(contractv1.ErrInternal, err.Error(), map[string]any{"out": out})
 	}
@@ -399,7 +399,7 @@ func (e *Executor) export(ctx context.Context, request contractv1.OperationReque
 		cleanup()
 		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
-	if err := writeExportManifest(filepath.Join(target, "weave-export.json"), append(manifestJSON, '\n')); err != nil {
+	if err := writeExportManifest(filepath.Join(target, "kumonosu-export.json"), append(manifestJSON, '\n')); err != nil {
 		cleanup()
 		return failure(contractv1.ErrInternal, err.Error(), nil)
 	}
@@ -447,7 +447,7 @@ func exportExtensionData(
 	}
 	base := filepath.Join(target, "_extensions")
 	manifest := extensionDataExportManifest{
-		V:     "weave.extension-data/v1",
+		V:     "kumonosu.extension-data/v1",
 		Items: make([]extensionDataExportItem, 0, len(records)),
 	}
 	for _, record := range records {

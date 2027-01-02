@@ -50,7 +50,7 @@ func TestValidateWorkspaceAcceptsOpaqueFiles(t *testing.T) {
 	payload := []byte("hello extension data")
 	writeDataFile(t, workspace, "files/notes/hello.txt", payload)
 	writeDataManifest(t, workspace, `{
-		"v": "weave.extension-data/v1",
+		"v": "kumonosu.extension-data/v1",
 		"items": [{
 			"key": "notes/hello.txt",
 			"path": "files/notes/hello.txt",
@@ -84,7 +84,7 @@ func TestValidateWorkspaceAcceptsSymlinkedWorkspaceRoot(t *testing.T) {
 	payload := []byte("hello through symlink")
 	writeDataFile(t, workspace, "files/notes/hello.txt", payload)
 	writeDataManifest(t, workspace, `{
-		"v": "weave.extension-data/v1",
+		"v": "kumonosu.extension-data/v1",
 		"items": [{
 			"key": "notes/hello.txt",
 			"path": "files/notes/hello.txt",
@@ -112,7 +112,7 @@ func TestValidateWorkspaceAcceptsSymlinkedWorkspaceRoot(t *testing.T) {
 
 func TestValidateWorkspaceAcceptsEmptyManifest(t *testing.T) {
 	workspace := dataWorkspace(t)
-	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[]}`)
+	writeDataManifest(t, workspace, `{"v":"kumonosu.extension-data/v1","items":[]}`)
 
 	files, err := ValidateWorkspace(workspace)
 	if err != nil {
@@ -143,7 +143,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 	}{
 		{
 			name:     "wrong version",
-			manifest: `{"v":"weave.extension-data/v2","items":[` + valid + `]}`,
+			manifest: `{"v":"kumonosu.extension-data/v2","items":[` + valid + `]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -151,7 +151,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "duplicate key",
-			manifest: `{"v":"weave.extension-data/v1","items":[` + valid + `,` + valid + `]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[` + valid + `,` + valid + `]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -159,7 +159,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "path traversal",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a","path":"files/../outside"}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a","path":"files/../outside"}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -167,17 +167,17 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "absolute path",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a","path":"/etc/passwd"}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a","path":"/etc/passwd"}]}`,
 			want:     ErrDataInvalid,
 		},
 		{
 			name:     "missing file",
-			manifest: `{"v":"weave.extension-data/v1","items":[` + valid + `]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[` + valid + `]}`,
 			want:     ErrDataInvalid,
 		},
 		{
 			name:     "bad hash",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a.txt","path":"files/a.txt","sha256":"deadbeef"}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a.txt","path":"files/a.txt","sha256":"deadbeef"}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -185,7 +185,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "invalid key",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"../a","path":"files/a.txt"}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"../a","path":"files/a.txt"}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -193,7 +193,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "media type too long",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a","path":"files/a.txt","media_type":"` + strings.Repeat("x", MaxMediaType+1) + `"}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a","path":"files/a.txt","media_type":"` + strings.Repeat("x", MaxMediaType+1) + `"}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -201,7 +201,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "metadata not object",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a","path":"files/a.txt","metadata":[1,2]}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a","path":"files/a.txt","metadata":[1,2]}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -209,7 +209,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "metadata too large",
-			manifest: `{"v":"weave.extension-data/v1","items":[{"key":"a","path":"files/a.txt","metadata":{"x":"` + strings.Repeat("x", MaxMetadata+1) + `"}}]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[{"key":"a","path":"files/a.txt","metadata":{"x":"` + strings.Repeat("x", MaxMetadata+1) + `"}}]}`,
 			setup: func(t *testing.T, workspace string) {
 				writeDataFile(t, workspace, "files/a.txt", []byte("a"))
 			},
@@ -222,7 +222,7 @@ func TestValidateWorkspaceRejectsInvalidInputs(t *testing.T) {
 		},
 		{
 			name:     "oversized file",
-			manifest: `{"v":"weave.extension-data/v1","items":[` + valid + `]}`,
+			manifest: `{"v":"kumonosu.extension-data/v1","items":[` + valid + `]}`,
 			setup: func(t *testing.T, workspace string) {
 				path := filepath.Join(workspace, "files", "a.txt")
 				file, err := os.Create(path)
@@ -262,7 +262,7 @@ func TestValidateWorkspaceRejectsSymlink(t *testing.T) {
 	if err := os.Symlink(target, filepath.Join(workspace, "files", "link.txt")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[{"key":"link","path":"files/link.txt"}]}`)
+	writeDataManifest(t, workspace, `{"v":"kumonosu.extension-data/v1","items":[{"key":"link","path":"files/link.txt"}]}`)
 	if _, err := ValidateWorkspace(workspace); !errors.Is(err, ErrDataInvalid) {
 		t.Fatalf("error = %v, want %v", err, ErrDataInvalid)
 	}
@@ -277,7 +277,7 @@ func TestValidateWorkspaceRejectsHardlink(t *testing.T) {
 	if err := os.Link(source, filepath.Join(workspace, "files", "hard.txt")); err != nil {
 		t.Skipf("hardlinks unavailable: %v", err)
 	}
-	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[{"key":"hard","path":"files/hard.txt"}]}`)
+	writeDataManifest(t, workspace, `{"v":"kumonosu.extension-data/v1","items":[{"key":"hard","path":"files/hard.txt"}]}`)
 	if _, err := ValidateWorkspace(workspace); !errors.Is(err, ErrDataInvalid) {
 		t.Fatalf("error = %v, want %v", err, ErrDataInvalid)
 	}
@@ -285,7 +285,7 @@ func TestValidateWorkspaceRejectsHardlink(t *testing.T) {
 
 func TestValidateWorkspaceRejectsOversizedManifest(t *testing.T) {
 	workspace := dataWorkspace(t)
-	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[],"padding":"`+strings.Repeat("x", MaxManifestSize)+`"}`)
+	writeDataManifest(t, workspace, `{"v":"kumonosu.extension-data/v1","items":[],"padding":"`+strings.Repeat("x", MaxManifestSize)+`"}`)
 	if _, err := ValidateWorkspace(workspace); !errors.Is(err, ErrDataTooLarge) {
 		t.Fatalf("error = %v, want %v", err, ErrDataTooLarge)
 	}
@@ -308,7 +308,7 @@ func TestValidateWorkspaceRejectsTotalQuota(t *testing.T) {
 		file.Close()
 		items = append(items, `{"key":"f`+string(rune('a'+index))+`","path":"`+name+`"}`)
 	}
-	writeDataManifest(t, workspace, `{"v":"weave.extension-data/v1","items":[`+strings.Join(items, ",")+`]}`)
+	writeDataManifest(t, workspace, `{"v":"kumonosu.extension-data/v1","items":[`+strings.Join(items, ",")+`]}`)
 	if _, err := ValidateWorkspace(workspace); !errors.Is(err, ErrDataQuota) {
 		t.Fatalf("error = %v, want %v", err, ErrDataQuota)
 	}
@@ -319,7 +319,7 @@ func tooManyItemsManifest() string {
 	for index := range items {
 		items[index] = fmt.Sprintf(`{"key":"a%d","path":"files/a.txt"}`, index)
 	}
-	return `{"v":"weave.extension-data/v1","items":[` + strings.Join(items, ",") + `]}`
+	return `{"v":"kumonosu.extension-data/v1","items":[` + strings.Join(items, ",") + `]}`
 }
 
 func TestDataManifestJSONShape(t *testing.T) {
@@ -335,7 +335,7 @@ func TestDataManifestJSONShape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), `"weave.extension-data/v1"`) {
+	if !strings.Contains(string(data), `"kumonosu.extension-data/v1"`) {
 		t.Fatalf("unexpected JSON: %s", data)
 	}
 }

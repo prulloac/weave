@@ -1,4 +1,4 @@
-// Command bench runs Weave's end-to-end benchmark scenarios.
+// Command bench runs Kumonosu's end-to-end benchmark scenarios.
 package main
 
 import (
@@ -15,12 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prulloac/weave/benchmarks/benchutil"
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/okf"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/okf"
 )
 
-const schemaVersion = "weave.bench/v1"
+const schemaVersion = "kumonosu.bench/v1"
 
 type report struct {
 	Schema     string     `json:"schema"`
@@ -65,7 +65,7 @@ func runBench() int {
 	corpus := flag.String("corpus", benchutil.Corpus("10k"), "corpus directory")
 	scenario := flag.String("scenario", "all", "comma-separated scenarios: parse, ingest, sync, search, explain, audit, export, space")
 	samples := flag.Int("samples", 5, "samples per scenario")
-	weaveBinary := flag.String("weave", "", "weave binary for CLI scenarios (default: look in PATH)")
+	kumonosuBinary := flag.String("kumonosu", "", "kumonosu binary for CLI scenarios (default: look in PATH)")
 	baselinePath := flag.String("baseline", filepath.Join(benchutil.Root(), "benchmarks", "baseline", "10k.json"), "baseline report for the 10% gate (empty disables)")
 	profile := flag.String("profile", "", "write a CPU profile")
 	jsonOutput := flag.Bool("json", false, "print the report as JSON")
@@ -109,7 +109,7 @@ func runBench() int {
 	}
 	value := newReport(corpusState)
 	names := scenarioNames(*scenario)
-	if err := runScenarios(&value, corpusState, registry, queries, names, *samples, *weaveBinary); err != nil {
+	if err := runScenarios(&value, corpusState, registry, queries, names, *samples, *kumonosuBinary); err != nil {
 		fmt.Fprintln(os.Stderr, "bench:", err)
 		return 1
 	}
@@ -208,7 +208,7 @@ func runScenarios(
 	queries benchutil.QuerySet,
 	names []string,
 	samples int,
-	weaveBinary string,
+	kumonosuBinary string,
 ) error {
 	ranWrites := false
 	ranCLI := false
@@ -230,12 +230,12 @@ func runScenarios(
 			if ranCLI {
 				continue
 			}
-			if err := runCLI(value, corpus, registry, queries, samples, weaveBinary); err != nil {
+			if err := runCLI(value, corpus, registry, queries, samples, kumonosuBinary); err != nil {
 				return err
 			}
 			ranCLI = true
 		case "space":
-			if err := runSpace(value, corpus, registry, weaveBinary); err != nil {
+			if err := runSpace(value, corpus, registry, kumonosuBinary); err != nil {
 				return err
 			}
 		default:

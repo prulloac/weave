@@ -1,5 +1,5 @@
 // Package contractv1 contains the hand-written Go representation of the
-// language-neutral Weave contract v1. The JSON Schemas under schema/ are
+// language-neutral Kumonosu contract v1. The JSON Schemas under schema/ are
 // authoritative; these structs are validated against them in CI.
 package contractv1
 
@@ -266,7 +266,7 @@ type Validation struct {
 	Warnings   []string            `json:"warnings"`
 }
 
-// Bundle is the parsed OKF bundle exposed by `weave parse`.
+// Bundle is the parsed OKF bundle exposed by `kumonosu parse`.
 type Bundle struct {
 	Root       string       `json:"root"`
 	OkfVersion *OkfVersion  `json:"okf_version,omitempty"`
@@ -535,7 +535,7 @@ type ExtensionDataItem struct {
 	Metadata  json.RawMessage `json:"metadata,omitempty"`
 }
 
-// ExtensionDataListResult is the result of `weave extensions data list --json`.
+// ExtensionDataListResult is the result of `kumonosu extensions data list --json`.
 type ExtensionDataListResult struct {
 	Data []ExtensionDataItem `json:"data"`
 }
@@ -582,7 +582,7 @@ type AuditSummary struct {
 	UnindexedConcepts   int  `json:"unindexed_concepts"`
 }
 
-// AuditReport is the result of `weave audit`.
+// AuditReport is the result of `kumonosu audit`.
 type AuditReport struct {
 	Path     string         `json:"path"`
 	OK       bool           `json:"ok"`
@@ -600,7 +600,7 @@ type RelateEdge struct {
 	Depth  int     `json:"depth"`
 }
 
-// RelateResult is the bounded graph neighborhood returned by `weave relate`.
+// RelateResult is the bounded graph neighborhood returned by `kumonosu relate`.
 type RelateResult struct {
 	Root      string          `json:"root"`
 	Source    string          `json:"source,omitempty"`

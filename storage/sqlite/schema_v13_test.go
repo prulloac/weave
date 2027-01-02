@@ -9,7 +9,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func TestSchemaV13DropsVocabularyAndAddsIndexes(t *testing.T) {

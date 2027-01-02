@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/prulloac/weave/engine/compression"
+	"github.com/prulloac/kumonosu/engine/compression"
 )
 
 const fixtureHex = "28b52ffd64f8066501002402666978747572653a2064657465726d696e6973746963207a73746420626f64792e20015416052e9abe049f55fe54"

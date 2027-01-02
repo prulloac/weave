@@ -45,7 +45,7 @@ func (s *Store) BundleState(ctx context.Context, bundleRoot string) (BundleState
 }
 
 func derivedIndexIncompleteError(root string) error {
-	return fmt.Errorf("%w: bundle %s; run: weave rebuild %s", ErrIndexIncomplete, root, root)
+	return fmt.Errorf("%w: bundle %s; run: kumonosu rebuild %s", ErrIndexIncomplete, root, root)
 }
 
 func requireCurrentDerivedIndex(ctx context.Context, q queryer, root string) error {

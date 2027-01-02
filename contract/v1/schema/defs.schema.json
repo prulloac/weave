@@ -1,8 +1,8 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://weave.dev/contract/v1/defs.schema.json",
-	"title": "WeaveContractV1",
-	"description": "Authoritative document, graph, search and CLI envelope definitions for Weave contract v1.",
+	"$id": "https://kumonosu.dev/contract/v1/defs.schema.json",
+	"title": "KumonosuContractV1",
+	"description": "Authoritative document, graph, search and CLI envelope definitions for Kumonosu contract v1.",
 	"type": "object",
 	"additionalProperties": false,
 	"$defs": {
@@ -2320,11 +2320,11 @@
 			"properties": {
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"binary_version": {
 					"type": "string"
@@ -2357,11 +2357,11 @@
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				}
 			}
 		},
@@ -2601,11 +2601,11 @@
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"ok": {
 					"type": "boolean",
@@ -2629,11 +2629,11 @@
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"ok": {
 					"type": "boolean",
@@ -3120,7 +3120,7 @@
 		},
 		"ExtensionProtocolVersion": {
 			"type": "string",
-			"const": "weave.cli/v1"
+			"const": "kumonosu.cli/v1"
 		},
 		"ExtensionCandidate": {
 			"type": "object",
@@ -3851,7 +3851,7 @@
 		},
 		"ExtensionSourceProtocolVersion": {
 			"type": "string",
-			"const": "weave.source/v1"
+			"const": "kumonosu.source/v1"
 		},
 		"ExtensionSourceOptions": {
 			"type": "object",

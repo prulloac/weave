@@ -212,7 +212,7 @@ status: accepted
 			rule: "DL012",
 			file: "docs/README.md",
 			mutate: func(files map[string]string) {
-				files["docs/README.md"] += "\n```sh\nweave version\n"
+				files["docs/README.md"] += "\n```sh\nkumonosu version\n"
 			},
 		},
 	}

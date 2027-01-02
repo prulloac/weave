@@ -1,16 +1,16 @@
 goos: linux
 goarch: amd64
-pkg: github.com/prulloac/weave/engine/okf
+pkg: github.com/prulloac/kumonosu/engine/okf
 cpu: AMD Ryzen 9 6900HX with Radeon Graphics        
 BenchmarkParseCorpus/corpus=1k/cache=off-16         	       1	  37176705 ns/op	41658064 B/op	  197228 allocs/op
 BenchmarkParseCorpus/corpus=1k/cache=on-16          	       1	  21126700 ns/op	14329472 B/op	   64827 allocs/op
 BenchmarkParseCorpus/corpus=10k/cache=off-16        	       1	 300858200 ns/op	383216840 B/op	 1966792 allocs/op
 BenchmarkParseCorpus/corpus=10k/cache=on-16         	       1	 199357684 ns/op	144163288 B/op	  652515 allocs/op
 PASS
-ok  	github.com/prulloac/weave/engine/okf	1.148s
+ok  	github.com/prulloac/kumonosu/engine/okf	1.148s
 goos: linux
 goarch: amd64
-pkg: github.com/prulloac/weave/engine/search
+pkg: github.com/prulloac/kumonosu/engine/search
 cpu: AMD Ryzen 9 6900HX with Radeon Graphics        
 BenchmarkSearchCorpus/mode=keyword-16         	       1	  27924896 ns/op	 976.52 MB/s	25612064 B/op	  117236 allocs/op
 BenchmarkSearchCorpus/mode=fuzzy-16           	       1	 228710033 ns/op	 119.23 MB/s	49605584 B/op	   96499 allocs/op
@@ -21,10 +21,10 @@ BenchmarkNavigation10K/show-16                	       1	     45460 ns/op	    105
 BenchmarkNavigation10K/backlinks-16           	       1	     44389 ns/op	     880 B/op	      10 allocs/op
 BenchmarkNavigation10K/relate-16              	       1	    189137 ns/op	   49648 B/op	     107 allocs/op
 PASS
-ok  	github.com/prulloac/weave/engine/search	5.044s
+ok  	github.com/prulloac/kumonosu/engine/search	5.044s
 goos: linux
 goarch: amd64
-pkg: github.com/prulloac/weave/storage/sqlite
+pkg: github.com/prulloac/kumonosu/storage/sqlite
 cpu: AMD Ryzen 9 6900HX with Radeon Graphics        
 BenchmarkIngestCorpus-16          	       1	7522660629 ns/op	19190873408 B/op	 8344152 allocs/op
 BenchmarkLoadCorpus-16            	       1	 844751156 ns/op	425276456 B/op	 1458944 allocs/op
@@ -33,4 +33,4 @@ BenchmarkFuzzyHitsCorpus-16       	       1	 125656889 ns/op	36346368 B/op	  353
 BenchmarkSync1PctCorpus-16        	       1	1383282576 ns/op	693663016 B/op	 3028287 allocs/op
 BenchmarkSyncNoChangeCorpus-16    	       1	 167154456 ns/op	44172000 B/op	  160229 allocs/op
 PASS
-ok  	github.com/prulloac/weave/storage/sqlite	51.107s
+ok  	github.com/prulloac/kumonosu/storage/sqlite	51.107s

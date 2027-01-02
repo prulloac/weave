@@ -11,7 +11,7 @@ import (
 )
 
 // SourceProtocolVersion is the source-provider protocol version.
-const SourceProtocolVersion = "weave.source/v1"
+const SourceProtocolVersion = "kumonosu.source/v1"
 
 // MaxSourceResponseBytes bounds one source-provider response.
 const MaxSourceResponseBytes = 1 << 20

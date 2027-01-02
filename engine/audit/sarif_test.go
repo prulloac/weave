@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -36,7 +36,7 @@ func TestSARIFShape(t *testing.T) {
 	if log.Version != "2.1.0" || log.Schema == "" {
 		t.Fatalf("unexpected header: %+v", log)
 	}
-	if len(log.Runs) != 1 || log.Runs[0].Tool.Driver.Name != "weave" || log.Runs[0].Tool.Driver.Version != "v0.13.0" {
+	if len(log.Runs) != 1 || log.Runs[0].Tool.Driver.Name != "kumonosu" || log.Runs[0].Tool.Driver.Version != "v0.13.0" {
 		t.Fatalf("unexpected run: %+v", log.Runs)
 	}
 	if len(log.Runs[0].Tool.Driver.Rules) != 2 {

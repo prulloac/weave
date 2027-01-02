@@ -15,7 +15,7 @@ func batchExtension(t *testing.T, response string) Extension {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell-script extensions are POSIX only")
 	}
-	path := filepath.Join(t.TempDir(), "weave-batch")
+	path := filepath.Join(t.TempDir(), "kumonosu-batch")
 	body := "#!/bin/sh\ncat >/dev/null\nprintf '%s' '" + response + "'\n"
 	if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
@@ -24,7 +24,7 @@ func batchExtension(t *testing.T, response string) Extension {
 }
 
 func TestEnrichBatchValidatesItems(t *testing.T) {
-	extension := batchExtension(t, `{"v":"weave.cli/v1","type":"batch_response","results":[{"v":"weave.cli/v1","inferred_keywords":["one"]},{"ok":false,"error":{"code":"EXTENSION_FAILED","message":"second failed"}},{"v":"weave.cli/v1","inferred_keywords":["three"]}]}`)
+	extension := batchExtension(t, `{"v":"kumonosu.cli/v1","type":"batch_response","results":[{"v":"kumonosu.cli/v1","inferred_keywords":["one"]},{"ok":false,"error":{"code":"EXTENSION_FAILED","message":"second failed"}},{"v":"kumonosu.cli/v1","inferred_keywords":["three"]}]}`)
 	requests := []EnrichmentRequest{
 		{DocID: "a", Title: "A", Frontmatter: map[string]any{}, Body: "a"},
 		{DocID: "b", Title: "B", Frontmatter: map[string]any{}, Body: "b"},
@@ -49,7 +49,7 @@ func TestEnrichBatchValidatesItems(t *testing.T) {
 }
 
 func TestEnrichBatchCount(t *testing.T) {
-	extension := batchExtension(t, `{"v":"weave.cli/v1","type":"batch_response","results":[{"v":"weave.cli/v1","inferred_keywords":["one"]}]}`)
+	extension := batchExtension(t, `{"v":"kumonosu.cli/v1","type":"batch_response","results":[{"v":"kumonosu.cli/v1","inferred_keywords":["one"]}]}`)
 	_, _, err := (Runner{Timeout: time.Second}).EnrichBatch(context.Background(), extension, []EnrichmentRequest{
 		{DocID: "a", Title: "A", Frontmatter: map[string]any{}},
 		{DocID: "b", Title: "B", Frontmatter: map[string]any{}},
@@ -71,7 +71,7 @@ func TestEnrichBatchLimit(t *testing.T) {
 }
 
 func TestEnrichBatchMalformed(t *testing.T) {
-	extension := batchExtension(t, `{"v":"weave.cli/v1","type":"batch_response","results":[{"v":"weave.cli/v1","inferred_keywords":"not-a-list"}]}`)
+	extension := batchExtension(t, `{"v":"kumonosu.cli/v1","type":"batch_response","results":[{"v":"kumonosu.cli/v1","inferred_keywords":"not-a-list"}]}`)
 	_, _, err := (Runner{Timeout: time.Second}).EnrichBatch(context.Background(), extension, []EnrichmentRequest{
 		{DocID: "a", Title: "A", Frontmatter: map[string]any{}},
 	})

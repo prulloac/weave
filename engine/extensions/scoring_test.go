@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func TestRunnerScorerValidation(t *testing.T) {
@@ -15,14 +15,14 @@ func TestRunnerScorerValidation(t *testing.T) {
 		body  string
 		valid bool
 	}{
-		"valid":   {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"b","score":1.4}]}'`, true},
-		"missing": {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":0.4}]}'`, false},
-		"extra":   {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"b","score":0.2},{"id":"c","score":0.1}]}'`, false},
-		"dup":     {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"a","score":0.2}]}'`, false},
-		"nan":     {`printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":"NaN"},{"id":"b","score":0.2}]}'`, false},
+		"valid":   {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"b","score":1.4}]}'`, true},
+		"missing": {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":0.4}]}'`, false},
+		"extra":   {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"b","score":0.2},{"id":"c","score":0.1}]}'`, false},
+		"dup":     {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":0.4},{"id":"a","score":0.2}]}'`, false},
+		"nan":     {`printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":"NaN"},{"id":"b","score":0.2}]}'`, false},
 	}
 	for name, testCase := range cases {
-		path := filepath.Join(dir, "weave-"+name)
+		path := filepath.Join(dir, "kumonosu-"+name)
 		writeScript(t, path, "cat >/dev/null\n"+testCase.body+"\n")
 		scores, err := extensions.Runner{}.Score(context.Background(), extensions.Extension{Name: name, Path: path}, extensions.ScorerRequest{
 			Query: "q",
@@ -49,9 +49,9 @@ func TestRunnerScorerValidation(t *testing.T) {
 
 func TestRunnerScorerReceivesContext(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "weave-context")
+	path := filepath.Join(dir, "kumonosu-context")
 	writeScript(t, path, `cat >/dev/null
-printf '%s' '{"v":"weave.cli/v1","ranked_candidates":[{"id":"a","score":0.9}]}'`)
+printf '%s' '{"v":"kumonosu.cli/v1","ranked_candidates":[{"id":"a","score":0.9}]}'`)
 	snippet := "bounded snippet"
 	scores, err := extensions.Runner{}.Score(context.Background(), extensions.Extension{Name: "context", Path: path}, extensions.ScorerRequest{
 		Query: "q",

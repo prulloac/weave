@@ -3,8 +3,8 @@ package operations
 import (
 	"context"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/codecs"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/codecs"
 )
 
 func (e *Executor) codecList(ctx context.Context, request contractv1.OperationRequest) any {

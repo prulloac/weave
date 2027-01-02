@@ -1,4 +1,4 @@
-// Package typeschema loads and applies per-type frontmatter schemas from .weave/types.
+// Package typeschema loads and applies per-type frontmatter schemas from .kumonosu/types.
 package typeschema
 
 import (
@@ -14,7 +14,7 @@ import (
 
 	jsonschema "github.com/santhosh-tekuri/jsonschema/v6"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // ErrInvalid marks a schema file that cannot be loaded or compiled.
@@ -39,9 +39,9 @@ type Set struct {
 // Empty reports whether the bundle declared no type schemas.
 func (s *Set) Empty() bool { return s == nil || len(s.schemas) == 0 }
 
-// Load reads .weave/types/*.schema.json under root. A missing directory yields an empty set.
+// Load reads .kumonosu/types/*.schema.json under root. A missing directory yields an empty set.
 func Load(root string) (*Set, error) {
-	dir := filepath.Join(root, ".weave", "types")
+	dir := filepath.Join(root, ".kumonosu", "types")
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return &Set{schemas: map[string]*jsonschema.Schema{}}, nil

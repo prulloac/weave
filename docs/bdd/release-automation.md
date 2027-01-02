@@ -2,8 +2,8 @@
 
 Human-readable behavior cases for the tag-driven release workflow and its packaging helpers.
 
-**Spec reference:** [release-automation.md](https://github.com/prulloac/weave-docs/blob/main/specs/release-automation.md)
-**Go tests:** `release/release_test.go`, `cmd/weave/release_bdd_test.go`
+**Spec reference:** [release-automation.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/release-automation.md)
+**Go tests:** `release/release_test.go`, `cmd/kumonosu/release_bdd_test.go`
 
 The workflow verifies the repository, builds six static targets, packages archives, writes sorted
 checksums and creates a **draft** GitHub Release. Packaging helpers are covered directly.
@@ -15,14 +15,14 @@ checksums and creates a **draft** GitHub Release. Packaging helpers are covered 
 ### Scenario: Built binary reports the release version
 
 - **Given** a build with `-X main.version=v9.9.9`
-- **When** I run `weave version --json`
+- **When** I run `kumonosu version --json`
 - **Then** `binary_version` is `v9.9.9`
-- **And** `weave --version` prints the same version
+- **And** `kumonosu --version` prints the same version
 
 ### Scenario: Development builds report dev
 
 - **Given** a plain `go build` without ldflags
-- **When** I run `weave version`
+- **When** I run `kumonosu version`
 - **Then** the version is `dev`
 
 ---
@@ -32,21 +32,21 @@ checksums and creates a **draft** GitHub Release. Packaging helpers are covered 
 ### Scenario: Archive names follow the contract
 
 - **When** I package linux/amd64, darwin/arm64 and windows/amd64
-- **Then** names are `weave_<version>_<os>_<arch>.tar.gz`
+- **Then** names are `kumonosu_<version>_<os>_<arch>.tar.gz`
 - **And** Windows uses `.zip`
 
 ### Scenario: Archives contain the binary and docs
 
 - **Given** a built binary
 - **When** I package it
-- **Then** the archive contains `weave` (or `weave.exe`) and `README.md`
+- **Then** the archive contains `kumonosu` (or `kumonosu.exe`) and `README.md`
 - **And** `LICENSE` is included
 - **And** the binary is executable inside tar archives
 
 ### Scenario: Checksums are sorted and correct
 
 - **Given** several archives
-- **When** I write `weave_<version>_checksums.txt`
+- **When** I write `kumonosu_<version>_checksums.txt`
 - **Then** lines are sorted by filename
 - **And** each SHA-256 matches the archive bytes
 

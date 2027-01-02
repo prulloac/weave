@@ -1,11 +1,11 @@
 # BDD: Extension Subprocess IPC
 
-Human-readable behavior cases for `weave-<name>` discovery, enrichment and reranking.
+Human-readable behavior cases for `kumonosu-<name>` discovery, enrichment and reranking.
 
-**Spec reference:** [extension-ipc.md](https://github.com/prulloac/weave-docs/blob/main/specs/extension-ipc.md)
-**Go tests:** `cmd/weave/extensions_bdd_test.go`
+**Spec reference:** [extension-ipc.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/extension-ipc.md)
+**Go tests:** `cmd/kumonosu/extensions_bdd_test.go`
 
-Extensions are one-shot subprocesses speaking `weave.cli/v1` JSON over stdin/stdout. Failures
+Extensions are one-shot subprocesses speaking `kumonosu.cli/v1` JSON over stdin/stdout. Failures
 degrade to core behavior with warnings; they never abort writes or searches.
 
 ---
@@ -15,40 +15,40 @@ degrade to core behavior with warnings; they never abort writes or searches.
 ### Scenario: Extensions are listed deterministically
 
 - **Given** a bundle-local extension and a PATH extension
-- **When** I run `weave extensions list <path> --json`
+- **When** I run `kumonosu extensions list <path> --json`
 - **Then** the bundle-local extension wins on name conflicts
 - **And** entries are sorted by name and source
 
 ### Scenario: Short listing prints names only
 
 - **Given** a bundle-local extension and a PATH extension
-- **When** I run `weave extensions list <path> --short`
+- **When** I run `kumonosu extensions list <path> --short`
 - **Then** stdout contains one extension name per line
 - **And** stdout omits the source column, the path column and the `searched:` line
 - **And** the command exits `0`
 
 ### Scenario: Short does not change machine output
 
-- **When** I run `weave extensions list <path> --short --json`
-- **Then** stdout is one `weave.cli/v1` envelope
+- **When** I run `kumonosu extensions list <path> --short --json`
+- **Then** stdout is one `kumonosu.cli/v1` envelope
 - **And** the result matches the same command without `--short`
 
 ### Scenario: Short is scoped to extension listing
 
-- **When** I run `weave list <path> --short`
+- **When** I run `kumonosu list <path> --short`
 - **Then** the command exits `2`
 - **And** the error code is `INVALID_REQUEST`
 
 ### Scenario: Invalid names are rejected
 
-- **When** I run `weave ingest --with-enricher ../escape`
+- **When** I run `kumonosu ingest --with-enricher ../escape`
 - **Then** the command exits `2`
 - **And** the error code is `EXTENSION_NOT_FOUND`
 - **And** no database is written
 
 ### Scenario: Missing extension fails before writing
 
-- **Given** no `weave-missing` binary on disk
+- **Given** no `kumonosu-missing` binary on disk
 - **When** I ingest with `--with-enricher missing`
 - **Then** the command exits `2`
 - **And** no database file exists
@@ -63,7 +63,7 @@ degrade to core behavior with warnings; they never abort writes or searches.
 - **When** I ingest with `--with-enricher echo`
 - **Then** the stored keywords append inferred terms after declared ones
 - **And** duplicate keywords are removed case-insensitively
-- **And** `weave search` finds the inferred keyword
+- **And** `kumonosu search` finds the inferred keyword
 
 ### Scenario: Enrichment metadata is persisted
 
@@ -102,7 +102,7 @@ degrade to core behavior with warnings; they never abort writes or searches.
 
 ### Scenario: Timeout flag requires an extension
 
-- **When** I run `weave ingest --timeout 5s` without `--with-enricher`
+- **When** I run `kumonosu ingest --timeout 5s` without `--with-enricher`
 - **Then** the command exits `2`
 
 ---

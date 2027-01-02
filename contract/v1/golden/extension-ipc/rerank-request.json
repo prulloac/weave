@@ -1,5 +1,5 @@
 {
-	"v": "weave.cli/v1",
+	"v": "kumonosu.cli/v1",
 	"type": "rerank_request",
 	"query": "zero cgo database",
 	"candidates": [

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/graph"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/graph"
 )
 
 func TestBuildReportsValidationAndBundleFindings(t *testing.T) {

@@ -2,11 +2,11 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Run weave",
+			"name": "Run kumonosu",
 			"type": "go",
 			"request": "launch",
 			"mode": "auto",
-			"program": "${workspaceFolder}/cmd/weave"
+			"program": "${workspaceFolder}/cmd/kumonosu"
 		}
 	]
 }

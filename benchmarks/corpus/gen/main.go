@@ -1,4 +1,4 @@
-// Command gen writes the deterministic Weave benchmark corpora.
+// Command gen writes the deterministic Kumonosu benchmark corpora.
 package main
 
 import (
@@ -318,7 +318,7 @@ func hashDir(dir string) (string, error) {
 }
 
 func verifyCorpora(out string, names []string, seed int64) error {
-	root, err := os.MkdirTemp("", "weave-corpus-*")
+	root, err := os.MkdirTemp("", "kumonosu-corpus-*")
 	if err != nil {
 		return err
 	}

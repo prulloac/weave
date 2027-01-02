@@ -7,7 +7,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/prulloac/weave/release"
+	"github.com/prulloac/kumonosu/release"
 )
 
 func main() {

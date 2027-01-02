@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prulloac/weave/benchmarks"
-	"github.com/prulloac/weave/benchmarks/benchutil"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/okf"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	"github.com/prulloac/kumonosu/benchmarks"
+	"github.com/prulloac/kumonosu/benchmarks/benchutil"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/okf"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 	_ "modernc.org/sqlite"
 )
 
@@ -43,7 +43,7 @@ func runParse(value *report, corpus corpusContext, registry map[string]benchutil
 	if err != nil {
 		return err
 	}
-	id := "WEAVE-B-OKF-PARSE-" + strings.ToUpper(corpus.Name)
+	id := "KUMONOSU-B-OKF-PARSE-" + strings.ToUpper(corpus.Name)
 	switch corpus.Name {
 	case "1k":
 		id = benchmarks.OKFParse1K
@@ -55,7 +55,7 @@ func runParse(value *report, corpus corpusContext, registry map[string]benchutil
 		return nil
 	}
 	value.add(registry, benchmarks.OKFParse10KCold, cold, "s")
-	cacheDir, err := os.MkdirTemp("", "weave-bench-cache-*")
+	cacheDir, err := os.MkdirTemp("", "kumonosu-bench-cache-*")
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func runIngestSync(
 		return nil
 	}
 	ctx := context.Background()
-	root, err := os.MkdirTemp("", "weave-bench-*")
+	root, err := os.MkdirTemp("", "kumonosu-bench-*")
 	if err != nil {
 		return err
 	}
@@ -203,7 +203,7 @@ func runCLI(
 	registry map[string]benchutil.RegistryEntry,
 	queries benchutil.QuerySet,
 	samples int,
-	weaveBinary string,
+	kumonosuBinary string,
 ) error {
 	if corpus.Name != "10k" {
 		skipIDs(value, registry,
@@ -213,9 +213,9 @@ func runCLI(
 		)
 		return nil
 	}
-	binary := weaveBinary
+	binary := kumonosuBinary
 	if binary == "" {
-		found, err := exec.LookPath("weave")
+		found, err := exec.LookPath("kumonosu")
 		if err != nil {
 			for _, id := range []string{
 				benchmarks.CLIVersionCold, benchmarks.CLISearchKeyword, benchmarks.CLISearchFuzzy,
@@ -229,7 +229,7 @@ func runCLI(
 		binary = found
 	}
 	ctx := context.Background()
-	root, err := os.MkdirTemp("", "weave-bench-cli-*")
+	root, err := os.MkdirTemp("", "kumonosu-bench-cli-*")
 	if err != nil {
 		return err
 	}
@@ -331,7 +331,7 @@ func runSpace(
 	value *report,
 	corpus corpusContext,
 	registry map[string]benchutil.RegistryEntry,
-	weaveBinary string,
+	kumonosuBinary string,
 ) error {
 	if corpus.Name != "10k" {
 		skipIDs(value, registry,
@@ -343,7 +343,7 @@ func runSpace(
 		return nil
 	}
 	ctx := context.Background()
-	root, err := os.MkdirTemp("", "weave-bench-space-*")
+	root, err := os.MkdirTemp("", "kumonosu-bench-space-*")
 	if err != nil {
 		return err
 	}
@@ -412,8 +412,8 @@ func runSpace(
 		addValue(item.id, float64(size)/1024/1024)
 	}
 
-	if weaveBinary != "" {
-		if info, err := os.Stat(weaveBinary); err == nil {
+	if kumonosuBinary != "" {
+		if info, err := os.Stat(kumonosuBinary); err == nil {
 			value.add(registry, benchmarks.SpaceBinary, []float64{
 				float64(info.Size()) / 1024 / 1024,
 			}, "MB")

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 func BenchmarkScorerRequestMarshal100(b *testing.B) {
@@ -30,7 +30,7 @@ func BenchmarkScorerRequestMarshal100(b *testing.B) {
 		})
 	}
 	request := extensions.ScorerRequest{
-		V:          "weave.cli/v1",
+		V:          "kumonosu.cli/v1",
 		Type:       "scorer_request",
 		Query:      "alpha",
 		Mode:       "hybrid",

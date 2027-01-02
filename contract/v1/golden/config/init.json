@@ -1,5 +1,5 @@
 {
 	"path": "<config>",
 	"created": true,
-	"next_command": "weave config show"
+	"next_command": "kumonosu config show"
 }

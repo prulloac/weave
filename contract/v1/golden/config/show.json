@@ -4,7 +4,7 @@
 	"entries": [
 		{
 			"key": "db",
-			"value": "/srv/weave/index.db",
+			"value": "/srv/kumonosu/index.db",
 			"source": "file",
 			"origin": "file <config>"
 		},

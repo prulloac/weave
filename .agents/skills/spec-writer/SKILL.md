@@ -12,7 +12,7 @@ Do NOT write implementation code or tests during this phase.
 
 ## Target Output
 
-`../weave-docs/specs/<feature-id>.md`
+`../kumonosu-docs/specs/<feature-id>.md`
 
 ## OKF Format
 
@@ -42,7 +42,7 @@ Go types/interfaces, JSON schemas, CLI commands, flags, envelopes and exit codes
 Algorithms, ordering, determinism and edge cases.
 
 ## 4. Data Flow
-How data moves through contract -> okf/graph -> search/nav -> operations -> cmd/weave.
+How data moves through contract -> okf/graph -> search/nav -> operations -> cmd/kumonosu.
 
 ## 5. Validation and Errors
 Required fields, invalid inputs, warnings, error codes and exit codes.
@@ -56,17 +56,17 @@ Observable, testable outcomes.
 
 ## Instructions
 
-1. **Read the docs rules:** Read `../weave-docs/STYLE.md` and `../weave-docs/specs/README.md`.
+1. **Read the docs rules:** Read `../kumonosu-docs/STYLE.md` and `../kumonosu-docs/specs/README.md`.
 2. **Analyze Requirements:** Identify the package(s), CLI surface and contract changes.
 3. **Build YAML Frontmatter:** `type: specification`, title, description, tags, generated, status.
 4. **Draft Contracts:** Use Go types and JSON examples, not Astro/TypeScript props.
 5. **Define Search Behavior:** If ranking is involved, specify weights, thresholds, top-K and
    calibration metrics.
 6. **Add OKF Links:** Cross-link related specs and architecture docs.
-7. **Register the spec:** Add a row to `../weave-docs/specs/README.md`. For a roadmap feature, add
-   the Feature Register row to `../weave-docs/ROADMAP.md` and the backlog row to
-   `../weave-docs/backlog.md`.
-8. **Save:** `../weave-docs/specs/<feature-id>.md`.
+7. **Register the spec:** Add a row to `../kumonosu-docs/specs/README.md`. For a roadmap feature, add
+   the Feature Register row to `../kumonosu-docs/ROADMAP.md` and the backlog row to
+   `../kumonosu-docs/backlog.md`.
+8. **Save:** `../kumonosu-docs/specs/<feature-id>.md`.
 
 ## Hand-off
 

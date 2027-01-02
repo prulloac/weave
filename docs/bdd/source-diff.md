@@ -1,19 +1,19 @@
 # Source Snapshot Diff
 
-Behavior scenarios for `weave source diff`. The contract is
-[Source Snapshot Diff](https://github.com/prulloac/weave-docs/blob/main/specs/source-diff.md).
+Behavior scenarios for `kumonosu source diff`. The contract is
+[Source Snapshot Diff](https://github.com/prulloac/kumonosu-docs/blob/main/specs/source-diff.md).
 
 ## Scenario: diff two commits of a registered source
 
 - Given a workspace with a `git` source added as `docs`
 - And two commits exist in the provider cache
-- When I run `weave source diff docs --workspace <dir> --from <old> --to <new> --json`
+- When I run `kumonosu source diff docs --workspace <dir> --from <old> --to <new> --json`
 - Then the command exits `0`
 - And the result lists added, removed, modified and renamed paths
 - And changes are sorted by path, then kind
 - And `from` and `to` echo the resolved commits
 
-Executable coverage: `TestSourceDiffJSON`, `weave-git` provider tests.
+Executable coverage: `TestSourceDiffJSON`, `kumonosu-git` provider tests.
 
 ## Scenario: request a patch
 
@@ -35,7 +35,7 @@ Executable coverage: `TestSourceDiffPathFilter`.
 ## Scenario: an unknown source alias fails
 
 - Given no source is registered as `missing`
-- When I run `weave source diff missing --from a --to b --json`
+- When I run `kumonosu source diff missing --from a --to b --json`
 - Then the command exits `1`
 - And the error code is `SOURCE_NOT_FOUND`
 
@@ -44,7 +44,7 @@ Executable coverage: `TestSourceDiffUnknownAlias`.
 ## Scenario: a provider without diff is refused
 
 - Given a registered source whose provider manifest does not declare `diff`
-- When I run `weave source diff <alias> --from a --to b --json`
+- When I run `kumonosu source diff <alias> --from a --to b --json`
 - Then the command exits `2`
 - And the error code is `SOURCE_UNSUPPORTED`
 - And the provider process is not started
@@ -53,7 +53,7 @@ Executable coverage: `TestSourceDiffUnsupportedProvider`.
 
 ## Scenario: missing refs are a usage error
 
-- When I run `weave source diff docs --workspace <dir> --from a --json`
+- When I run `kumonosu source diff docs --workspace <dir> --from a --json`
 - Then the command exits `2`
 - And the error code is `INVALID_REQUEST`
 
@@ -61,7 +61,7 @@ Executable coverage: `TestSourceDiffMissingRefs`.
 
 ## Scenario: patch and JSON are mutually exclusive
 
-- When I run `weave source diff docs --from a --to b --format patch --json`
+- When I run `kumonosu source diff docs --from a --to b --format patch --json`
 - Then the command exits `2`
 - And the error code is `INVALID_REQUEST`
 

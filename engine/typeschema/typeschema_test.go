@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/typeschema"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/typeschema"
 )
 
 func writeSchema(t *testing.T, root, name, content string) {
 	t.Helper()
-	dir := filepath.Join(root, ".weave", "types")
+	dir := filepath.Join(root, ".kumonosu", "types")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

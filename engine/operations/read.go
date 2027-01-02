@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/audit"
-	"github.com/prulloac/weave/engine/codecs"
-	"github.com/prulloac/weave/engine/graph"
-	"github.com/prulloac/weave/engine/nav"
-	"github.com/prulloac/weave/engine/privacy"
-	"github.com/prulloac/weave/engine/relate"
-	"github.com/prulloac/weave/engine/search"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/audit"
+	"github.com/prulloac/kumonosu/engine/codecs"
+	"github.com/prulloac/kumonosu/engine/graph"
+	"github.com/prulloac/kumonosu/engine/nav"
+	"github.com/prulloac/kumonosu/engine/privacy"
+	"github.com/prulloac/kumonosu/engine/relate"
+	"github.com/prulloac/kumonosu/engine/search"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func (e *Executor) readParse(_ context.Context, eng *engine.Engine, _ contractv1.OperationRequest) any {
@@ -113,7 +113,7 @@ func (e *Executor) readShow(ctx context.Context, eng *engine.Engine, request con
 	}
 	result.ExtensionData = e.showExtensionData(ctx, request, result.ID)
 	if result.ContentKind == "blob" {
-		result.BlobURI = "weave://blob/" + result.ID
+		result.BlobURI = "kumonosu://blob/" + result.ID
 	}
 	if dbPath, err := resolveDBPath(request.DB); err == nil {
 		if root, err := expandedAbsoluteRoot(request.Path); err == nil {

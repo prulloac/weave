@@ -1,10 +1,10 @@
 {
-	"v": "weave.source/v1",
+	"v": "kumonosu.source/v1",
 	"type": "source_request",
 	"source_id": "git-7f3a",
-	"uri": "https://example.com/team/weave.git",
+	"uri": "https://example.com/team/kumonosu.git",
 	"ref": "main",
-	"cache_dir": "/home/user/.cache/weave",
+	"cache_dir": "/home/user/.cache/kumonosu",
 	"options": {
 		"provider_options": {
 			"worktree": true,

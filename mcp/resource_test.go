@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 func TestMCPResourceDiscovery(t *testing.T) {
@@ -31,7 +31,7 @@ func TestMCPResourceDiscovery(t *testing.T) {
 		uris = append(uris, resource["uri"].(string))
 	}
 	for _, want := range []string{
-		"weave://bundle/index", "weave://bundle/stats", "weave://workspace/sources", "weave://contract",
+		"kumonosu://bundle/index", "kumonosu://bundle/stats", "kumonosu://workspace/sources", "kumonosu://contract",
 	} {
 		if !slices.Contains(uris, want) {
 			t.Fatalf("missing resource %s: %v", want, uris)
@@ -45,10 +45,10 @@ func TestMCPResourceDiscovery(t *testing.T) {
 		templateURIs = append(templateURIs, template["uriTemplate"].(string))
 	}
 	for _, want := range []string{
-		"weave://concept/{id}",
-		"weave://blob/{id}",
-		"weave://graph/neighborhood/{id}",
-		"weave://source/{source}/blob/{id}",
+		"kumonosu://concept/{id}",
+		"kumonosu://blob/{id}",
+		"kumonosu://graph/neighborhood/{id}",
+		"kumonosu://source/{source}/blob/{id}",
 	} {
 		if !slices.Contains(templateURIs, want) {
 			t.Fatalf("missing template %s: %v", want, templateURIs)
@@ -60,10 +60,10 @@ func TestMCPResourceReads(t *testing.T) {
 	transport := stdioServer(t, "")
 	responses := stdioResponses(t, transport,
 		initializeRequest(""),
-		readResourceLine(2, "weave://bundle/index"),
-		readResourceLine(3, "weave://bundle/stats"),
-		readResourceLine(4, "weave://concept/concepts/okf-bundle"),
-		readResourceLine(5, "weave://graph/neighborhood/concepts/okf-bundle"),
+		readResourceLine(2, "kumonosu://bundle/index"),
+		readResourceLine(3, "kumonosu://bundle/stats"),
+		readResourceLine(4, "kumonosu://concept/concepts/okf-bundle"),
+		readResourceLine(5, "kumonosu://graph/neighborhood/concepts/okf-bundle"),
 	)
 	if len(responses) != 5 {
 		t.Fatalf("expected 5 responses, got %d", len(responses))
@@ -102,9 +102,9 @@ func TestMCPResourceReads(t *testing.T) {
 func TestMCPResourceErrors(t *testing.T) {
 	transport := stdioServer(t, "")
 	responses := stdioResponses(t, transport,
-		readResourceLine(1, "weave://bundle/index"),
+		readResourceLine(1, "kumonosu://bundle/index"),
 		initializeRequest(""),
-		readResourceLine(2, "weave://bundle/missing"),
+		readResourceLine(2, "kumonosu://bundle/missing"),
 	)
 	if len(responses) != 3 {
 		t.Fatalf("expected 3 responses, got %d", len(responses))

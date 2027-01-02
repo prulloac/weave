@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/prulloac/weave/engine/extensions"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func extensionDataSource(t *testing.T, content string) (string, string, int64) {
@@ -27,7 +27,7 @@ func extensionDataSource(t *testing.T, content string) (string, string, int64) {
 
 func countExtensionBlobs(t *testing.T, dbPath string) int {
 	t.Helper()
-	root := filepath.Join(filepath.Dir(dbPath), "weave-extension-data")
+	root := filepath.Join(filepath.Dir(dbPath), "kumonosu-extension-data")
 	count := 0
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {

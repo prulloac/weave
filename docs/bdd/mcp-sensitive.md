@@ -2,7 +2,7 @@
 
 Human-readable behavior cases for the server-wide sensitive policy.
 
-**Spec reference:** [mcp-sensitive.md](https://github.com/prulloac/weave-docs/blob/main/specs/mcp-sensitive.md)
+**Spec reference:** [mcp-sensitive.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/mcp-sensitive.md)
 **Go tests:** `mcp/sensitive_test.go`
 
 Encrypted bodies are redacted by default. `--allow-sensitive` is the only way to decrypt through
@@ -15,23 +15,23 @@ tools and concept resources; tokenized and hashed content stays irreversible.
 ### Scenario: Encrypted show is redacted
 
 - **Given** an indexed encrypted document
-- **When** I call `weave_show` without sensitive access
+- **When** I call `kumonosu_show` without sensitive access
 - **Then** the body is empty
 - **And** `privacy.redacted` is `true`
 
 ### Scenario: Concept resources are redacted
 
-- **When** I read `weave://concept/<encrypted>`
+- **When** I read `kumonosu://concept/<encrypted>`
 - **Then** the payload body is empty
 
 ### Scenario: Metadata stays visible
 
-- **When** I call `weave_list`
+- **When** I call `kumonosu_list`
 - **Then** encrypted documents appear with title, keywords and path
 
 ### Scenario: Encrypted documents never appear in search
 
-- **When** I call `weave_search` in either policy state
+- **When** I call `kumonosu_search` in either policy state
 - **Then** encrypted documents are absent
 
 ---
@@ -41,19 +41,19 @@ tools and concept resources; tokenized and hashed content stays irreversible.
 ### Scenario: Allow-sensitive decrypts show
 
 - **Given** a server started with `--allow-sensitive`
-- **When** I call `weave_show` for an encrypted document
+- **When** I call `kumonosu_show` for an encrypted document
 - **Then** the body is plaintext
 - **And** `privacy.decrypted` is `true`
 
 ### Scenario: Allow-sensitive decrypts concept resources
 
-- **When** I read `weave://concept/<encrypted>` from an allow-sensitive server
+- **When** I read `kumonosu://concept/<encrypted>` from an allow-sensitive server
 - **Then** the payload body is plaintext
 
 ### Scenario: Encrypted source resources follow the same policy
 
 - **Given** a source-scoped encrypted document
-- **When** I read `weave://source/<alias>/concept/<encrypted>`
+- **When** I read `kumonosu://source/<alias>/concept/<encrypted>`
 - **Then** it is redacted by default
 - **And** an allow-sensitive server decrypts it
 
@@ -73,7 +73,7 @@ Executable coverage: `TestMCPSourceResourceSensitivePolicy`.
 ### Scenario: Missing key is a structured error
 
 - **Given** an allow-sensitive server and no key in the environment
-- **When** I call `weave_show`
+- **When** I call `kumonosu_show`
 - **Then** the error code is `PRIVACY_KEY_UNAVAILABLE`
 - **And** no body is returned
 
@@ -98,11 +98,11 @@ Executable coverage: `TestMCPTamperedCiphertextFailsClosed`.
 
 ### Scenario: Verify keys reports missing keys
 
-- **When** I call `weave_audit` with `verify_keys: true`
+- **When** I call `kumonosu_audit` with `verify_keys: true`
 - **Then** the report contains a `KEY_UNAVAILABLE` finding
 - **And** no key material is returned
 
 ### Scenario: Verify keys is opt-in
 
-- **When** I call `weave_audit` without `verify_keys`
+- **When** I call `kumonosu_audit` without `verify_keys`
 - **Then** no key findings are reported

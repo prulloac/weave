@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 func sensitiveFixture(t *testing.T) (string, string) {
@@ -50,8 +50,8 @@ func sensitiveFixture(t *testing.T) (string, string) {
 
 func sensitiveKeys(t *testing.T) {
 	t.Helper()
-	t.Setenv("WEAVE_KEY_OPS_PROD_KEY", strings.Repeat("ab", 32))
-	t.Setenv("WEAVE_KEY_TENANT_SALT", strings.Repeat("cd", 32))
+	t.Setenv("KUMONOSU_KEY_OPS_PROD_KEY", strings.Repeat("ab", 32))
+	t.Setenv("KUMONOSU_KEY_TENANT_SALT", strings.Repeat("cd", 32))
 }
 
 func sensitiveServer(t *testing.T, root, db string, allow bool) *mcp.Server {
@@ -69,7 +69,7 @@ func sensitiveServer(t *testing.T, root, db string, allow bool) *mcp.Server {
 
 func sensitiveShow(t *testing.T, server *mcp.Server, id string) *contractv1.ShowResult {
 	t.Helper()
-	value, err := server.Call(context.Background(), "weave_show", map[string]any{"id": id})
+	value, err := server.Call(context.Background(), "kumonosu_show", map[string]any{"id": id})
 	if err != nil {
 		t.Fatalf("show %s: %v", id, err)
 	}
@@ -93,7 +93,7 @@ func TestMCPRedactedDefault(t *testing.T) {
 		t.Fatalf("unexpected privacy state: %+v", view.Privacy)
 	}
 
-	content, err := server.ReadResource(context.Background(), "weave://concept/secret")
+	content, err := server.ReadResource(context.Background(), "kumonosu://concept/secret")
 	if err != nil {
 		t.Fatalf("resource: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestMCPRedactedDefault(t *testing.T) {
 		t.Fatalf("redacted resource leaked plaintext: %s", content.Text)
 	}
 
-	value, err := server.Call(context.Background(), "weave_list", map[string]any{})
+	value, err := server.Call(context.Background(), "kumonosu_list", map[string]any{})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestMCPAllowSensitiveDecryptsToolsAndResources(t *testing.T) {
 		t.Fatalf("expected decrypted state: %+v", view.Privacy)
 	}
 
-	content, err := server.ReadResource(context.Background(), "weave://concept/secret")
+	content, err := server.ReadResource(context.Background(), "kumonosu://concept/secret")
 	if err != nil {
 		t.Fatalf("resource: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestMCPAllowSensitiveKeepsSearchExclusion(t *testing.T) {
 	root, db := sensitiveFixture(t)
 	for _, allow := range []bool{false, true} {
 		server := sensitiveServer(t, root, db, allow)
-		value, err := server.Call(context.Background(), "weave_search", map[string]any{
+		value, err := server.Call(context.Background(), "kumonosu_search", map[string]any{
 			"query": "secret", "mode": "keyword",
 		})
 		if err != nil {
@@ -184,11 +184,11 @@ func TestMCPRequiresDatabaseForTokenizedBodies(t *testing.T) {
 
 func TestMCPMissingKeyFailsClosed(t *testing.T) {
 	root, db := sensitiveFixture(t)
-	t.Setenv("WEAVE_KEY_TENANT_SALT", strings.Repeat("cd", 32))
-	os.Unsetenv("WEAVE_KEY_OPS_PROD_KEY")
+	t.Setenv("KUMONOSU_KEY_TENANT_SALT", strings.Repeat("cd", 32))
+	os.Unsetenv("KUMONOSU_KEY_OPS_PROD_KEY")
 	server := sensitiveServer(t, root, db, true)
 
-	_, err := server.Call(context.Background(), "weave_show", map[string]any{"id": "secret"})
+	_, err := server.Call(context.Background(), "kumonosu_show", map[string]any{"id": "secret"})
 	if err == nil {
 		t.Fatal("expected missing key error")
 	}
@@ -200,18 +200,18 @@ func TestMCPMissingKeyFailsClosed(t *testing.T) {
 		t.Fatalf("error leaked content: %v", err)
 	}
 
-	if _, err := server.ReadResource(context.Background(), "weave://concept/secret"); err == nil {
+	if _, err := server.ReadResource(context.Background(), "kumonosu://concept/secret"); err == nil {
 		t.Fatal("expected resource error for missing key")
 	}
 }
 
 func TestMCPAuditVerifyKeys(t *testing.T) {
 	root, db := sensitiveFixture(t)
-	t.Setenv("WEAVE_KEY_TENANT_SALT", strings.Repeat("cd", 32))
-	os.Unsetenv("WEAVE_KEY_OPS_PROD_KEY")
+	t.Setenv("KUMONOSU_KEY_TENANT_SALT", strings.Repeat("cd", 32))
+	os.Unsetenv("KUMONOSU_KEY_OPS_PROD_KEY")
 	server := sensitiveServer(t, root, db, false)
 
-	value, err := server.Call(context.Background(), "weave_audit", map[string]any{"fail_on": "none"})
+	value, err := server.Call(context.Background(), "kumonosu_audit", map[string]any{"fail_on": "none"})
 	if err != nil {
 		t.Fatalf("audit: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestMCPAuditVerifyKeys(t *testing.T) {
 		}
 	}
 
-	value, err = server.Call(context.Background(), "weave_audit", map[string]any{
+	value, err = server.Call(context.Background(), "kumonosu_audit", map[string]any{
 		"fail_on": "none", "verify_keys": true,
 	})
 	if err != nil {
@@ -252,7 +252,7 @@ func TestMCPTamperedCiphertextFailsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := sensitiveServer(t, root, db, true)
-	_, err = server.Call(context.Background(), "weave_show", map[string]any{"id": "secret"})
+	_, err = server.Call(context.Background(), "kumonosu_show", map[string]any{"id": "secret"})
 	if err == nil {
 		t.Fatal("expected decrypt failure")
 	}
@@ -263,7 +263,7 @@ func TestMCPTamperedCiphertextFailsClosed(t *testing.T) {
 	if strings.Contains(err.Error(), "zanzibar") {
 		t.Fatalf("error leaked content: %v", err)
 	}
-	if _, err := server.ReadResource(context.Background(), "weave://concept/secret"); err == nil {
+	if _, err := server.ReadResource(context.Background(), "kumonosu://concept/secret"); err == nil {
 		t.Fatal("expected concept resource decrypt failure")
 	}
 }
@@ -281,7 +281,7 @@ func TestMCPSourceResourceSensitivePolicy(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		content, err := server.ReadResource(context.Background(), "weave://source/docs/concept/secret")
+		content, err := server.ReadResource(context.Background(), "kumonosu://source/docs/concept/secret")
 		if err != nil {
 			t.Fatalf("source resource (allow=%t): %v", allow, err)
 		}

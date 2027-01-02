@@ -244,7 +244,7 @@ func sanitizeAlias(path string) string {
 		}
 	}
 	alias := strings.Trim(builder.String(), "-")
-	if alias == "" || alias == "contract" || alias == "weave" || alias == "workspace" {
+	if alias == "" || alias == "contract" || alias == "kumonosu" || alias == "workspace" {
 		return "bundle"
 	}
 	return alias

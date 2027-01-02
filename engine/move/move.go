@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 var (
@@ -277,7 +277,7 @@ func markdownFiles(root string) ([]string, error) {
 			return err
 		}
 		if entry.IsDir() {
-			if file != root && (entry.Name() == ".weave" || entry.Name() == ".git") {
+			if file != root && (entry.Name() == ".kumonosu" || entry.Name() == ".git") {
 				return filepath.SkipDir
 			}
 			return nil

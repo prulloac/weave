@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	sqlitestore "github.com/prulloac/weave/storage/sqlite"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	sqlitestore "github.com/prulloac/kumonosu/storage/sqlite"
 )
 
 const extensionDataProgram = `package main
@@ -36,20 +36,20 @@ func main() {
 	if err := os.WriteFile(filepath.Join(files, "sample.bin"), []byte("asset-bytes"), 0o644); err != nil {
 		os.Exit(1)
 	}
-	manifest := ` + "`" + `{"v":"weave.extension-data/v1","items":[{"key":"assets/sample.bin","path":"files/sample.bin","media_type":"application/octet-stream","metadata":{"source":"test"}}]}` + "`" + `
+	manifest := ` + "`" + `{"v":"kumonosu.extension-data/v1","items":[{"key":"assets/sample.bin","path":"files/sample.bin","media_type":"application/octet-stream","metadata":{"source":"test"}}]}` + "`" + `
 	if err := os.WriteFile(filepath.Join(value.Workspace, "manifest.json"), []byte(manifest), 0o644); err != nil {
 		os.Exit(1)
 	}
-	os.Stdout.WriteString(` + "`" + `{"v":"weave.cli/v1","inferred_keywords":["asset"]}` + "`" + `)
+	os.Stdout.WriteString(` + "`" + `{"v":"kumonosu.cli/v1","inferred_keywords":["asset"]}` + "`" + `)
 }
 `
 
 func TestExtensionDataIngest(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "bundle")
-	if err := os.CopyFS(root, os.DirFS(filepath.Join("..", "..", "cmd/weave/testdata/audit/clean"))); err != nil {
+	if err := os.CopyFS(root, os.DirFS(filepath.Join("..", "..", "cmd/kumonosu/testdata/audit/clean"))); err != nil {
 		t.Fatal(err)
 	}
-	extensionDir := filepath.Join(root, ".weave", "bin")
+	extensionDir := filepath.Join(root, ".kumonosu", "bin")
 	if err := os.MkdirAll(extensionDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestExtensionDataIngest(t *testing.T) {
 	if err := os.WriteFile(program, []byte(extensionDataProgram), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(extensionDir, "weave-data")
+	binary := filepath.Join(extensionDir, "kumonosu-data")
 	command := exec.Command("go", "build", "-o", binary, program)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("build fixture extension: %v\n%s", err, output)

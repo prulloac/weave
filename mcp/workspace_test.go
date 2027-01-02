@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 func workspaceServer(t *testing.T) *mcp.Server {
@@ -60,23 +60,23 @@ func TestWorkspaceSourcesTool(t *testing.T) {
 	server := workspaceServer(t)
 
 	for _, tool := range server.Tools() {
-		if tool.Name == "weave_sources" {
-			t.Fatal("workspace server must not advertise legacy weave_sources")
+		if tool.Name == "kumonosu_sources" {
+			t.Fatal("workspace server must not advertise legacy kumonosu_sources")
 		}
-		if tool.Name == "weave_store" {
-			t.Fatal("workspace server must not advertise weave_store")
+		if tool.Name == "kumonosu_store" {
+			t.Fatal("workspace server must not advertise kumonosu_store")
 		}
 	}
-	if _, err := server.Call(context.Background(), "weave_store", map[string]any{
+	if _, err := server.Call(context.Background(), "kumonosu_store", map[string]any{
 		"type": "note", "keywords": []any{"alpha"}, "content": "Body",
 	}); err == nil {
-		t.Fatal("workspace server must reject weave_store")
+		t.Fatal("workspace server must reject kumonosu_store")
 	} else if failure, ok := err.(*mcp.Error); !ok || failure.Code != contractv1.ErrInvalidRequest ||
-		failure.Message != "unknown tool: weave_store" {
-		t.Fatalf("unexpected workspace weave_store error: %v", err)
+		failure.Message != "unknown tool: kumonosu_store" {
+		t.Fatalf("unexpected workspace kumonosu_store error: %v", err)
 	}
 
-	value, err := server.Call(context.Background(), "weave_sources", map[string]any{})
+	value, err := server.Call(context.Background(), "kumonosu_sources", map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,12 +125,12 @@ func TestWorkspaceSourcesResource(t *testing.T) {
 	for _, resource := range server.Resources() {
 		uris[resource.URI] = true
 	}
-	if !uris["weave://workspace/sources"] || !uris["weave://workspace/concepts"] ||
-		!uris["weave://workspace/stats"] {
+	if !uris["kumonosu://workspace/sources"] || !uris["kumonosu://workspace/concepts"] ||
+		!uris["kumonosu://workspace/stats"] {
 		t.Fatalf("workspace resources missing: %+v", uris)
 	}
 
-	content, err := server.ReadResource(context.Background(), "weave://workspace/sources")
+	content, err := server.ReadResource(context.Background(), "kumonosu://workspace/sources")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestWorkspaceSourcesResource(t *testing.T) {
 
 func TestWorkspaceConceptsResource(t *testing.T) {
 	server := workspaceServer(t)
-	content, err := server.ReadResource(context.Background(), "weave://workspace/concepts")
+	content, err := server.ReadResource(context.Background(), "kumonosu://workspace/concepts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestWorkspaceConceptsResource(t *testing.T) {
 
 func TestWorkspaceStatsResource(t *testing.T) {
 	server := workspaceServer(t)
-	content, err := server.ReadResource(context.Background(), "weave://workspace/stats")
+	content, err := server.ReadResource(context.Background(), "kumonosu://workspace/stats")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestWorkspaceStatsResource(t *testing.T) {
 
 func TestWorkspaceRejectsBundleResources(t *testing.T) {
 	server := workspaceServer(t)
-	_, err := server.ReadResource(context.Background(), "weave://bundle/index")
+	_, err := server.ReadResource(context.Background(), "kumonosu://bundle/index")
 	if err == nil {
 		t.Fatal("expected workspace bundle resource to fail")
 	}
@@ -201,7 +201,7 @@ func TestWorkspaceSetSources(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	value, err := server.Call(context.Background(), "weave_sources", map[string]any{})
+	value, err := server.Call(context.Background(), "kumonosu_sources", map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestWorkspaceSetSources(t *testing.T) {
 		t.Fatalf("items after SetSources = %+v", items)
 	}
 
-	if _, err := server.Call(context.Background(), "weave_show", map[string]any{
+	if _, err := server.Call(context.Background(), "kumonosu_show", map[string]any{
 		"id": "docs:missing", "source": "docs",
 	}); err == nil {
 		t.Fatal("expected removed source to be unknown")
@@ -236,7 +236,7 @@ func TestEmptyBundleIndexIsArray(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := server.ReadResource(context.Background(), "weave://bundle/index")
+	content, err := server.ReadResource(context.Background(), "kumonosu://bundle/index")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,16 +255,16 @@ func TestEmptyBundleIndexIsArray(t *testing.T) {
 func TestWorkspaceIndexingSourceIsNotServed(t *testing.T) {
 	server := workspaceServer(t)
 
-	if _, err := server.Call(context.Background(), "weave_list", map[string]any{"source": "notes"}); err == nil {
+	if _, err := server.Call(context.Background(), "kumonosu_list", map[string]any{"source": "notes"}); err == nil {
 		t.Fatal("indexing source must not be accepted by a source argument")
 	} else if mcpErr, ok := err.(*mcp.Error); !ok || mcpErr.Code != contractv1.ErrInvalidRequest {
 		t.Fatalf("expected INVALID_REQUEST, got %v", err)
 	}
-	if _, err := server.ReadResource(context.Background(), "weave://source/notes/concept/one"); err == nil {
+	if _, err := server.ReadResource(context.Background(), "kumonosu://source/notes/concept/one"); err == nil {
 		t.Fatal("indexing source resource must not resolve")
 	}
 
-	value, err := server.Call(context.Background(), "weave_list", map[string]any{})
+	value, err := server.Call(context.Background(), "kumonosu_list", map[string]any{})
 	if err != nil {
 		t.Fatal(err)
 	}

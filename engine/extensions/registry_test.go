@@ -59,8 +59,8 @@ func TestSelectRole(t *testing.T) {
 	useCheckCoreVersion(t, "0.11.0")
 	root := t.TempDir()
 	installCheckExtension(t, root, "x",
-		`{"v":"weave.extension/v1","name":"x","version":"0.11.0","roles":["rerank"]}`,
-		`{"v":"weave.cli/v1","ranked_candidates":[]}`, "")
+		`{"v":"kumonosu.extension/v1","name":"x","version":"0.11.0","roles":["rerank"]}`,
+		`{"v":"kumonosu.cli/v1","ranked_candidates":[]}`, "")
 
 	extension, manifest, warnings, err := SelectRole(context.Background(), root, "x", "rerank", time.Second)
 	if err != nil {
@@ -79,15 +79,15 @@ func TestSelectRole(t *testing.T) {
 
 func TestSelectRoleRejectsUntrusted(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, ".weave", "bin"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, ".kumonosu", "bin"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(root, ".weave", "bin", "weave-x")
+	path := filepath.Join(root, ".kumonosu", "bin", "kumonosu-x")
 	if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if os.Getenv("WEAVE_TRUST_FILE") == "" {
-		t.Setenv("WEAVE_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
+	if os.Getenv("KUMONOSU_TRUST_FILE") == "" {
+		t.Setenv("KUMONOSU_TRUST_FILE", filepath.Join(t.TempDir(), "trust.yaml"))
 	}
 	if _, _, _, err := SelectRole(context.Background(), root, "x", "rerank", time.Second); !errors.Is(err, ErrUntrusted) {
 		t.Fatalf("expected ErrUntrusted, got %v", err)

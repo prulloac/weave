@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/codecs"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/codecs"
 )
 
 func (s *Store) documentHashes(ctx context.Context, root string) (map[string]string, error) {

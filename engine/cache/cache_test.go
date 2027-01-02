@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/prulloac/weave/engine/cache"
+	"github.com/prulloac/kumonosu/engine/cache"
 )
 
 type readModel struct {
@@ -17,7 +17,7 @@ type readModel struct {
 
 func baseKey() cache.Key {
 	return cache.Key{
-		DBIdentity:          "/tmp/weave/index.db",
+		DBIdentity:          "/tmp/kumonosu/index.db",
 		BundleRoot:          "/tmp/notes",
 		SourceAlias:         "notes",
 		SchemaVersion:       13,

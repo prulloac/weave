@@ -1,62 +1,62 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://weave.dev/contract/v1/extension-ipc.schema.json",
+	"$id": "https://kumonosu.dev/contract/v1/extension-ipc.schema.json",
 	"title": "ExtensionIPC",
-	"description": "weave.cli/v1 subprocess envelopes for enrichment, reranking, scoring, embedding and project analysis, and weave.source/v1 source-provider envelopes.",
+	"description": "kumonosu.cli/v1 subprocess envelopes for enrichment, reranking, scoring, embedding and project analysis, and kumonosu.source/v1 source-provider envelopes.",
 	"oneOf": [
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceResponse"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffRequest"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffRequest"
 		},
 		{
-			"$ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffResponse"
+			"$ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffResponse"
 		}
 	]
 }

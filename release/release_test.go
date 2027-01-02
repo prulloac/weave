@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prulloac/weave/release"
+	"github.com/prulloac/kumonosu/release"
 	"gopkg.in/yaml.v3"
 )
 
@@ -39,9 +39,9 @@ func TestArtifactName(t *testing.T) {
 	cases := []struct {
 		goos, goarch, want string
 	}{
-		{"linux", "amd64", "weave_1.2.3_linux_amd64.tar.gz"},
-		{"darwin", "arm64", "weave_1.2.3_darwin_arm64.tar.gz"},
-		{"windows", "amd64", "weave_1.2.3_windows_amd64.zip"},
+		{"linux", "amd64", "kumonosu_1.2.3_linux_amd64.tar.gz"},
+		{"darwin", "arm64", "kumonosu_1.2.3_darwin_arm64.tar.gz"},
+		{"windows", "amd64", "kumonosu_1.2.3_windows_amd64.zip"},
 	}
 	for _, testCase := range cases {
 		if got := release.ArtifactName("1.2.3", testCase.goos, testCase.goarch); got != testCase.want {
@@ -54,7 +54,7 @@ func packageFixture(t *testing.T) (root, out string) {
 	t.Helper()
 	root = t.TempDir()
 	out = t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("# Weave\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte("# Kumonosu\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "LICENSE"), []byte("MIT\n"), 0o644); err != nil {
@@ -68,7 +68,7 @@ func packageFixture(t *testing.T) (root, out string) {
 
 func fakeBinary(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "weave")
+	path := filepath.Join(t.TempDir(), "kumonosu")
 	if err := os.WriteFile(path, []byte("fake-binary"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestPackageTarGz(t *testing.T) {
 	if err != nil {
 		t.Fatalf("package: %v", err)
 	}
-	if filepath.Base(path) != "weave_1.2.3_linux_amd64.tar.gz" {
+	if filepath.Base(path) != "kumonosu_1.2.3_linux_amd64.tar.gz" {
 		t.Fatalf("unexpected archive: %s", path)
 	}
 
@@ -125,10 +125,10 @@ func TestPackageTarGz(t *testing.T) {
 			body string
 		}{header.Mode, string(body)}
 	}
-	if contents["weave"].body != "fake-binary" || contents["weave"].mode&0o111 == 0 {
-		t.Fatalf("unexpected weave entry: %+v", contents["weave"])
+	if contents["kumonosu"].body != "fake-binary" || contents["kumonosu"].mode&0o111 == 0 {
+		t.Fatalf("unexpected kumonosu entry: %+v", contents["kumonosu"])
 	}
-	if contents["README.md"].body != "# Weave\n" || contents["LICENSE"].body != "MIT\n" {
+	if contents["README.md"].body != "# Kumonosu\n" || contents["LICENSE"].body != "MIT\n" {
 		t.Fatalf("missing docs in archive: %+v", contents)
 	}
 	if contents["THIRD_PARTY_NOTICES.md"].body != "sqlite-vec notice\n" {
@@ -158,7 +158,7 @@ func TestPackageZip(t *testing.T) {
 	names := make(map[string]bool)
 	for _, file := range reader.File {
 		names[file.Name] = true
-		if file.Name == "weave.exe" {
+		if file.Name == "kumonosu.exe" {
 			opened, err := file.Open()
 			if err != nil {
 				t.Fatal(err)
@@ -170,7 +170,7 @@ func TestPackageZip(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"weave.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"} {
+	for _, name := range []string{"kumonosu.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"} {
 		if !names[name] {
 			t.Fatalf("missing %s in zip: %v", name, names)
 		}
@@ -236,7 +236,7 @@ func TestWriteChecksums(t *testing.T) {
 	if err != nil {
 		t.Fatalf("checksums: %v", err)
 	}
-	if filepath.Base(path) != "weave_1.2.3_checksums.txt" {
+	if filepath.Base(path) != "kumonosu_1.2.3_checksums.txt" {
 		t.Fatalf("unexpected checksum file: %s", path)
 	}
 	data, err := os.ReadFile(path)

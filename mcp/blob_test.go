@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine"
-	"github.com/prulloac/weave/engine/operations"
-	"github.com/prulloac/weave/mcp"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine"
+	"github.com/prulloac/kumonosu/engine/operations"
+	"github.com/prulloac/kumonosu/mcp"
 )
 
 const blobPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
@@ -55,7 +55,7 @@ keywords:
 	if err != nil {
 		t.Fatal(err)
 	}
-	content, err := server.ReadResource(context.Background(), "weave://blob/photo.png")
+	content, err := server.ReadResource(context.Background(), "kumonosu://blob/photo.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestMCPBlobResourceCodecFailures(t *testing.T) {
 			if _, err := raw.Exec("UPDATE documents SET " + test.update + " WHERE id = 'photo.png'"); err != nil {
 				t.Fatal(err)
 			}
-			_, err := server.ReadResource(context.Background(), "weave://blob/photo.png")
+			_, err := server.ReadResource(context.Background(), "kumonosu://blob/photo.png")
 			if err == nil {
 				t.Fatal("expected blob resource failure")
 			}

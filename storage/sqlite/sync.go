@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/assets"
-	"github.com/prulloac/weave/engine/compression"
-	"github.com/prulloac/weave/engine/extensions"
-	"github.com/prulloac/weave/engine/okf"
-	"github.com/prulloac/weave/engine/privacy"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/assets"
+	"github.com/prulloac/kumonosu/engine/compression"
+	"github.com/prulloac/kumonosu/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/okf"
+	"github.com/prulloac/kumonosu/engine/privacy"
 )
 
 func (s *Store) Sync(

@@ -1,11 +1,11 @@
 # BDD: Machine Output
 
-Human-readable behavior cases for `weave.cli/v1` envelopes, config output, watch JSONL and the
+Human-readable behavior cases for `kumonosu.cli/v1` envelopes, config output, watch JSONL and the
 additive-only schema contract.
 
-**Spec reference:** [configuration.md § 2.5](https://github.com/prulloac/weave-docs/blob/main/specs/configuration.md#25-machine-output-policy)
-**Go tests:** `cmd/weave/output_schema_bdd_test.go`, `cmd/weave/config_golden_test.go`,
-`cmd/schema-diff/main_test.go`, `cmd/weave/sync_watch_bdd_test.go`
+**Spec reference:** [configuration.md § 2.5](https://github.com/prulloac/kumonosu-docs/blob/main/specs/configuration.md#25-machine-output-policy)
+**Go tests:** `cmd/kumonosu/output_schema_bdd_test.go`, `cmd/kumonosu/config_golden_test.go`,
+`cmd/schema-diff/main_test.go`, `cmd/kumonosu/sync_watch_bdd_test.go`
 
 ---
 
@@ -14,7 +14,7 @@ additive-only schema contract.
 ### Scenario: Every operation result validates
 
 - **When** I run any command with `--json`
-- **Then** stdout is exactly one `weave.cli/v1` envelope
+- **Then** stdout is exactly one `kumonosu.cli/v1` envelope
 - **And** the envelope validates against `envelope.schema.json`
 - **And** a success result validates against its operation schema
 
@@ -37,7 +37,7 @@ Covered operations: `contract`, `version`, `parse`, `graph`, `search`, `list`, `
 
 ### Scenario: Watch emits documented JSONL
 
-- **When** I run `weave sync --watch --json --events`
+- **When** I run `kumonosu sync --watch --json --events`
 - **Then** the first line is a success envelope with a `SyncReport`
 - **And** later lines are `WatchEvent` objects
 - **And** every line validates against its schema

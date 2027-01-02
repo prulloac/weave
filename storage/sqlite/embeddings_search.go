@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
-	"github.com/prulloac/weave/engine/search"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
+	"github.com/prulloac/kumonosu/engine/search"
 )
 
 // SemanticHits returns the bundle's KNN hits for one model and vector.

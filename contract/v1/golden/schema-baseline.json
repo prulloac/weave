@@ -489,11 +489,11 @@
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"errors": {
 					"type": "array",
@@ -2173,11 +2173,11 @@
 			"properties": {
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"error": {
 					"ref": "#/$defs/OperationError"
@@ -3836,11 +3836,11 @@
 			"properties": {
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				},
 				"id": {
 					"type": "string"
@@ -3967,11 +3967,11 @@
 				},
 				"cli": {
 					"type": "string",
-					"const": "weave.cli/v1"
+					"const": "kumonosu.cli/v1"
 				},
 				"contract": {
 					"type": "string",
-					"const": "weave.contract/v1"
+					"const": "kumonosu.contract/v1"
 				}
 			}
 		},
@@ -4016,127 +4016,127 @@
 	},
 	"entries": {
 		"audit.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/AuditReport"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/AuditReport"
 		},
 		"backlinks.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/BacklinksResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/BacklinksResult"
 		},
 		"bundle.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/Bundle"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/Bundle"
 		},
 		"cli.schema.json": {
 			"refs": [
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ContractInfo",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/OperationRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/VersionInfo"
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ContractInfo",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/OperationRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/VersionInfo"
 			]
 		},
 		"concept.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/OkfConcept"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/OkfConcept"
 		},
 		"config.schema.json": {
 			"refs": [
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ConfigGet",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ConfigInit",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ConfigPath",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ConfigPaths",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ConfigShow"
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ConfigGet",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ConfigInit",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ConfigPath",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ConfigPaths",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ConfigShow"
 			]
 		},
 		"envelope.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/Envelope"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/Envelope"
 		},
 		"error.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/OperationError"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/OperationError"
 		},
 		"explain.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExplainResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExplainResult"
 		},
 		"export.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExportReport"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExportReport"
 		},
 		"extension-check.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionCheckReport"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionCheckReport"
 		},
 		"extension-data-get.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataItem"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataItem"
 		},
 		"extension-data-list.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataListResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionDataListResult"
 		},
 		"extension-ipc.schema.json": {
 			"refs": [
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceResponse",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerRequest",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerResponse"
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionBatchResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEmbeddingResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionEnrichmentResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionProjectAnalysisResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionRerankResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionScorerResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceDiffResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionSourceResponse",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerRequest",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionTokenizerResponse"
 			]
 		},
 		"extensions.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ExtensionList"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ExtensionList"
 		},
 		"graph.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/Graph"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/Graph"
 		},
 		"ingest.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/IngestReport"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/IngestReport"
 		},
 		"list-results.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ListResults"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ListResults"
 		},
 		"multi.schema.json": {
 			"refs": [
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/IngestReport",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/SourceBundles",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/SourceGraphs",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/SyncReport"
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/IngestReport",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SourceBundles",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SourceGraphs",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SyncReport"
 			]
 		},
 		"navigation.schema.json": {
 			"refs": [
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/BacklinksResult",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ListResult",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/PathResult",
-				"https://weave.dev/contract/v1/defs.schema.json#/$defs/ShowResult"
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/BacklinksResult",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ListResult",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/PathResult",
+				"https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ShowResult"
 			]
 		},
 		"path.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/PathResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/PathResult"
 		},
 		"relate.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/RelateResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/RelateResult"
 		},
 		"search.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/SearchResponse"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SearchResponse"
 		},
 		"show.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/ShowResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/ShowResult"
 		},
 		"source-diff.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/SourceDiffResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SourceDiffResult"
 		},
 		"store.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/StoreResult"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/StoreResult"
 		},
 		"sync.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/SyncReport"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/SyncReport"
 		},
 		"watch-event.schema.json": {
-			"ref": "https://weave.dev/contract/v1/defs.schema.json#/$defs/WatchEvent"
+			"ref": "https://kumonosu.dev/contract/v1/defs.schema.json#/$defs/WatchEvent"
 		}
 	}
 }

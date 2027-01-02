@@ -2,11 +2,11 @@
 
 Human-readable behavior cases for provider selection and the crypto subprocess contract.
 
-**Spec reference:** [external-crypto-providers.md](https://github.com/prulloac/weave-docs/blob/main/specs/external-crypto-providers.md)
-**Go tests:** `cmd/weave/crypto_provider_bdd_test.go`
+**Spec reference:** [external-crypto-providers.md](https://github.com/prulloac/kumonosu-docs/blob/main/specs/external-crypto-providers.md)
+**Go tests:** `cmd/kumonosu/crypto_provider_bdd_test.go`
 
-The built-in `local` provider stays the default. `.weave/crypto.yaml` or `--provider` selects a
-`weave-crypto-<name>` extension for encrypt, decrypt, tokenize and hash.
+The built-in `local` provider stays the default. `.kumonosu/crypto.yaml` or `--provider` selects a
+`kumonosu-crypto-<name>` extension for encrypt, decrypt, tokenize and hash.
 
 ---
 
@@ -14,7 +14,7 @@ The built-in `local` provider stays the default. `.weave/crypto.yaml` or `--prov
 
 ### Scenario: Config selects an external provider
 
-- **Given** `.weave/crypto.yaml` with `default_provider: mock`
+- **Given** `.kumonosu/crypto.yaml` with `default_provider: mock`
 - **When** I ingest an encrypted document
 - **Then** the stored body starts with `mock:v1:`
 - **And** contains no plaintext
@@ -64,7 +64,7 @@ Executable coverage: `TestExternalCryptoUnsupportedAlgorithmFails`.
 
 ### Scenario: Decrypt through the provider
 
-- **When** I run `weave show --decrypt`
+- **When** I run `kumonosu show --decrypt`
 - **Then** the provider receives a decrypt request
 - **And** the plaintext is returned
 
@@ -86,13 +86,13 @@ Executable coverage: `TestExternalCryptoUnsupportedAlgorithmFails`.
 ### Scenario: Verify keys uses capabilities
 
 - **Given** a provider advertising the key
-- **When** I run `weave audit --verify-keys`
+- **When** I run `kumonosu audit --verify-keys`
 - **Then** there is no `KEY_UNAVAILABLE` finding
 
 ### Scenario: Missing provider keys warn
 
 - **Given** a provider whose capabilities omit the key
-- **When** I run `weave audit --verify-keys`
+- **When** I run `kumonosu audit --verify-keys`
 - **Then** the report contains `KEY_UNAVAILABLE`
 
 ---

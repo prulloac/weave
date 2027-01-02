@@ -3,7 +3,7 @@ package search
 import (
 	"sort"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // Hybrid ranking weights from ADR 0024 and specs/hybrid-search-keyword.md.

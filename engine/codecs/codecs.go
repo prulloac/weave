@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/prulloac/weave/engine/compression"
-	"github.com/prulloac/weave/engine/extensions"
+	"github.com/prulloac/kumonosu/engine/compression"
+	"github.com/prulloac/kumonosu/engine/extensions"
 )
 
 const (
@@ -134,7 +134,7 @@ type candidate struct {
 func (r *Registry) candidates() []candidate {
 	result := make([]candidate, 0)
 	seen := map[string]bool{}
-	bundleDir := filepath.Join(r.BundleRoot, ".weave", "bin")
+	bundleDir := filepath.Join(r.BundleRoot, ".kumonosu", "bin")
 	if entries, err := os.ReadDir(bundleDir); err == nil {
 		for _, entry := range entries {
 			name, ok := codecName(entry.Name())
@@ -176,10 +176,10 @@ func (r *Registry) candidates() []candidate {
 }
 
 func codecName(file string) (string, bool) {
-	if !strings.HasPrefix(file, "weave-codec-") {
+	if !strings.HasPrefix(file, "kumonosu-codec-") {
 		return "", false
 	}
-	name := strings.TrimPrefix(file, "weave-codec-")
+	name := strings.TrimPrefix(file, "kumonosu-codec-")
 	if !namePattern.MatchString(name) {
 		return "", false
 	}
@@ -243,7 +243,7 @@ func (r *Registry) describe(ctx context.Context, path string) (manifest, error) 
 	if err := json.Unmarshal(output, &m); err != nil {
 		return manifest{}, newError("CODEC_PROTOCOL", "invalid codec manifest")
 	}
-	if m.V != "weave.extension/v1" || m.Name == "" || m.Kind != "codec" {
+	if m.V != "kumonosu.extension/v1" || m.Name == "" || m.Kind != "codec" {
 		return manifest{}, newError("CODEC_PROTOCOL", "invalid codec manifest")
 	}
 	return m, nil

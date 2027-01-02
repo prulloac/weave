@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/prulloac/weave/engine/assets"
+	"github.com/prulloac/kumonosu/engine/assets"
 )
 
 func snapshotBundle(ctx context.Context, root string, assetTypes []string) (map[string]string, error) {
@@ -63,7 +63,7 @@ func isMarkdownFile(name string) bool {
 
 func ignoredDir(name string) bool {
 	switch name {
-	case ".git", "node_modules", ".weave":
+	case ".git", "node_modules", ".kumonosu":
 		return true
 	default:
 		return strings.HasPrefix(name, ".") && name != "."

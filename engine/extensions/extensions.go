@@ -1,4 +1,4 @@
-// Package extensions discovers and invokes weave-<name> subprocesses.
+// Package extensions discovers and invokes kumonosu-<name> subprocesses.
 package extensions
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 // ProtocolVersion is the extension protocol version.
-const ProtocolVersion = "weave.cli/v1"
+const ProtocolVersion = "kumonosu.cli/v1"
 
 // DefaultTimeout bounds one extension invocation.
 const DefaultTimeout = 5 * time.Second
@@ -53,11 +53,11 @@ func ValidName(name string) bool {
 	return namePattern.MatchString(name)
 }
 
-// Discover lists executable weave-<name> binaries in root/.weave/bin and PATH.
+// Discover lists executable kumonosu-<name> binaries in root/.kumonosu/bin and PATH.
 func Discover(root string) []Extension {
 	found := make(map[string]Extension)
 	if strings.TrimSpace(root) != "" {
-		discoverDir(filepath.Join(root, ".weave", "bin"), "bundle", found)
+		discoverDir(filepath.Join(root, ".kumonosu", "bin"), "bundle", found)
 	}
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
 		if dir == "" {
@@ -84,7 +84,7 @@ func Resolve(root, name string) (Extension, error) {
 		return Extension{}, fmt.Errorf("%w: invalid name %q", ErrNotFound, name)
 	}
 	if strings.TrimSpace(root) != "" {
-		path := filepath.Join(root, ".weave", "bin", "weave-"+name)
+		path := filepath.Join(root, ".kumonosu", "bin", "kumonosu-"+name)
 		if resolved, ok := resolveExecutable(path); ok {
 			return Extension{Name: name, Path: resolved, Source: "bundle"}, nil
 		}
@@ -93,7 +93,7 @@ func Resolve(root, name string) (Extension, error) {
 		if dir == "" {
 			continue
 		}
-		path := filepath.Join(dir, "weave-"+name)
+		path := filepath.Join(dir, "kumonosu-"+name)
 		if resolved, ok := resolveExecutable(path); ok {
 			return Extension{Name: name, Path: resolved, Source: "path"}, nil
 		}
@@ -108,10 +108,10 @@ func discoverDir(dir, source string, found map[string]Extension) {
 	}
 	for _, entry := range entries {
 		name := trimExecutableName(entry.Name())
-		if !strings.HasPrefix(name, "weave-") {
+		if !strings.HasPrefix(name, "kumonosu-") {
 			continue
 		}
-		short := strings.TrimPrefix(name, "weave-")
+		short := strings.TrimPrefix(name, "kumonosu-")
 		if !ValidName(short) {
 			continue
 		}

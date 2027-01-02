@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	contractv1 "github.com/prulloac/weave/contract/v1"
+	contractv1 "github.com/prulloac/kumonosu/contract/v1"
 )
 
 // Directive codes reported by the parser and audit.
@@ -57,8 +57,8 @@ type Result struct {
 }
 
 var (
-	openPattern  = regexp.MustCompile(`<!--\s*weave:(encrypt|tokenize|hash)([^>]*)-->`)
-	closePattern = regexp.MustCompile(`<!--\s*/weave:(encrypt|tokenize|hash)\s*-->`)
+	openPattern  = regexp.MustCompile(`<!--\s*kumonosu:(encrypt|tokenize|hash)([^>]*)-->`)
+	closePattern = regexp.MustCompile(`<!--\s*/kumonosu:(encrypt|tokenize|hash)\s*-->`)
 	attrPattern  = regexp.MustCompile(`^\s*(provider|key_id)\s*=\s*"([^"]*)"\s*`)
 )
 
@@ -188,7 +188,7 @@ func scanLine(line string, base int) ([]Span, []string) {
 		rest := line[end:]
 		closing := closePattern.FindStringSubmatchIndex(rest)
 		if closing == nil || rest[closing[2]:closing[3]] != name {
-			warnings = append(warnings, CodeDirectiveInvalid+": unclosed weave:"+name)
+			warnings = append(warnings, CodeDirectiveInvalid+": unclosed kumonosu:"+name)
 			cursor = end
 			continue
 		}
@@ -196,7 +196,7 @@ func scanLine(line string, base int) ([]Span, []string) {
 		contentEnd := end + closing[0]
 		inner := line[contentStart:contentEnd]
 		if openPattern.MatchString(inner) || closePattern.MatchString(inner) {
-			warnings = append(warnings, CodeDirectiveInvalid+": nested weave:"+name)
+			warnings = append(warnings, CodeDirectiveInvalid+": nested kumonosu:"+name)
 			cursor = end + closing[1]
 			continue
 		}
@@ -220,7 +220,7 @@ func parseAttributes(name, attrs string) (*contractv1.PrivacyDirective, error) {
 	for strings.TrimSpace(rest) != "" {
 		match := attrPattern.FindStringSubmatch(rest)
 		if match == nil {
-			return nil, fmt.Errorf("%s: invalid attributes in weave:%s", CodeDirectiveInvalid, name)
+			return nil, fmt.Errorf("%s: invalid attributes in kumonosu:%s", CodeDirectiveInvalid, name)
 		}
 		switch match[1] {
 		case "provider":

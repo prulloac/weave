@@ -12,7 +12,7 @@ Do NOT write implementation code during this phase.
 
 ## 1. Input Handoff & Spec Parsing
 
-- **Input spec:** `../weave-docs/specs/<feature-id>.md`
+- **Input spec:** `../kumonosu-docs/specs/<feature-id>.md`
 - Read the YAML frontmatter and the contracts, CLI, validation and edge-case sections.
 - Identify the observable behavior: commands, JSON envelopes, exit codes, search modes, ranking,
   validation fields and graph operations.
@@ -34,7 +34,7 @@ Choose the correct layer:
 - **Contract:** `contract/v1/types_test.go`
 - **Engine/conformance:** `engine/conformance_test.go`
 - **Search:** `engine/search/*_test.go`, including `calibration_test.go`
-- **CLI:** `cmd/weave/main_test.go`
+- **CLI:** `cmd/kumonosu/main_test.go`
 - **Parser/cache:** `engine/okf/*_test.go`
 
 Use table-driven tests and the standard `testing` package. Reuse golden fixtures rather than
